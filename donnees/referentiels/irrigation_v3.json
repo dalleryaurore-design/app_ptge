@@ -1,0 +1,1408 @@
+{
+ "meta": {
+  "source": "app_cout_irrigation_v3, referentiel/referentiel_irrigation.xlsx",
+  "extrait_par": "outils/extraire_referentiel_v3.py"
+ },
+ "equipement": {
+  "Enrouleur-canon": {
+   "capex_ha": {
+    "valeur": 1700,
+    "unite": "€/ha",
+    "libelle": "CAPEX à l'hectare",
+    "ref": "CDAF_2025",
+    "precision": "34 000 € (CDAF 2025) ÷ 20 ha par enrouleur = 1 700 €/ha (1 360 €/ha si 25 ha). Ancienne valeur : 2 300 €/ha (÷ 15 ha, Lacroix 2015)."
+   },
+   "capex_unitaire": {
+    "valeur": 34000,
+    "unite": "€/unité",
+    "libelle": "CAPEX unitaire",
+    "ref": "CDAF_2025",
+    "precision": "Enrouleur 100 mm × 450 m (50 m³/h), prix neuf 34 000 € — CDAF 2025, p. 55 (Chambre d'agriculture du Loiret), homologation routière incluse. Autres modèles CDAF 2025 : 90 × 350 m = 22 000 € ; 110 × 520 m = 43 000 € ; 125 × 400 m = 51 000 €."
+   },
+   "surface_unitaire": {
+    "valeur": 20,
+    "unite": "ha/unité",
+    "libelle": "Surface couverte par unité",
+    "ref": "CDAF_2025",
+    "precision": "CDAF 2025 : 150 ha développés/an pour l'enrouleur 100 × 450 m, à 30 mm par passage ; soit ≈ 21 ha irrigués pour un besoin de 200 mm (≈ 7 passages). Valeur retenue : 20 ha (fourchette 20–25 ha selon le besoin). Ancienne valeur : 15 ha (Lacroix 2015)."
+   },
+   "efficience": {
+    "valeur": 0.875,
+    "unite": "%",
+    "libelle": "Efficience d'application",
+    "ref": "SERRA_WITTLING_2017",
+    "precision": "Ea canon-enrouleur 85–90 % (Serra-Wittling & Molle 2017, tableau 4, d'après Granier & Deumier 2013) ; milieu de fourchette = 0,875"
+   },
+   "mo_eur_ha": {
+    "valeur": 57,
+    "unite": "€/ha/an",
+    "libelle": "Main-d'œuvre",
+    "ref": "ARVALIS_2018",
+    "precision": "Charges de main-d'œuvre = pose + dépose + campagne : 0 + 0 + 57 = 57 €/ha/an (Arvalis 2018, « Les vrai-faux de l'irrigation »). Comparaison Source 1 (UMT-Eau/Lacroix 2015) : 92 €/ha/an pour le canon-enrouleur."
+   },
+   "maintenance_pct": {
+    "valeur": 61,
+    "unite": "€/ha/an",
+    "libelle": "Maintenance",
+    "ref": "BONNES_PRATIQUES_2022",
+    "precision": "Charges opérationnelles (entretien/réparations) = 61 €/ha/an — Tableau 4, Séminaire UMT-Eau 2015 (source secondaire : Bonnes pratiques eau 2022). Ancienne valeur : 2,5 % du CAPEX."
+   },
+   "duree_vie": {
+    "valeur": 20,
+    "unite": "ans",
+    "libelle": "Durée de vie (amortissement)",
+    "ref": "APCA_2025",
+    "precision": "20 ans (CDAF 2025, amort. 10 %/an). Barème Oise 2023 : 15 ans ; Lacroix 2015 : 9 ans. Repère Bonnes pratiques / UMT-Eau 2015 : 8 ans."
+   }
+  },
+  "Pivot": {
+   "capex_ha": {
+    "valeur": 2121,
+    "unite": "€/ha",
+    "libelle": "CAPEX à l'hectare",
+    "ref": "CDAF_2025",
+    "precision": "70 000 € ÷ 33 ha = 2 121 €/ha (CDAF 2025). Ancienne valeur : 2 000 €/ha (Lacroix 2015)."
+   },
+   "capex_unitaire": {
+    "valeur": 70000,
+    "unite": "€/unité",
+    "libelle": "CAPEX unitaire",
+    "ref": "CDAF_2025",
+    "precision": "Pivot fixe 300 m, 5\" (5 tours de 55 m + porte-à-faux 25 m, 325 m irrigués, cercle complet, monté, hors câble d'alimentation électrique), 33 ha irrigables : prix neuf 70 000 € — CDAF 2025, p. 55. Pivot 500 m / 88 ha : 115 000 €."
+   },
+   "surface_unitaire": {
+    "valeur": 33,
+    "unite": "ha/unité",
+    "libelle": "Surface couverte par unité",
+    "ref": "CDAF_2025",
+    "precision": "33 ha irrigables pour le pivot fixe 300 m (CDAF 2025, p. 55). Ancienne valeur : 30 ha (Lacroix 2015)."
+   },
+   "efficience": {
+    "valeur": 0.92,
+    "unite": "%",
+    "libelle": "Efficience d'application",
+    "ref": "GRANIER_2013",
+    "precision": null
+   },
+   "mo_eur_ha": {
+    "valeur": 4,
+    "unite": "€/ha/an",
+    "libelle": "Main-d'œuvre",
+    "ref": "ARVALIS_2018",
+    "precision": "Pose + dépose + campagne : 1 + 2 + 1 = 4 €/ha/an\nUMT-Eau/Lacroix 2015 : 5 €/ha/an"
+   },
+   "maintenance_pct": {
+    "valeur": 74,
+    "unite": "€/ha/an",
+    "libelle": "Maintenance",
+    "ref": "BONNES_PRATIQUES_2022",
+    "precision": "Charges opérationnelles (entretien/réparations) = 74 €/ha/an — Tableau 4, Séminaire UMT-Eau 2015 (source secondaire : Bonnes pratiques eau 2022). Ancienne valeur : 2,2 % du CAPEX."
+   },
+   "duree_vie": {
+    "valeur": 25,
+    "unite": "ans",
+    "libelle": "Durée de vie (amortissement)",
+    "ref": "APCA_2025",
+    "precision": "25 ans (Oise 2023 & CDAF 2025, amort. linéaire). Repère Bonnes pratiques / UMT-Eau 2015 : 10 ans."
+   }
+  },
+  "Rampe": {
+   "capex_ha": {
+    "valeur": 3143,
+    "unite": "€/ha",
+    "libelle": "CAPEX à l'hectare",
+    "ref": "CDAF_2025",
+    "precision": "110 000 € ÷ 35 ha = 3 143 €/ha (CDAF 2025). Ancienne valeur : 2 785 €/ha."
+   },
+   "capex_unitaire": {
+    "valeur": 110000,
+    "unite": "€/unité",
+    "libelle": "CAPEX unitaire",
+    "ref": "CDAF_2025",
+    "precision": "Rampe frontale 190 m, 5\" (3 travées de 55 m + porte-à-faux 25 m, 210 m irrigués, groupe électrogène insonorisé, guidage par sabot, 300 m de tuyau souple, GPS), 39 ha irrigables maxi et 35 ha retenus : prix neuf 110 000 € — CDAF 2025, p. 55. Rampe 385 m / 60 ha : 160 000 €."
+   },
+   "surface_unitaire": {
+    "valeur": 35,
+    "unite": "ha/unité",
+    "libelle": "Surface couverte par unité",
+    "ref": "CDAF_2025",
+    "precision": "35 ha retenus (39 ha irrigables maxi) pour la rampe frontale 190 m (CDAF 2025, p. 55). Ancienne valeur : 30 ha."
+   },
+   "efficience": {
+    "valeur": 0.92,
+    "unite": "%",
+    "libelle": "Efficience d'application",
+    "ref": "GRANIER_2013",
+    "precision": null
+   },
+   "mo_eur_ha": {
+    "valeur": 4,
+    "unite": "€/ha/an",
+    "libelle": "Main-d'œuvre",
+    "ref": "ARVALIS_2018",
+    "precision": "Retenu équivalent au pivot = 4 €/ha/an "
+   },
+   "maintenance_pct": {
+    "valeur": 74,
+    "unite": "€/ha/an",
+    "libelle": "Maintenance",
+    "ref": "BONNES_PRATIQUES_2022",
+    "precision": "Non renseignée par le tableau ; assimilée au pivot = 74 €/ha/an (charges opérationnelles, Tableau 4 UMT-Eau 2015, source secondaire Bonnes pratiques eau 2022). Ancienne valeur : 1,8 % du CAPEX."
+   },
+   "duree_vie": {
+    "valeur": 25,
+    "unite": "ans",
+    "libelle": "Durée de vie (amortissement)",
+    "ref": "APCA_2025",
+    "precision": "25 ans (Oise 2023 & CDAF 2025)"
+   }
+  },
+  "Couverture intégrale": {
+   "capex_ha": {
+    "valeur": 5500,
+    "unite": "€/ha",
+    "libelle": "CAPEX à l'hectare",
+    "ref": "PSN_CORSE_2025",
+    "precision": null
+   },
+   "efficience": {
+    "valeur": 0.725,
+    "unite": "%",
+    "libelle": "Efficience d'application",
+    "ref": "SERRA_WITTLING_2017",
+    "precision": "Ea couverture intégrale 70–75 % (Serra-Wittling & Molle 2017, tableau 4, d'après Granier & Deumier 2013) ; milieu de fourchette = 0,725"
+   },
+   "mo_eur_ha": {
+    "valeur": 166,
+    "unite": "€/ha/an",
+    "libelle": "Main-d'œuvre",
+    "ref": "ARVALIS_2018",
+    "precision": "Pose + dépose + campagne : 69 + 87 + 10 = 166 €/ha/an "
+   },
+   "maintenance_pct": {
+    "valeur": 110,
+    "unite": "€/ha/an",
+    "libelle": "Maintenance",
+    "ref": "SGPE_2026",
+    "precision": "2 % du CAPEX par an (5 500 €/ha), soit 110 €/ha/an. Unité alignée sur les autres équipements (€/ha/an)."
+   },
+   "duree_vie": {
+    "valeur": 20,
+    "unite": "ans",
+    "libelle": "Durée de vie (amortissement)",
+    "ref": "SGPE_2026",
+    "precision": "Valeur arbitraire"
+   }
+  },
+  "Goutte-à-goutte surfacique": {
+   "capex_ha": {
+    "valeur": 2300,
+    "unite": "€/ha",
+    "libelle": "CAPEX à l'hectare",
+    "ref": "PSN_CORSE_2025",
+    "precision": "PSN Corse 2025 :  GAG de surface 1 ligne = 1 900 €/ha  et 2 lignes =2 850 €/ha \nHDF 2023 : système récupérable 2 200–2 500 €/ha (pomme de terre)"
+   },
+   "efficience": {
+    "valeur": 0.975,
+    "unite": "%",
+    "libelle": "Efficience d'application",
+    "ref": "SERRA_WITTLING_2017",
+    "precision": "Ea goutte-à-goutte 95–100 % (Serra-Wittling & Molle 2017, tableau 4, d'après Granier & Deumier 2013) ; milieu de fourchette = 0,975"
+   },
+   "mo_eur_ha": {
+    "valeur": 190,
+    "unite": "€/ha/an",
+    "libelle": "Main-d'œuvre",
+    "ref": "ARVALIS_2018",
+    "precision": "Moyenne des trois GAG de surface Arvalis 2018 (rond 181, jetable 164, plat 233) = 193 €/ha/an. Comparaison Source 1 (UMT-Eau/Lacroix 2015) : goutteurs cylindriques récup. 147, goutteurs plats récup. 189, gaine souple 133 (moy. ≈156)"
+   },
+   "maintenance_pct": {
+    "valeur": 37,
+    "unite": "€/ha/an",
+    "libelle": "Maintenance",
+    "ref": "BONNES_PRATIQUES_2022",
+    "precision": "Charges opérationnelles = 37 €/ha/an — Tableau 4, Séminaire UMT-Eau 2015 (source secondaire : Bonnes pratiques eau 2022). Ancienne valeur : 4 % du CAPEX (filtration, nettoyage, remplacement partiel des gaines)."
+   },
+   "duree_vie": {
+    "valeur": 10,
+    "unite": "ans",
+    "libelle": "Durée de vie (amortissement)",
+    "ref": "CA_HDF",
+    "precision": "10 ans pour les gaines (HDF 2023). Lacroix 2015 : 2 ans pour les lignes de goutteurs plats"
+   }
+  },
+  "Goutte-à-goutte enterré": {
+   "capex_ha": {
+    "valeur": 3450,
+    "unite": "€/ha",
+    "libelle": "CAPEX à l'hectare",
+    "ref": "LACROIX_2015",
+    "precision": "Lacroix 2015 : 103 500 € / 30 ha soit 3 450 €/ha  et PSN Corse 2025 : GAG enterré 1 ligne 3 000 €/ha, 2 lignes 3 950 €/ha donc moye. ≈ 3 475 €/ha"
+   },
+   "efficience": {
+    "valeur": 1,
+    "unite": "%",
+    "libelle": "Efficience d'application",
+    "ref": "SERRA_WITTLING_2017",
+    "precision": "Ea goutte-à-goutte enterré (>20 cm) = 100 % (Serra-Wittling & Molle 2017, p. 18, valeur explicite)"
+   },
+   "mo_eur_ha": {
+    "valeur": 53,
+    "unite": "€/ha/an",
+    "libelle": "Main-d'œuvre",
+    "ref": "ARVALIS_2018",
+    "precision": "Pose + dépose + campagne : 18 + 18 + 17 = 53 €/ha/an \nUMT-Eau/Lacroix 2015 : 14 €/ha/an"
+   },
+   "maintenance_pct": {
+    "valeur": 37,
+    "unite": "€/ha/an",
+    "libelle": "Maintenance",
+    "ref": "BONNES_PRATIQUES_2022",
+    "precision": "Charges opérationnelles = 37 €/ha/an — Tableau 4, Séminaire UMT-Eau 2015 (source secondaire : Bonnes pratiques eau 2022). Ancienne valeur : 3,5 % du CAPEX."
+   },
+   "duree_vie": {
+    "valeur": 15,
+    "unite": "ans",
+    "libelle": "Durée de vie (amortissement)",
+    "ref": "SGPE_2026",
+    "precision": "Valeur arbitraire"
+   }
+  },
+  "Général": {
+   "taux_actualisation": {
+    "valeur": 0.03,
+    "unite": "%",
+    "libelle": "Taux d'actualisation des équipements",
+    "ref": "SGPE_2026",
+    "precision": "Sert au facteur d'annualisation ; 0 % = amortissement linéaire"
+   },
+   "taux_subvention": {
+    "valeur": 0.4,
+    "unite": "%",
+    "libelle": "Subvention de l'État au matériel d'irrigation",
+    "ref": "SGPE_2026",
+    "precision": "Valeur par défaut 40 % : haut de la fourchette des dispositifs régionaux (PCAE, Conseils régionaux, FEADER), qui subventionnent le matériel d'irrigation jusqu'à 30-40 % selon les régions et les campagnes ; il n'existe pas de barème national unique (contrairement à l'accès à la ressource, subventionné par les agences de l'eau). Ajuster selon le dispositif mobilisé ; 0 % = sans aide."
+   }
+  }
+ },
+ "acces": {
+  "Forage individuel": {
+   "dossier_etude": {
+    "valeur": 12500,
+    "unite": "€",
+    "libelle": "Dossier, étude et abri",
+    "ref": "CDAF_2025",
+    "precision": "CDAF (2025), p. 56 (Chambre d'agriculture du Loiret) : forage-réserve 50 m (500 €/m) + raccordement EDF (20 k€) + abri + étude = 57 500 € HT, amorti 40 ans ; station d'irrigation (pompe 50 ch, 50 m³/h, armoire, colonne 30 m, accessoires, montage, compteur) = 30 000 €, amortie 20 ans. Abri + étude = 57 500 − 50 × 500 − 20 000 = 12 500 €. Repères : CA Hauts-de-France (2023) dossiers 3 000 € + dalle et cabane 5 000 € ; CRA 71 (2024) dossier 1 500–2 000 €."
+   },
+   "raccordement_electrique": {
+    "valeur": 20000,
+    "unite": "€",
+    "libelle": "Raccordement électrique",
+    "ref": "CDAF_2025",
+    "precision": "CDAF (2025), p. 56 (Chambre d'agriculture du Loiret) : forage-réserve 50 m (500 €/m) + raccordement EDF (20 k€) + abri + étude = 57 500 € HT, amorti 40 ans ; station d'irrigation (pompe 50 ch, 50 m³/h, armoire, colonne 30 m, accessoires, montage, compteur) = 30 000 €, amortie 20 ans. Repères : CA Hauts-de-France (2023) arrivée du courant 15 000–20 000 € + Consuel 1 000 € ; CRA 71 (2024) inclus « si possible » dans 110–800 €/ml ; PSN Corse (2025) sur devis. Très variable selon l'éloignement du réseau."
+   },
+   "foration_ml": {
+    "valeur": 500,
+    "unite": "€/m",
+    "libelle": "Coût du forage (foration, tubage, tête de forage)",
+    "ref": "CDAF_2025",
+    "precision": "CDAF (2025), p. 56 (Chambre d'agriculture du Loiret) : forage-réserve 50 m (500 €/m) + raccordement EDF (20 k€) + abri + étude = 57 500 € HT, amorti 40 ans ; station d'irrigation (pompe 50 ch, 50 m³/h, armoire, colonne 30 m, accessoires, montage, compteur) = 30 000 €, amortie 20 ans. 850 €/m pour un forage de 100 m (112 500 € tout compris) : le coût au mètre croît avec la profondeur. Repères : CA Hauts-de-France (2023) 15 000–18 000 € pour 50 m avec essais ; CRA 71 (2024) 110–800 €/ml ; guides de prix 50–160 €/m (foration seule)."
+   },
+   "profondeur": {
+    "valeur": 50,
+    "unite": "m",
+    "libelle": "Profondeur du forage",
+    "ref": "CA_HDF",
+    "precision": "Profondeur de référence ; sert aussi de hauteur de relevage. Exemples : 15–70 m (CRA 71 2024), 50 m et 100 m (APCA/Loiret 2025)."
+   },
+   "pompe_abri": {
+    "valeur": 30000,
+    "unite": "€",
+    "libelle": "Station de pompage (pompe, armoire, colonne, compteur)",
+    "ref": "CDAF_2025",
+    "precision": "CDAF (2025), p. 56 (Chambre d'agriculture du Loiret) : forage-réserve 50 m (500 €/m) + raccordement EDF (20 k€) + abri + étude = 57 500 € HT, amorti 40 ans ; station d'irrigation (pompe 50 ch, 50 m³/h, armoire, colonne 30 m, accessoires, montage, compteur) = 30 000 €, amortie 20 ans. 62 500 € pour 80 ch / 50 m³/h à 100 m ; 63 500 € pour 125 ch / 100 m³/h à 50 m. Repères : CRA 71 (2024) 22 000–25 000 € (50 ch) ; CA Hauts-de-France (2023) 25 000–35 000 €."
+   },
+   "duree_vie": {
+    "valeur": 40,
+    "unite": "ans",
+    "libelle": "Durée de vie du forage",
+    "ref": "CDAF_2025",
+    "precision": "CDAF (2025) : forage-réserve amorti sur 40 ans (linéaire, valeur vénale nulle). EBP (2024) : 60 ans pour le trou de forage."
+   },
+   "duree_vie_pompe": {
+    "valeur": 20,
+    "unite": "ans",
+    "libelle": "Durée de vie de la station de pompage",
+    "ref": "CDAF_2025",
+    "precision": "CDAF (2025) : station d'irrigation amortie sur 20 ans (linéaire, valeur vénale nulle)."
+   },
+   "taux_subvention": {
+    "valeur": 0.45,
+    "unite": "%",
+    "libelle": "Subvention publique aux infrastructures d'accès (forage)",
+    "ref": "CRA71_2024",
+    "precision": "Taux documenté retenu pour un forage individuel : PCAE petits équipements 40 % (+10 % JA/bio) ou FranceAgriMer sécheresse 30 % (+10 % JA/CUMA), CUCM forage/retenue 40 % (plafond 18 000 € HT) — moyenne des aides mobilisables ≈ 45 % (CRA 71, 2024). Se substitue au taux général (Acces_ressource | Général | taux_subvention) pour cette source."
+   }
+  },
+  "Pompage sur cours d'eau": {
+   "capex_station": {
+    "valeur": 25000,
+    "unite": "€",
+    "libelle": "Station de pompage (pompe, crépine, génie civil)",
+    "ref": "CDAF_2025",
+    "precision": "APCA/CA Loiret 2025 : pompe de surface 50 ch/50 m³/h + accessoires + montage + compteur ≈ 25 000 € ; 100 ch/100 m³/h ≈ 45 000 €. Crépine et génie civil inclus. Valeur retenue 25 000 € cohérente (50 m³/h)."
+   },
+   "duree_vie": {
+    "valeur": 30,
+    "unite": "ans",
+    "libelle": "Durée de vie",
+    "ref": "SGPE_2026",
+    "precision": "Valeur par défaut retenue. APCA/CA Loiret 2025 amortit la station d'irrigation sur 20 ans (linéaire, valeur vénale nulle)"
+   }
+  },
+  "Retenue collinaire": {
+   "cout_stockage": {
+    "valeur": 8,
+    "unite": "€/m³ stocké",
+    "libelle": "Coût de construction",
+    "ref": "LOUBIER_2026",
+    "precision": "8 €/m³ retenu d'après le témoignage de Sébastien Loubier (LOUBIER_2026) : prix compris entre 6 et 12 €/m³ selon le type d'ouvrage, plus faible pour les retenues collinaires avec peu de travaux de terrassement. Cohérent avec 4 à 8 €/m³ selon Terre-net (2022)."
+   },
+   "duree_vie": {
+    "valeur": 30,
+    "unite": "ans",
+    "libelle": "Durée de vie",
+    "ref": "SGPE_2026",
+    "precision": "Valeur par défaut retenue"
+   },
+   "part_remplissage_pompe": {
+    "valeur": 0,
+    "unite": "%",
+    "libelle": "Part du remplissage assurée par pompage",
+    "ref": "SGPE_2026",
+    "precision": "Retenue alimentée uniquement par ruissellement et précipitations (remplissage gravitaire) : aucune énergie de remplissage. Seule la reprise vers la parcelle est pompée. Redevance de prélèvement due au tarif de catégorie 1, même en ZRE (art. L213-10-9 du Code de l'environnement)."
+   }
+  },
+  "Retenue par pompage": {
+   "cout_stockage": {
+    "valeur": 12,
+    "unite": "€/m³ stocké",
+    "libelle": "Coût de construction",
+    "ref": "LOUBIER_2026",
+    "precision": "12 €/m³ retenu d'après le témoignage de Sébastien Loubier (LOUBIER_2026), haut de la fourchette 6-12 €/m³ pour une retenue avec pompage (terrassement et pompage de remplissage plus coûteux). Cohérent avec Aubertin et al. (2023) : 12,25 €/m³ (16 réserves de 6,2 Mm³ pour un coût total de 76 M€, actualisation sept. 2022, remplissage hivernal par pompage) ; borne basse 8,36 €/m³ (2,3 M€ / 275 000 m³, Dordogne)."
+   },
+   "duree_vie": {
+    "valeur": 30,
+    "unite": "ans",
+    "libelle": "Durée de vie",
+    "ref": "SGPE_2026",
+    "precision": "Valeur par défaut retenue"
+   },
+   "part_remplissage_pompe": {
+    "valeur": 0.95,
+    "unite": "%",
+    "libelle": "Part du remplissage assurée par pompage",
+    "ref": "SGPE_2026",
+    "precision": "Hypothèse. Remplissage hivernal par pompage (nappe ou cours d'eau), complété par la pluie tombant directement sur le plan d'eau : ≈ 0,3–0,4 m de pluie d'hiver pour 8 à 10 m de hauteur d'eau utile, soit ≈ 5 % du volume. Le volume pompé en hiver est ensuite repompé en été vers la parcelle."
+   }
+  },
+  "ASA": {
+   "capex_branchement": {
+    "valeur": 6000,
+    "unite": "€",
+    "libelle": "Adhésion et branchement",
+    "ref": "SGPE_2026",
+    "precision": "Adhésion + branchement à l'ASA. À consolider. CRA 71 2024 : plafond d'aide FranceAgriMer relevé à 150 000 € HT pour les CUMA/ASA (contre 40 000 € par exploitation)."
+   },
+   "part_fixe": {
+    "valeur": 180,
+    "unite": "€/ha/an",
+    "libelle": "Part fixe",
+    "ref": "REUSSIR_2026",
+    "precision": "360 € par module de 2 000 m³, ramenés à l'hectare (Réussir, 2026). Contrôle de cohérence : part fixe 180 €/ha + part volumétrique 0,13 €/m³ × 2 500 m³/ha = 505 €/ha, dans la fourchette de 430 à 710 €/ha pour 2 500 m³/ha relevée pour les ASA (repère à sourcer). AEAG (2022) : exemple d'ASA à 235 €/ha de charges fixes et 0,31 €/m³ tout compris."
+   },
+   "part_volumetrique": {
+    "valeur": 0.13,
+    "unite": "€/m³",
+    "libelle": "Part volumétrique",
+    "ref": "REUSSIR_2026",
+    "precision": "Charges variables (électricité de pompage) de l'ASA. Cohérent avec le coût d'énergie APCA/CA Loiret 2025 (≈ 0,118 €/m³ pour une station d'irrigation)."
+   },
+   "duree_vie": {
+    "valeur": 30,
+    "unite": "ans",
+    "libelle": "Durée de vie",
+    "ref": "SGPE_2026",
+    "precision": "Valeur par défaut retenue. Repère APCA/CA Loiret 2025 : station d'irrigation amortie sur 20 ans, réseaux enterrés 30 ans."
+   }
+  },
+  "Général": {
+   "cout_tuyau_ml": {
+    "valeur": 20,
+    "unite": "€/m",
+    "libelle": "Coût des tuyaux (fourniture et pose)",
+    "ref": "CDAF_2025",
+    "precision": "Canalisation fixe enterrée Ø140 mm (60 m³/h), fournie et posée (tranchée, bouches, accès) : 20 €/m, amortie 30 ans — CDAF (2025), cohérent avec la station de pompage 50 m³/h retenue. Autres diamètres CDAF 2025 : Ø160 23 €/m, Ø200 29 €/m, Ø250 45 €/m. Repères : CRA Oise (2023) 19,6–40,5 €/m ; CDAF (2020) 15,6–32,1 €/m ; CA Hauts-de-France (2023) 21–25 €/m ; PSN Corse (2025) 20 €/ml hors pose ; CRA 71 (2024) 12 €/ml ; tuyaux alu mobiles 10,7–14,2 €/m."
+   },
+   "distance_amenee": {
+    "valeur": 500,
+    "unite": "m",
+    "libelle": "Distance entre la source et la parcelle (réseau d'amenée)",
+    "ref": "SGPE_2026",
+    "precision": "Hypothèse de travail commune à tous les types d'accès, sauf l'ASA (eau livrée à une borne en bord de parcelle). Repères : CRA 71 (2024) 800 m (10 ha) à 1 600 m (25 ha) de tuyaux ; CA Hauts-de-France (2023) parcelles à 1 000–2 000 m du point d'eau. La colonne d'exhaure du forage est comprise dans la station de pompage."
+   },
+   "duree_vie_reseau": {
+    "valeur": 30,
+    "unite": "ans",
+    "libelle": "Durée de vie du réseau d'amenée",
+    "ref": "SGPE_2026",
+    "precision": "Valeur par défaut retenue"
+   },
+   "taux_actualisation": {
+    "valeur": 0.03,
+    "unite": "%",
+    "libelle": "Taux d'actualisation de l'accès à la ressource",
+    "ref": "SGPE_2026",
+    "precision": "Sert au facteur d'annualisation ; 0 % = amortissement linéaire"
+   },
+   "taux_subvention": {
+    "valeur": 0.7,
+    "unite": "%",
+    "libelle": "Subvention publique aux infrastructures d'accès",
+    "ref": "SGPE_2026",
+    "precision": "Défaut retenu pour les retenues (collinaire, pompage), le pompage sur cours d'eau, le réseau collectif et l'ASA. Un taux documenté de 45 % s'applique spécifiquement au forage individuel (voir ligne « Forage individuel »). Aides recensées CRA 71 2024 : PCAE petits équipements 40 % (+10 % JA/bio ; 400–5 000 €) ; PSN stockage d'eau 40 % ; FranceAgriMer sécheresse 30 % (+10 % JA/CUMA ; plafond 40 000 €, 150 000 € CUMA/ASA) ; CUCM forage/retenue 40 % (plafond 18 000 € HT) ; récupérateurs d'eau dépt. 71 65 % (plafond 35 000 €)."
+   },
+   "taux_remplissage": {
+    "valeur": 1,
+    "unite": "%",
+    "libelle": "Taux de remplissage d'une retenue",
+    "ref": "SGPE_2026",
+    "precision": null
+   }
+  }
+ },
+ "redevance": {
+  "cat1_superficielle": {
+   "valeur": 1.04,
+   "unite": "c€/m³",
+   "libelle": "Catégorie 1 (hors ZRE) – eaux superficielles",
+   "ref": "AEAG_2025",
+   "precision": "Irrigation sauf gravitaire, catégorie 1 (hors ZRE), taux 2026-2030 (délibération DL/CA/25-39, JO du 29/10/2025) : 1,04 c€/m³ (zone 1.1, reste du bassin) ; 0,73 c€/m³ (zone 1.2, nappe des sables des Landes) ; 1,37 c€/m³ (zone 1.5, nappes captives). Valeur retenue : zone 1.1."
+  },
+  "cat2_superficielle": {
+   "valeur": 2.08,
+   "unite": "c€/m³",
+   "libelle": "Catégorie 2 (ZRE) – eaux superficielles",
+   "ref": "AEAG_2025",
+   "precision": "Irrigation sauf gravitaire, catégorie 2 (ZRE), taux 2026-2030 (délibération DL/CA/25-39, JO du 29/10/2025) : 2,08 c€/m³ (zone 2.1, reste du bassin) ; 1,46 c€/m³ (zone 2.2, nappe des sables des Landes) ; 2,74 c€/m³ (zone 2.5, nappes captives). Valeur retenue : zone 2.1. Ancienne valeur 1,37 c€/m³ (taux des nappes captives hors ZRE, reporté par erreur)."
+  },
+  "cat1_souterraine": {
+   "valeur": 1.04,
+   "unite": "c€/m³",
+   "libelle": "Catégorie 1 (hors ZRE) – eaux souterraines",
+   "ref": "AEAG_2025",
+   "precision": "Irrigation sauf gravitaire, catégorie 1 (hors ZRE), taux 2026-2030 (délibération DL/CA/25-39, JO du 29/10/2025) : 1,04 c€/m³ (zone 1.1, reste du bassin) ; 0,73 c€/m³ (zone 1.2, nappe des sables des Landes) ; 1,37 c€/m³ (zone 1.5, nappes captives). Valeur retenue : zone 1.1."
+  },
+  "cat2_souterraine": {
+   "valeur": 2.08,
+   "unite": "c€/m³",
+   "libelle": "Catégorie 2 (ZRE) – eaux souterraines",
+   "ref": "AEAG_2025",
+   "precision": "Irrigation sauf gravitaire, catégorie 2 (ZRE), taux 2026-2030 (délibération DL/CA/25-39, JO du 29/10/2025) : 2,08 c€/m³ (zone 2.1, reste du bassin) ; 1,46 c€/m³ (zone 2.2, nappe des sables des Landes) ; 2,74 c€/m³ (zone 2.5, nappes captives). Valeur retenue : zone 2.1. Ancienne valeur 1,37 c€/m³ (taux des nappes captives hors ZRE, reporté par erreur)."
+  },
+  "seuil_cat1": {
+   "valeur": 10000,
+   "unite": "m³/an",
+   "libelle": "Seuil d'assujettissement – catégorie 1",
+   "ref": "LFI_2024",
+   "precision": null
+  },
+  "seuil_cat2": {
+   "valeur": 7000,
+   "unite": "m³/an",
+   "libelle": "Seuil d'assujettissement – catégorie 2",
+   "ref": "LFI_2024",
+   "precision": null
+  },
+  "retenue_hors_zre": {
+   "valeur": 1,
+   "unite": "0/1",
+   "libelle": "Retenue par pompage taxée au taux hors ZRE (1 = oui)",
+   "ref": "AEAG_REDEV",
+   "precision": "Ne concerne que la retenue par pompage : pour une retenue collinaire, le tarif de catégorie 1 s'applique d'office, quelle que soit la localisation (art. L213-10-9 du Code de l'environnement)."
+  }
+ },
+ "energie": {
+  "prix_energie_m3": {
+   "valeur": 0.07,
+   "unite": "€/m³",
+   "libelle": "Prix de l'énergie (pompage)",
+   "ref": "CGEDD_2020",
+   "precision": "Coût forfaitaire de l'énergie de pompage, commun à tous les équipements et à toutes les sources d'eau (hors eau livrée sous pression, déjà comprise dans la part volumétrique de l'accès à la ressource) : 7 c€/m³ (CGEDD et CGAAER, 2020, p. 269)."
+  }
+ },
+ "cultures": {
+  "ble": {
+   "rdt_irrigue": {
+    "valeur": 85,
+    "unite": "q/ha",
+    "libelle": "Rendement irrigué",
+    "ref": "ARVALIS_EFFIC",
+    "precision": "Pluvial + 2 à 2,5 q/ha par tranche de 10 mm"
+   },
+   "rdt_pluvial": {
+    "valeur": 70,
+    "unite": "q/ha",
+    "libelle": "Rendement pluvial",
+    "ref": "SGPE_2026",
+    "precision": "Moyenne pluviale indicative"
+   },
+   "besoin_irrigation": {
+    "valeur": 50,
+    "unite": "mm",
+    "libelle": "Besoin en eau d'irrigation",
+    "ref": "AGRESTE_2020",
+    "precision": null
+   },
+   "prix_vente": {
+    "valeur": 160,
+    "unite": "€/t",
+    "libelle": "Prix de vente (prix de marché)",
+    "ref": "FAM_PRIX_PRODUCTEURS",
+    "precision": null
+   },
+   "prix_masaa": {
+    "valeur": 173,
+    "unite": "€/t",
+    "libelle": "Prix assuré (barème MASAA 2026)",
+    "ref": "DGPE_2025",
+    "precision": null
+   },
+   "kc_01": {
+    "valeur": 0.4,
+    "unite": "–",
+    "libelle": "Coefficient cultural Kc – janvier",
+    "ref": "FAO_56",
+    "precision": "Kc mensuel (méthode SGPE)"
+   },
+   "kc_02": {
+    "valeur": 0.5,
+    "unite": "–",
+    "libelle": "Coefficient cultural Kc – février",
+    "ref": "FAO_56",
+    "precision": "Kc mensuel (méthode SGPE)"
+   },
+   "kc_03": {
+    "valeur": 0.75,
+    "unite": "–",
+    "libelle": "Coefficient cultural Kc – mars",
+    "ref": "FAO_56",
+    "precision": "Kc mensuel (méthode SGPE)"
+   },
+   "kc_04": {
+    "valeur": 0.95,
+    "unite": "–",
+    "libelle": "Coefficient cultural Kc – avril",
+    "ref": "FAO_56",
+    "precision": "Kc mensuel (méthode SGPE)"
+   },
+   "kc_05": {
+    "valeur": 1.15,
+    "unite": "–",
+    "libelle": "Coefficient cultural Kc – mai",
+    "ref": "FAO_56",
+    "precision": "Kc mensuel (méthode SGPE)"
+   },
+   "kc_06": {
+    "valeur": 1,
+    "unite": "–",
+    "libelle": "Coefficient cultural Kc – juin",
+    "ref": "FAO_56",
+    "precision": "Kc mensuel (méthode SGPE)"
+   },
+   "kc_07": {
+    "valeur": 0.25,
+    "unite": "–",
+    "libelle": "Coefficient cultural Kc – juillet",
+    "ref": "FAO_56",
+    "precision": "Kc mensuel (méthode SGPE)"
+   },
+   "kc_08": {
+    "valeur": 0,
+    "unite": "–",
+    "libelle": "Coefficient cultural Kc – août",
+    "ref": "FAO_56",
+    "precision": "Kc mensuel (méthode SGPE)"
+   },
+   "kc_09": {
+    "valeur": 0,
+    "unite": "–",
+    "libelle": "Coefficient cultural Kc – septembre",
+    "ref": "FAO_56",
+    "precision": "Kc mensuel (méthode SGPE)"
+   },
+   "kc_10": {
+    "valeur": 0.4,
+    "unite": "–",
+    "libelle": "Coefficient cultural Kc – octobre",
+    "ref": "FAO_56",
+    "precision": "Kc mensuel (méthode SGPE)"
+   },
+   "kc_11": {
+    "valeur": 0.4,
+    "unite": "–",
+    "libelle": "Coefficient cultural Kc – novembre",
+    "ref": "FAO_56",
+    "precision": "Kc mensuel (méthode SGPE)"
+   },
+   "kc_12": {
+    "valeur": 0.4,
+    "unite": "–",
+    "libelle": "Coefficient cultural Kc – décembre",
+    "ref": "FAO_56",
+    "precision": "Kc mensuel (méthode SGPE)"
+   },
+   "zr_max": {
+    "valeur": 1.5,
+    "unite": "m",
+    "libelle": "Profondeur d'enracinement maximale",
+    "ref": "FAO_56",
+    "precision": "Blé d'hiver : 1,5-1,8 m ; p = 0,55"
+   },
+   "p_fao": {
+    "valeur": 0.55,
+    "unite": "–",
+    "libelle": "Fraction de la réserve utile facilement utilisable (p)",
+    "ref": "FAO_56",
+    "precision": "Blé d'hiver : 1,5-1,8 m ; p = 0,55 ; corrigée selon ETc (FAO-56, éq. 81)"
+   },
+   "ky": {
+    "valeur": 1,
+    "unite": "–",
+    "libelle": "Coefficient de réponse du rendement à l'eau (Ky)",
+    "ref": "FAO_33",
+    "precision": "Blé d'hiver : 1,0 (FAO-33). Rendement pluvial SGPE = rendement irrigué × (1 − Ky × (1 − ETa/ETc))."
+   }
+  },
+  "mais_grain": {
+   "rdt_irrigue": {
+    "valeur": 107,
+    "unite": "q/ha",
+    "libelle": "Rendement irrigué",
+    "ref": "AGRESTE_2025",
+    "precision": "Maïs grain irrigué : 107 à 110 q/ha (Agreste, 2025) ; 114,6 q/ha en 2023 (Agreste, 2023)."
+   },
+   "rdt_pluvial": {
+    "valeur": 78,
+    "unite": "q/ha",
+    "libelle": "Rendement pluvial",
+    "ref": "AGRESTE_2025",
+    "precision": "Maïs grain non irrigué : 78 à 83 q/ha (Agreste, 2025) ; 87,2 q/ha en 2023, soit un écart irrigué – non irrigué de 26,6 q/ha (Agreste, 2023)."
+   },
+   "besoin_irrigation": {
+    "valeur": 180,
+    "unite": "mm",
+    "libelle": "Besoin en eau d'irrigation",
+    "ref": "ARVALIS_2025",
+    "precision": null
+   },
+   "prix_vente": {
+    "valeur": 147,
+    "unite": "€/t",
+    "libelle": "Prix de vente (prix de marché)",
+    "ref": "FAM_PRIX_PRODUCTEURS",
+    "precision": null
+   },
+   "prix_masaa": {
+    "valeur": 161,
+    "unite": "€/t",
+    "libelle": "Prix assuré (barème MASAA 2026)",
+    "ref": "DGPE_2025",
+    "precision": null
+   },
+   "kc_01": {
+    "valeur": 0,
+    "unite": "–",
+    "libelle": "Coefficient cultural Kc – janvier",
+    "ref": "FAO_56",
+    "precision": "Kc mensuel (méthode SGPE)"
+   },
+   "kc_02": {
+    "valeur": 0,
+    "unite": "–",
+    "libelle": "Coefficient cultural Kc – février",
+    "ref": "FAO_56",
+    "precision": "Kc mensuel (méthode SGPE)"
+   },
+   "kc_03": {
+    "valeur": 0,
+    "unite": "–",
+    "libelle": "Coefficient cultural Kc – mars",
+    "ref": "FAO_56",
+    "precision": "Kc mensuel (méthode SGPE)"
+   },
+   "kc_04": {
+    "valeur": 0,
+    "unite": "–",
+    "libelle": "Coefficient cultural Kc – avril",
+    "ref": "FAO_56",
+    "precision": "Kc mensuel (méthode SGPE)"
+   },
+   "kc_05": {
+    "valeur": 0.4,
+    "unite": "–",
+    "libelle": "Coefficient cultural Kc – mai",
+    "ref": "FAO_56",
+    "precision": "Kc mensuel (méthode SGPE)"
+   },
+   "kc_06": {
+    "valeur": 0.9,
+    "unite": "–",
+    "libelle": "Coefficient cultural Kc – juin",
+    "ref": "FAO_56",
+    "precision": "Kc mensuel (méthode SGPE)"
+   },
+   "kc_07": {
+    "valeur": 1.2,
+    "unite": "–",
+    "libelle": "Coefficient cultural Kc – juillet",
+    "ref": "FAO_56",
+    "precision": "Kc mensuel (méthode SGPE)"
+   },
+   "kc_08": {
+    "valeur": 1.05,
+    "unite": "–",
+    "libelle": "Coefficient cultural Kc – août",
+    "ref": "FAO_56",
+    "precision": "Kc mensuel (méthode SGPE)"
+   },
+   "kc_09": {
+    "valeur": 0.8,
+    "unite": "–",
+    "libelle": "Coefficient cultural Kc – septembre",
+    "ref": "FAO_56",
+    "precision": "Kc mensuel (méthode SGPE)"
+   },
+   "kc_10": {
+    "valeur": 0,
+    "unite": "–",
+    "libelle": "Coefficient cultural Kc – octobre",
+    "ref": "FAO_56",
+    "precision": "Kc mensuel (méthode SGPE)"
+   },
+   "kc_11": {
+    "valeur": 0,
+    "unite": "–",
+    "libelle": "Coefficient cultural Kc – novembre",
+    "ref": "FAO_56",
+    "precision": "Kc mensuel (méthode SGPE)"
+   },
+   "kc_12": {
+    "valeur": 0,
+    "unite": "–",
+    "libelle": "Coefficient cultural Kc – décembre",
+    "ref": "FAO_56",
+    "precision": "Kc mensuel (méthode SGPE)"
+   },
+   "zr_max": {
+    "valeur": 1.2,
+    "unite": "m",
+    "libelle": "Profondeur d'enracinement maximale",
+    "ref": "FAO_56",
+    "precision": "Maïs grain : 1,0-1,7 m ; p = 0,55"
+   },
+   "p_fao": {
+    "valeur": 0.55,
+    "unite": "–",
+    "libelle": "Fraction de la réserve utile facilement utilisable (p)",
+    "ref": "FAO_56",
+    "precision": "Maïs grain : 1,0-1,7 m ; p = 0,55 ; corrigée selon ETc (FAO-56, éq. 81)"
+   },
+   "ky": {
+    "valeur": 1.25,
+    "unite": "–",
+    "libelle": "Coefficient de réponse du rendement à l'eau (Ky)",
+    "ref": "FAO_33",
+    "precision": "Maïs : 1,25 (FAO-33). Rendement pluvial SGPE = rendement irrigué × (1 − Ky × (1 − ETa/ETc))."
+   }
+  },
+  "soja": {
+   "rdt_irrigue": {
+    "valeur": 38,
+    "unite": "q/ha",
+    "libelle": "Rendement irrigué",
+    "ref": "TERRESINOVIA_SOJA_2021",
+    "precision": "Terres Inovia / Terres Univia, bilan de campagne 2021, Sud-Ouest : 38 q/ha en conduite irriguée, 23 q/ha en pluviale (écart +15 q/ha, année plutôt humide : hypothèse prudente). Autres repères Terres Inovia : 35-40 q/ha en irrigation optimale ; en sec 21 q/ha (sol profond) à 15 q/ha (RU 100 mm), 9-14 q/ha les années sèches ; Sud-Ouest 2025 : 7-15 q/ha en sec, 20-45 q/ha en irrigué. Ancienne valeur 31/27 q/ha (Agreste PKGC 2021, moyennes nationales des parcelles irriguées / non irriguées, été humide : écart non causal, sous-estimé). Corrigé le 09/11/2026."
+   },
+   "rdt_pluvial": {
+    "valeur": 23,
+    "unite": "q/ha",
+    "libelle": "Rendement pluvial",
+    "ref": "TERRESINOVIA_SOJA_2021",
+    "precision": "Terres Inovia / Terres Univia, bilan de campagne 2021, Sud-Ouest : 38 q/ha en conduite irriguée, 23 q/ha en pluviale (écart +15 q/ha, année plutôt humide : hypothèse prudente). Autres repères Terres Inovia : 35-40 q/ha en irrigation optimale ; en sec 21 q/ha (sol profond) à 15 q/ha (RU 100 mm), 9-14 q/ha les années sèches ; Sud-Ouest 2025 : 7-15 q/ha en sec, 20-45 q/ha en irrigué. Ancienne valeur 31/27 q/ha (Agreste PKGC 2021, moyennes nationales des parcelles irriguées / non irriguées, été humide : écart non causal, sous-estimé). Corrigé le 09/11/2026."
+   },
+   "besoin_irrigation": {
+    "valeur": 137,
+    "unite": "mm",
+    "libelle": "Besoin en eau d'irrigation",
+    "ref": "AGRESTE_2020",
+    "precision": null
+   },
+   "prix_vente": {
+    "valeur": 391,
+    "unite": "€/t",
+    "libelle": "Prix de vente (prix de marché)",
+    "ref": "FAM_PRIX_PRODUCTEURS",
+    "precision": null
+   },
+   "prix_masaa": {
+    "valeur": 319,
+    "unite": "€/t",
+    "libelle": "Prix assuré (barème MASAA 2026)",
+    "ref": "DGPE_2025",
+    "precision": null
+   },
+   "kc_01": {
+    "valeur": 0,
+    "unite": "–",
+    "libelle": "Coefficient cultural Kc – janvier",
+    "ref": "CROPWAT_R_2025",
+    "precision": "Jeu SB2023-soja du package CropWat (calage MAELIA, Aveyron) : semis 04-04, cycle de 171 jours ; Kc journaliers moyennés par mois."
+   },
+   "kc_02": {
+    "valeur": 0,
+    "unite": "–",
+    "libelle": "Coefficient cultural Kc – février",
+    "ref": "CROPWAT_R_2025",
+    "precision": "Jeu SB2023-soja du package CropWat (calage MAELIA, Aveyron) : semis 04-04, cycle de 171 jours ; Kc journaliers moyennés par mois."
+   },
+   "kc_03": {
+    "valeur": 0,
+    "unite": "–",
+    "libelle": "Coefficient cultural Kc – mars",
+    "ref": "CROPWAT_R_2025",
+    "precision": "Jeu SB2023-soja du package CropWat (calage MAELIA, Aveyron) : semis 04-04, cycle de 171 jours ; Kc journaliers moyennés par mois."
+   },
+   "kc_04": {
+    "valeur": 0.47,
+    "unite": "–",
+    "libelle": "Coefficient cultural Kc – avril",
+    "ref": "CROPWAT_R_2025",
+    "precision": "Jeu SB2023-soja du package CropWat (calage MAELIA, Aveyron) : semis 04-04, cycle de 171 jours ; Kc journaliers moyennés par mois."
+   },
+   "kc_05": {
+    "valeur": 0.53,
+    "unite": "–",
+    "libelle": "Coefficient cultural Kc – mai",
+    "ref": "CROPWAT_R_2025",
+    "precision": "Jeu SB2023-soja du package CropWat (calage MAELIA, Aveyron) : semis 04-04, cycle de 171 jours ; Kc journaliers moyennés par mois."
+   },
+   "kc_06": {
+    "valeur": 0.84,
+    "unite": "–",
+    "libelle": "Coefficient cultural Kc – juin",
+    "ref": "CROPWAT_R_2025",
+    "precision": "Jeu SB2023-soja du package CropWat (calage MAELIA, Aveyron) : semis 04-04, cycle de 171 jours ; Kc journaliers moyennés par mois."
+   },
+   "kc_07": {
+    "valeur": 1.13,
+    "unite": "–",
+    "libelle": "Coefficient cultural Kc – juillet",
+    "ref": "CROPWAT_R_2025",
+    "precision": "Jeu SB2023-soja du package CropWat (calage MAELIA, Aveyron) : semis 04-04, cycle de 171 jours ; Kc journaliers moyennés par mois."
+   },
+   "kc_08": {
+    "valeur": 1.06,
+    "unite": "–",
+    "libelle": "Coefficient cultural Kc – août",
+    "ref": "CROPWAT_R_2025",
+    "precision": "Jeu SB2023-soja du package CropWat (calage MAELIA, Aveyron) : semis 04-04, cycle de 171 jours ; Kc journaliers moyennés par mois."
+   },
+   "kc_09": {
+    "valeur": 0.39,
+    "unite": "–",
+    "libelle": "Coefficient cultural Kc – septembre",
+    "ref": "CROPWAT_R_2025",
+    "precision": "Jeu SB2023-soja du package CropWat (calage MAELIA, Aveyron) : semis 04-04, cycle de 171 jours ; Kc journaliers moyennés par mois."
+   },
+   "kc_10": {
+    "valeur": 0,
+    "unite": "–",
+    "libelle": "Coefficient cultural Kc – octobre",
+    "ref": "CROPWAT_R_2025",
+    "precision": "Jeu SB2023-soja du package CropWat (calage MAELIA, Aveyron) : semis 04-04, cycle de 171 jours ; Kc journaliers moyennés par mois."
+   },
+   "kc_11": {
+    "valeur": 0,
+    "unite": "–",
+    "libelle": "Coefficient cultural Kc – novembre",
+    "ref": "CROPWAT_R_2025",
+    "precision": "Jeu SB2023-soja du package CropWat (calage MAELIA, Aveyron) : semis 04-04, cycle de 171 jours ; Kc journaliers moyennés par mois."
+   },
+   "kc_12": {
+    "valeur": 0,
+    "unite": "–",
+    "libelle": "Coefficient cultural Kc – décembre",
+    "ref": "CROPWAT_R_2025",
+    "precision": "Jeu SB2023-soja du package CropWat (calage MAELIA, Aveyron) : semis 04-04, cycle de 171 jours ; Kc journaliers moyennés par mois."
+   },
+   "zr_max": {
+    "valeur": 0.95,
+    "unite": "m",
+    "libelle": "Profondeur d'enracinement maximale",
+    "ref": "CROPWAT_R_2025",
+    "precision": "Jeu SB2023-soja du package CropWat (calage MAELIA, Aveyron) : semis 04-04, cycle de 171 jours ; Kc journaliers moyennés par mois."
+   },
+   "p_fao": {
+    "valeur": 0.5,
+    "unite": "–",
+    "libelle": "Fraction de la réserve utile facilement utilisable (p)",
+    "ref": "CROPWAT_R_2025",
+    "precision": "Jeu SB2023-soja du package CropWat (calage MAELIA, Aveyron) : semis 04-04, cycle de 171 jours ; Kc journaliers moyennés par mois. p au stade de pleine végétation."
+   },
+   "ky": {
+    "valeur": 0.85,
+    "unite": "–",
+    "libelle": "Coefficient de réponse du rendement à l'eau (Ky)",
+    "ref": "FAO_33",
+    "precision": "Soja : 0,85 (FAO-33). Rendement pluvial SGPE = rendement irrigué × (1 − Ky × (1 − ETa/ETc))."
+   }
+  },
+  "sorgho": {
+   "rdt_irrigue": {
+    "valeur": 80,
+    "unite": "q/ha",
+    "libelle": "Rendement irrigué",
+    "ref": "SGPE_2026",
+    "precision": "Ordre de grandeur"
+   },
+   "rdt_pluvial": {
+    "valeur": 60,
+    "unite": "q/ha",
+    "libelle": "Rendement pluvial",
+    "ref": "SGPE_2026",
+    "precision": "Culture tolérante à la sécheresse"
+   },
+   "besoin_irrigation": {
+    "valeur": 150,
+    "unite": "mm",
+    "libelle": "Besoin en eau d'irrigation",
+    "ref": "BRL_2025",
+    "precision": "Valeur corrigée le 23/10/2026 (340 mm auparavant, incohérente avec les méthodes SGPE, CropWat et MAELIA, qui donnent 120 à 190 mm en moyenne nationale). À confirmer par une source."
+   },
+   "prix_vente": {
+    "valeur": 139,
+    "unite": "€/t",
+    "libelle": "Prix de vente (prix de marché)",
+    "ref": "FAM_PRIX_PRODUCTEURS",
+    "precision": null
+   },
+   "prix_masaa": {
+    "valeur": 135,
+    "unite": "€/t",
+    "libelle": "Prix assuré (barème MASAA 2026)",
+    "ref": "DGPE_2025",
+    "precision": null
+   },
+   "kc_01": {
+    "valeur": 0,
+    "unite": "–",
+    "libelle": "Coefficient cultural Kc – janvier",
+    "ref": "FAO_56",
+    "precision": "Kc mensuel (méthode SGPE)"
+   },
+   "kc_02": {
+    "valeur": 0,
+    "unite": "–",
+    "libelle": "Coefficient cultural Kc – février",
+    "ref": "FAO_56",
+    "precision": "Kc mensuel (méthode SGPE)"
+   },
+   "kc_03": {
+    "valeur": 0,
+    "unite": "–",
+    "libelle": "Coefficient cultural Kc – mars",
+    "ref": "FAO_56",
+    "precision": "Kc mensuel (méthode SGPE)"
+   },
+   "kc_04": {
+    "valeur": 0,
+    "unite": "–",
+    "libelle": "Coefficient cultural Kc – avril",
+    "ref": "FAO_56",
+    "precision": "Kc mensuel (méthode SGPE)"
+   },
+   "kc_05": {
+    "valeur": 0.35,
+    "unite": "–",
+    "libelle": "Coefficient cultural Kc – mai",
+    "ref": "FAO_56",
+    "precision": "Kc mensuel (méthode SGPE)"
+   },
+   "kc_06": {
+    "valeur": 0.7,
+    "unite": "–",
+    "libelle": "Coefficient cultural Kc – juin",
+    "ref": "FAO_56",
+    "precision": "Kc mensuel (méthode SGPE)"
+   },
+   "kc_07": {
+    "valeur": 1,
+    "unite": "–",
+    "libelle": "Coefficient cultural Kc – juillet",
+    "ref": "FAO_56",
+    "precision": "Kc mensuel (méthode SGPE)"
+   },
+   "kc_08": {
+    "valeur": 1.05,
+    "unite": "–",
+    "libelle": "Coefficient cultural Kc – août",
+    "ref": "FAO_56",
+    "precision": "Kc mensuel (méthode SGPE)"
+   },
+   "kc_09": {
+    "valeur": 0.8,
+    "unite": "–",
+    "libelle": "Coefficient cultural Kc – septembre",
+    "ref": "FAO_56",
+    "precision": "Kc mensuel (méthode SGPE)"
+   },
+   "kc_10": {
+    "valeur": 0,
+    "unite": "–",
+    "libelle": "Coefficient cultural Kc – octobre",
+    "ref": "FAO_56",
+    "precision": "Kc mensuel (méthode SGPE)"
+   },
+   "kc_11": {
+    "valeur": 0,
+    "unite": "–",
+    "libelle": "Coefficient cultural Kc – novembre",
+    "ref": "FAO_56",
+    "precision": "Kc mensuel (méthode SGPE)"
+   },
+   "kc_12": {
+    "valeur": 0,
+    "unite": "–",
+    "libelle": "Coefficient cultural Kc – décembre",
+    "ref": "FAO_56",
+    "precision": "Kc mensuel (méthode SGPE)"
+   },
+   "zr_max": {
+    "valeur": 1.5,
+    "unite": "m",
+    "libelle": "Profondeur d'enracinement maximale",
+    "ref": "FAO_56",
+    "precision": "Sorgho grain : 1,0-2,0 m ; p = 0,55"
+   },
+   "p_fao": {
+    "valeur": 0.55,
+    "unite": "–",
+    "libelle": "Fraction de la réserve utile facilement utilisable (p)",
+    "ref": "FAO_56",
+    "precision": "Sorgho grain : 1,0-2,0 m ; p = 0,55 ; corrigée selon ETc (FAO-56, éq. 81)"
+   },
+   "ky": {
+    "valeur": 0.9,
+    "unite": "–",
+    "libelle": "Coefficient de réponse du rendement à l'eau (Ky)",
+    "ref": "FAO_33",
+    "precision": "Sorgho : 0,9 (FAO-33). Rendement pluvial SGPE = rendement irrigué × (1 − Ky × (1 − ETa/ETc))."
+   }
+  },
+  "tournesol": {
+   "rdt_irrigue": {
+    "valeur": 32,
+    "unite": "q/ha",
+    "libelle": "Rendement irrigué",
+    "ref": "TERRESINOVIA_TOURNESOL",
+    "precision": "Pluvial + gain Terres Inovia : +0,5 (sol profond) à +1,4 q/ha (sol superficiel) par tranche de 10 mm, soit ≈ +7 q/ha pour 67 mm ; +9 q/ha/100 mm en sol superficiel, +12 q/ha en année sèche."
+   },
+   "rdt_pluvial": {
+    "valeur": 25,
+    "unite": "q/ha",
+    "libelle": "Rendement pluvial",
+    "ref": "AGRESTE_2023_GC",
+    "precision": "Rendement national 2023 : 25,8 q/ha (Agreste, 2023)."
+   },
+   "besoin_irrigation": {
+    "valeur": 67,
+    "unite": "mm",
+    "libelle": "Besoin en eau d'irrigation",
+    "ref": "AGRESTE_2020",
+    "precision": null
+   },
+   "prix_vente": {
+    "valeur": 501,
+    "unite": "€/t",
+    "libelle": "Prix de vente (prix de marché)",
+    "ref": "FAM_PRIX_PRODUCTEURS",
+    "precision": "Prix moyen payé aux producteurs (enquête trimestrielle FranceAgriMer, prix « complet » de fin de campagne, compléments inclus), moyenne olympique des cinq dernières campagnes (sans la plus haute ni la plus basse) : 2020/21 : 368 ; 2021/22 : 517 ; 2022/23 : 589 ; 2023/24 : 374 ; 2024/25 : 481 €/t. Campagne 2025/26 en cours (cumul T3) : 501 €/t."
+   },
+   "prix_masaa": {
+    "valeur": 461,
+    "unite": "€/t",
+    "libelle": "Prix assuré (barème MASAA 2026)",
+    "ref": "DGPE_2025",
+    "precision": null
+   },
+   "kc_01": {
+    "valeur": 0,
+    "unite": "–",
+    "libelle": "Coefficient cultural Kc – janvier",
+    "ref": "CROPWAT_R_2025",
+    "precision": "Jeu SB2023-tour du package CropWat (calage MAELIA, Aveyron) : semis 04-08, cycle de 142 jours ; Kc journaliers moyennés par mois."
+   },
+   "kc_02": {
+    "valeur": 0,
+    "unite": "–",
+    "libelle": "Coefficient cultural Kc – février",
+    "ref": "CROPWAT_R_2025",
+    "precision": "Jeu SB2023-tour du package CropWat (calage MAELIA, Aveyron) : semis 04-08, cycle de 142 jours ; Kc journaliers moyennés par mois."
+   },
+   "kc_03": {
+    "valeur": 0,
+    "unite": "–",
+    "libelle": "Coefficient cultural Kc – mars",
+    "ref": "CROPWAT_R_2025",
+    "precision": "Jeu SB2023-tour du package CropWat (calage MAELIA, Aveyron) : semis 04-08, cycle de 142 jours ; Kc journaliers moyennés par mois."
+   },
+   "kc_04": {
+    "valeur": 0.44,
+    "unite": "–",
+    "libelle": "Coefficient cultural Kc – avril",
+    "ref": "CROPWAT_R_2025",
+    "precision": "Jeu SB2023-tour du package CropWat (calage MAELIA, Aveyron) : semis 04-08, cycle de 142 jours ; Kc journaliers moyennés par mois."
+   },
+   "kc_05": {
+    "valeur": 0.61,
+    "unite": "–",
+    "libelle": "Coefficient cultural Kc – mai",
+    "ref": "CROPWAT_R_2025",
+    "precision": "Jeu SB2023-tour du package CropWat (calage MAELIA, Aveyron) : semis 04-08, cycle de 142 jours ; Kc journaliers moyennés par mois."
+   },
+   "kc_06": {
+    "valeur": 0.82,
+    "unite": "–",
+    "libelle": "Coefficient cultural Kc – juin",
+    "ref": "CROPWAT_R_2025",
+    "precision": "Jeu SB2023-tour du package CropWat (calage MAELIA, Aveyron) : semis 04-08, cycle de 142 jours ; Kc journaliers moyennés par mois."
+   },
+   "kc_07": {
+    "valeur": 0.9,
+    "unite": "–",
+    "libelle": "Coefficient cultural Kc – juillet",
+    "ref": "CROPWAT_R_2025",
+    "precision": "Jeu SB2023-tour du package CropWat (calage MAELIA, Aveyron) : semis 04-08, cycle de 142 jours ; Kc journaliers moyennés par mois."
+   },
+   "kc_08": {
+    "valeur": 0.49,
+    "unite": "–",
+    "libelle": "Coefficient cultural Kc – août",
+    "ref": "CROPWAT_R_2025",
+    "precision": "Jeu SB2023-tour du package CropWat (calage MAELIA, Aveyron) : semis 04-08, cycle de 142 jours ; Kc journaliers moyennés par mois."
+   },
+   "kc_09": {
+    "valeur": 0,
+    "unite": "–",
+    "libelle": "Coefficient cultural Kc – septembre",
+    "ref": "CROPWAT_R_2025",
+    "precision": "Jeu SB2023-tour du package CropWat (calage MAELIA, Aveyron) : semis 04-08, cycle de 142 jours ; Kc journaliers moyennés par mois."
+   },
+   "kc_10": {
+    "valeur": 0,
+    "unite": "–",
+    "libelle": "Coefficient cultural Kc – octobre",
+    "ref": "CROPWAT_R_2025",
+    "precision": "Jeu SB2023-tour du package CropWat (calage MAELIA, Aveyron) : semis 04-08, cycle de 142 jours ; Kc journaliers moyennés par mois."
+   },
+   "kc_11": {
+    "valeur": 0,
+    "unite": "–",
+    "libelle": "Coefficient cultural Kc – novembre",
+    "ref": "CROPWAT_R_2025",
+    "precision": "Jeu SB2023-tour du package CropWat (calage MAELIA, Aveyron) : semis 04-08, cycle de 142 jours ; Kc journaliers moyennés par mois."
+   },
+   "kc_12": {
+    "valeur": 0,
+    "unite": "–",
+    "libelle": "Coefficient cultural Kc – décembre",
+    "ref": "CROPWAT_R_2025",
+    "precision": "Jeu SB2023-tour du package CropWat (calage MAELIA, Aveyron) : semis 04-08, cycle de 142 jours ; Kc journaliers moyennés par mois."
+   },
+   "zr_max": {
+    "valeur": 1.15,
+    "unite": "m",
+    "libelle": "Profondeur d'enracinement maximale",
+    "ref": "CROPWAT_R_2025",
+    "precision": "Jeu SB2023-tour du package CropWat (calage MAELIA, Aveyron) : semis 04-08, cycle de 142 jours ; Kc journaliers moyennés par mois."
+   },
+   "p_fao": {
+    "valeur": 0.45,
+    "unite": "–",
+    "libelle": "Fraction de la réserve utile facilement utilisable (p)",
+    "ref": "CROPWAT_R_2025",
+    "precision": "Jeu SB2023-tour du package CropWat (calage MAELIA, Aveyron) : semis 04-08, cycle de 142 jours ; Kc journaliers moyennés par mois. p au stade de pleine végétation."
+   },
+   "ky": {
+    "valeur": 0.95,
+    "unite": "–",
+    "libelle": "Coefficient de réponse du rendement à l'eau (Ky)",
+    "ref": "FAO_33",
+    "precision": "Tournesol : 0,95 (FAO-33). Rendement pluvial SGPE = rendement irrigué × (1 − Ky × (1 − ETa/ETc))."
+   }
+  }
+ },
+ "references": {
+  "AEAG_REDEV": {
+   "court": "Agence de l'eau Adour-Garonne, s.d.",
+   "complet": "Agence de l'eau Adour-Garonne. (s.d.). Les redevances perçues par l'Agence liées à l'agriculture.",
+   "url": "http://www.eau-adour-garonne.fr/fr/eau-et-activites-economiques/agriculture/les-redevances-percues-par-l-agence-liees-a-l-agriculture.html"
+  },
+  "AGRESTE_2020": {
+   "court": "Agreste, 2020",
+   "complet": "Agreste. (2020). Enquête Pratiques culturales en grandes cultures et prairies 2017 – Principaux résultats.",
+   "url": "https://agreste.agriculture.gouv.fr/agreste-web/disaron/Chd2009/detail/"
+  },
+  "AGRESTE_2025": {
+   "court": "Agreste, 2025b",
+   "complet": "Agreste. (2025b). Statistique agricole annuelle – rendements du maïs grain irrigué et non irrigué, campagnes 2024-2025. Ministère de l'Agriculture et de la Souveraineté alimentaire.",
+   "url": null
+  },
+  "APCA_2025": {
+   "court": "Chambres d'agriculture, 2025",
+   "complet": "Chambres d'agriculture. (2025). Coûts des matériels agricoles 2025 : barème d'entraide et coût de la main-d'œuvre.",
+   "url": null
+  },
+  "ARVALIS_2018": {
+   "court": "ARVALIS – Institut du végétal, 2018",
+   "complet": "ARVALIS – Institut du végétal. (2018, juin). Les vrai-faux de l'irrigation. Perspectives Agricoles / Choisir & Décider.",
+   "url": "https://agreste.agriculture.gouv.fr/agreste-web/disaron/Chd2009/detail/"
+  },
+  "ARVALIS_2025": {
+   "court": "ARVALIS – Institut du végétal, 2025",
+   "complet": "ARVALIS – Institut du végétal. (2025). Bilan de la campagne d'irrigation du maïs 2025.",
+   "url": "https://draaf.auvergne-rhone-alpes.agriculture.gouv.fr/IMG/pdf/20_essentiel_pkgc2021.pdf"
+  },
+  "ARVALIS_EFFIC": {
+   "court": "ARVALIS – Institut du végétal, s.d.",
+   "complet": "ARVALIS – Institut du végétal. (s.d.). Efficience de l'eau d'irrigation des grandes cultures : repères de gain de rendement par tranche de 10 mm. Perspectives agricoles.",
+   "url": "https://agreste.agriculture.gouv.fr/agreste-web/disaron/Chd2009/detail/"
+  },
+  "BONNES_PRATIQUES_2022": {
+   "court": "Plateforme des bonnes pratiques pour l'eau du grand Sud-Ouest, 2022",
+   "complet": "Plateforme des bonnes pratiques pour l'eau du grand Sud-Ouest. (2022). Évaluer les économies d'eau potentiellement réalisables par modernisation du système d'irrigation. D'après Serra-Wittling & Molle (INRAE, UMR G-EAU, 2017) pour les efficiences, et Séminaire UMT-Eau (2015) pour le tableau de coûts comparés (30 ha de maïs).",
+   "url": "https://bonnespratiques-eau.fr/2022/01/12/evaluer-les-economies-deau-potentiellement-realisables-par-modernisation-du-systeme-dirrigation/"
+  },
+  "BRL_2025": {
+   "court": "BRL, 2025",
+   "complet": "BRL. (2025). Mémento irrigation (réf. COM BRL-RHR02, mars 2025).",
+   "url": "https://www.brl.fr/phototheque/photos/memento/2025/Memento%20irrigation%202024_Web.pdf?_t=1768474480"
+  },
+  "CA_HDF": {
+   "court": "Chambre d'agriculture Hauts-de-France, 2023",
+   "complet": "Chambre d'agriculture Hauts-de-France. (2023). Guide irrigation.",
+   "url": null
+  },
+  "CDAF_2025": {
+   "court": "Chambres d'agriculture France (APCA), 2025",
+   "complet": "Chambres d'agriculture France. (2025). Matériels agricoles – Coûts des opérations culturales 2025 : un référentiel pour le calcul des coûts de production et le barème d'entraide. Section « Matériels et installation d'irrigation » : enrouleurs, pivots et rampes, forage et station, canalisations fixes et mobiles, exemple de coût d'irrigation (p. 55-57). Coûts d'irrigation établis par la Chambre d'agriculture du Loiret.",
+   "url": "https://pays-de-la-loire.chambres-agriculture.fr/actualites-1/detail-de-lactualite/couts-des-operations-culturales-2025-des-materiels-agricoles-le-referentiel-de-calcul-est-disponible"
+  },
+  "CGEDD_2020": {
+   "court": "CGEDD et CGAAER, 2020",
+   "complet": "Conseil général de l'environnement et du développement durable & Conseil général de l'alimentation, de l'agriculture et des espaces ruraux. (2020, juillet). Changement climatique, eau, agriculture – Quelles trajectoires d'ici 2050 ? Rapport CGEDD n° 012819-01, CGAAER n° 19056, p. 269-270 (coût de l'énergie de pompage des retenues de Vendée : 400 k€/an pour 5,4 Mm³, soit environ 7 c€/m³).",
+   "url": "https://agriculture.gouv.fr/telecharger/122908"
+  },
+  "CRA71_2024": {
+   "court": "Chambre d'agriculture de Saône-et-Loire, 2024",
+   "complet": "Chambre d'agriculture de Saône-et-Loire. (2024, décembre). Forage, retenue d'eau, prélèvement en nappe souterraine et cours d'eau [Fiche de conseil collectif, Conduites techniques des cultures].",
+   "url": null
+  },
+  "DGPE_2025": {
+   "court": "MASAA, 2025",
+   "complet": "MASAA. (2025). Cahier des charges applicable aux entreprises d'assurance pour la prise en charge partielle de primes et cotisations d'assurance récolte 2026 et pour l'indemnisation des pertes de récolte 2026 fondée sur la solidarité nationale – Chapitre I (annexe 7.3 : barème de prix assuré).",
+   "url": "https://info.agriculture.gouv.fr/boagri/document_administratif-d1b8781a-82a9-453e-94c1-54d5f0e8ddfb/telechargement"
+  },
+  "FAM_PRIX_PRODUCTEURS": {
+   "court": "FranceAgriMer, 2026",
+   "complet": "FranceAgriMer. (2026). Historique des prix moyens trimestriels payés aux producteurs – céréales et oléoprotéagineux, campagnes 2004/05 à 2025/26 (données arrêtées au 31 mars 2026) [Jeu de données]. VISIONet / data.gouv.fr.",
+   "url": "https://www.data.gouv.fr/datasets/historique-des-prix-moyens-mensuels-et-trimestriels-payes-aux-producteurs-depuis-2005-cereales-et-oleoproteagineux/"
+  },
+  "FAO_56": {
+   "court": "Allen et al., 1998",
+   "complet": "Allen, R. G., Pereira, L. S., Raes, D., & Smith, M. (1998). Crop evapotranspiration – Guidelines for computing crop water requirements (FAO Irrigation and drainage paper 56). FAO.",
+   "url": "https://www.fao.org/4/X0490E/x0490e0b.htm"
+  },
+  "GRANIER_2013": {
+   "court": "Granier & Deumier, 2013",
+   "complet": "Granier, J., & Deumier, J.-M. (2013). Efficacité d'application et qualité de la répartition de l'eau selon les matériels d'irrigation. Sciences Eaux & Territoires, (11). Repris dans ARVALIS – Institut du végétal (2014), Perspectives agricoles, (415), tableau 1.",
+   "url": "https://www.perspectives-agricoles.com/sites/default/files/imported_files/415_992172363062006706.pdf"
+  },
+  "LACROIX_2015": {
+   "court": "Lacroix et al., 2015",
+   "complet": "Lacroix, B., Berrodier, M., Gendre, S., Molle, B., Dejean, C., Deumier, J.-M., Fontaine, B., & Bouthier, A. (2015). Quel intérêt du goutte-à-goutte pour l'irrigation des grandes cultures en France ? [Communication]. 26th Euro-Mediterranean Regional Conference and Workshops « Innovate to improve irrigation performances », ICID, Montpellier, France, 12-15 octobre 2015.",
+   "url": "https://icid2015.sciencesconf.org/75846/75846_Bernard_LAcroix.pdf"
+  },
+  "LFI_2024": {
+   "court": "Loi n° 2023-1322, 2023",
+   "complet": "Loi n° 2023-1322 du 29 décembre 2023 de finances pour 2024, article 101 (transformation du dispositif de redevances des agences de l'eau). Journal officiel de la République française.",
+   "url": null
+  },
+  "LOUBIER_2026": {
+   "court": "Loubier, 2026",
+   "complet": "Loubier, S. (2026). Communication personnelle (entretien) : coût de construction des retenues compris entre 6 et 12 €/m³ selon le type, généralement décroissant avec la capacité et plus faible pour les retenues collinaires, qui demandent peu de terrassement.",
+   "url": null
+  },
+  "PSN_CORSE_2025": {
+   "court": "ODARC, 2025",
+   "complet": "Office du Développement Agricole et Rural de Corse (ODARC). (2025). Référentiel des coûts pour l'irrigation – Intervention 73-09 PSN Corse (Décision n°25/03 – V1, 21 janvier 2025). Annexe : tableaux des coûts de référence en hydraulique (référentiel 2024).",
+   "url": "https://www.odarc.corsica"
+  },
+  "REUSSIR_2026": {
+   "court": "Réussir Grandes Cultures, 2026",
+   "complet": "Réussir Grandes Cultures. (2026). Réserve de substitution en Dordogne : coûts d'investissement et charges annuelles de l'ASA [Article de presse].",
+   "url": null
+  },
+  "SERRA_WITTLING_2017": {
+   "court": "Serra-Wittling & Molle, 2017",
+   "complet": "Serra-Wittling, C., & Molle, B. (2017, septembre). Évaluation des économies d'eau à la parcelle réalisables par la modernisation des systèmes d'irrigation. Étude réalisée avec le soutien du Ministère de l'Agriculture et de l'Alimentation. Irstea, UMR G-EAU, 149 p.",
+   "url": "https://www.inrae.fr/sites/default/files/pdf/Rapport_Efficience_Version_d%C3%A9f_TEXTE+ANNEXES.pdf"
+  },
+  "SGPE_2026": {
+   "court": "SGPE, 2026",
+   "complet": "Secrétariat général à la planification écologique. (2026). Hypothèses de travail.",
+   "url": null
+  },
+  "AGRESTE_2023_GC": {
+   "court": "Agreste, 2023",
+   "complet": "Agreste. (2023). Grandes cultures : en 2023, hausse globale des productions d'automne. Infos rapides n° 124.",
+   "url": "https://agreste.agriculture.gouv.fr/agreste-web/disaron/IraGcu23124/detail/"
+  },
+  "TERRESINOVIA_TOURNESOL": {
+   "court": "Terres Inovia, s.d.",
+   "complet": "Terres Inovia. (s.d.). Irriguer le tournesol : un intérêt accru dans les sols superficiels et intermédiaires.",
+   "url": "https://www.terresinovia.fr/en/node/409864"
+  },
+  "FAO_33": {
+   "court": "Doorenbos & Kassam, 1979",
+   "complet": "Doorenbos, J., & Kassam, A. H. (1979). Yield response to water (FAO Irrigation and Drainage Paper No. 33). Food and Agriculture Organization of the United Nations.",
+   "url": null
+  },
+  "CROPWAT_R_2025": {
+   "court": "Dorchies et al., 2025",
+   "complet": "Dorchies, D., et al. (2025). CropWat: R implementation of the FAO CropWat model (version 0.3.0) [Logiciel]. INRAE, UMR G-EAU. Jeux de cultures SB2023 calés pour MAELIA sur le bassin de l'Aveyron (Soutif-Bellenger et al., 2023).",
+   "url": "https://inrae.r-universe.dev/CropWat"
+  },
+  "TERRESINOVIA_SOJA_2021": {
+   "court": "Terres Inovia & Terres Univia, 2021",
+   "complet": "Terres Inovia & Terres Univia. (2021). Bilan de campagne soja 2021 : une très belle année pour le soja (Sud-Ouest : 23 q/ha en conduite pluviale, 38 q/ha en conduite irriguée). Terre-net. Complété par Terres Inovia (s.d.), Irriguer est souvent nécessaire dans le Sud pour sécuriser les rendements du soja.",
+   "url": "https://www.terre-net.fr/soja/article/204560/une-tres-belle-annee-2021-pour-le-soja-selon-inovia-et-terres-univia"
+  },
+  "AEAG_2025": {
+   "court": "Agence de l'eau Adour-Garonne, 2025",
+   "complet": "Agence de l'eau Adour-Garonne. (2025). Délibération n° DL/CA/25-39 du 23 octobre 2025 modifiant pour les années 2026 à 2030 la délibération DL/CA/24-49 relative à la fixation des tarifs de redevances pour la période 2025 à 2030. Journal officiel de la République française, 29 octobre 2025, texte 109.",
+   "url": null
+  }
+ }
+}

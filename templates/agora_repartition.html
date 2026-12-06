@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block titre %}Répartition de l'eau{% endblock %}
+{% block contenu %}
+<div class="fr-container fr-mt-4w">
+  {{ m.fil([('Tableau de bord', url_for('accueil')), ("Répartition de l'eau", None)]) }}
+  <h1 class="fr-h3">Comment partager un volume limité ?</h1>
+  <p>On compare plusieurs règles pour répartir <strong>le même volume</strong> entre les exploitations. La question n'est pas « quelle règle est optimale ? », mais « qui supporte l'effort, et est-ce acceptable ? ». L'outil ne calcule pas de droits à indemnisation.</p>
+
+  <form method="get" class="panneau-gris fr-mb-3w">
+    <div class="fr-grid-row fr-grid-row--gutters">
+      <div class="fr-col-12 fr-col-md-4">
+        <div class="fr-select-group"><label class="fr-label" for="scenario">Scénario</label>
+          <select class="fr-select" id="scenario" name="scenario">{% for s in scenarios %}<option value="{{ s.id }}" {% if s.id == sid %}selected{% endif %}>{{ s.id }} – {{ s.nom }}</option>{% endfor %}</select></div>
+        <div class="fr-select-group"><label class="fr-label" for="annee">Année</label>
+          <select class="fr-select" id="annee" name="annee">{% for a, lib in ANNEES[1:] %}<option value="{{ a }}" {% if a == annee %}selected{% endif %}>{{ lib }}</option>{% endfor %}</select></div>
+        <div class="curseur"><label for="volume">Volume à répartir <output></output></label>
+          <input type="range" id="volume" name="volume" min="{{ (rep.besoin_total/1e6*0.2)|round(1) }}" max="{{ (rep.besoin_total/1e6)|round(1) }}" step="0.1" value="{{ (rep.volume/1e6)|round(1) }}" data-unite=" Mm³"></div>
+        <p class="fr-text--xs fr-mb-0">Volume du scénario pour cette année : {{ rep.volume_defaut|mill(1) }} Mm³ · besoin théorique (V95) : {{ rep.besoin_total|mill(1) }} Mm³ · volume que les exploitations utiliseraient sans contrainte : {{ rep.optimum_total|mill(1) }} Mm³</p>
+      </div>
+      <div class="fr-col-12 fr-col-md-5">
+        <fieldset class="fr-fieldset fr-mb-0"><legend class="fr-fieldset__legend fr-text--regular">Règles à comparer</legend>
+          {% for r in regles_def %}
+          <div class="fr-fieldset__element fr-mb-1v"><div class="fr-checkbox-group fr-checkbox-group--sm">
+            <input type="checkbox" id="rg-{{ r.id }}" name="regle" value="{{ r.id }}" {% if r.id in choix %}checked{% endif %} {% if not r.mvp %}disabled{% endif %}>
+            <label class="fr-label" for="rg-{{ r.id }}">{{ r.libelle }}{% if not r.mvp %} <span class="fr-badge fr-badge--sm">version 2</span>{% endif %}</label></div></div>
+          {% endfor %}
+        </fieldset>
+      </div>
+      <div class="fr-col-12 fr-col-md-3">
+        <p class="fr-text--sm fr-mb-1w"><strong>Combiner une règle avec :</strong></p>
+        <div class="fr-select-group"><label class="fr-label" for="base_comb">Règle de base</label>
+          <select class="fr-select" id="base_comb" name="base_comb">{% for r in regles_def if r.id in ['historique','surfaces','besoins','uniforme','sols','valeur'] %}<option value="{{ r.id }}" {% if r.id == base_comb %}selected{% endif %}>{{ r.libelle }}</option>{% endfor %}</select></div>
+        <div class="fr-input-group"><label class="fr-label" for="plancher">Plancher garanti <span class="fr-hint-text">% du besoin de chaque exploitation</span></label>
+          <input class="fr-input" type="number" id="plancher" name="plancher" min="0" max="80" step="5" value="{{ plancher|int if plancher else '' }}"></div>
+        <div class="fr-checkbox-group fr-checkbox-group--sm"><input type="checkbox" id="reallocation" name="reallocation" value="1" {% if realloc %}checked{% endif %}>
+          <label class="fr-label" for="reallocation">Réallouer les volumes non utilisés</label></div>
+        <button class="fr-btn fr-mt-2w fr-icon-refresh-line fr-btn--icon-left">Comparer</button>
+      </div>
+    </div>
+  </form>
+
+  <div class="fr-grid-row fr-grid-row--gutters">
+    <div class="fr-col-12 fr-col-lg-5"><div class="panneau">
+      <h2 class="fr-h6">Efficacité et équité</h2>
+      {{ m.graphe(g_arb, 'Perte totale et perte du type le plus touché') }}
+      <p class="fr-text--xs fr-mt-1w fr-mb-0">Chaque point est une règle. À gauche : moins de revenu perdu pour le territoire. En bas : le type le plus touché perd moins. Aucune règle n'est « la bonne » : le choix dépend de ce que le territoire juge juste.</p>
+    </div></div>
+    <div class="fr-col-12 fr-col-lg-7"><div class="panneau">
+      <h2 class="fr-h6">Qui supporte l'effort ? Perte de revenu par exploitation type</h2>
+      {{ m.graphe(g_types, 'Perte de revenu par type et par règle') }}
+      <p class="fr-text--xs fr-mt-1w fr-mb-0">Perte par rapport à une année sans contrainte de volume, en % du produit brut de l'exploitation.</p>
+    </div></div>
+  </div>
+
+  {% if rep.divergences %}
+  <div class="fr-alert fr-alert--warning fr-mt-3w">
+    <h3 class="fr-alert__title">Les règles divergent fortement pour certains types</h3>
+    <ul class="fr-mb-0">{% for d in rep.divergences %}<li><strong>{{ d.court }}</strong> : perte de {{ d.min|n(1) }} % à {{ d.max|n(1) }} % du produit selon la règle</li>{% endfor %}</ul>
+    <p class="fr-mb-0">C'est sur ces situations que le choix de la règle se joue : à discuter en priorité.</p>
+  </div>
+  {% endif %}
+
+  <h2 class="fr-h5 fr-mt-4w">Indicateurs par règle</h2>
+  <div class="fr-table tableau-compact"><table><caption>Comparaison des règles</caption>
+    <thead><tr><th>Règle</th><th class="num">Perte totale (M€)</th><th class="num">Perte moyenne (%)</th><th class="num">Perte du plus touché (%)</th><th class="num">Dispersion (points)</th>
+      <th class="num">Types perdant plus de 25 %</th><th class="num">Exploitations sous le seuil</th><th class="num">Volume prélevé (Mm³)</th><th class="num">Volume attribué non utilisé (Mm³)</th></tr></thead>
+    <tbody>{% for r in rep.regles %}<tr><td><strong>{{ r.nom }}</strong></td><td class="num">{{ r.perte_totale|mill(2) }}</td>
+      <td class="num">{{ r.equite.perte_moyenne_pct|n(1) }}</td><td class="num">{{ r.equite.perte_max_pct|n(1) }}</td><td class="num">{{ r.equite.ecart_type_pct|n(1) }}</td>
+      <td class="num">{{ r.types_penalises }}</td><td class="num">{{ r.nb_sous_seuil|n }}</td><td class="num">{{ r.preleve|mill(2) }}</td><td class="num">{{ r.non_utilise|mill(2) }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+
+  <div class="fr-accordions-group">
+    {% for r in rep.regles %}
+    <section class="fr-accordion"><h3 class="fr-accordion__title"><button class="fr-accordion__btn" aria-expanded="false" aria-controls="acc-{{ loop.index }}">Détail : {{ r.nom }}</button></h3>
+      <div class="fr-collapse" id="acc-{{ loop.index }}">
+        <div class="fr-table tableau-compact fr-mb-0"><table><caption>Détail par type</caption>
+          <thead><tr><th>Type</th><th class="num">Nombre</th><th class="num">Volume attribué (m³/expl.)</th><th class="num">Couverture du besoin</th><th class="num">Part du volume</th><th class="num">Part de l'effort</th><th class="num">Perte (€/expl.)</th><th class="num">Perte (% produit)</th><th class="num">Valeur du dernier m³</th><th></th></tr></thead>
+          <tbody>{% for t in r.types %}<tr><td>{{ t.court }}</td><td class="num">{{ t.n }}</td><td class="num">{{ t.alloue|n }}</td><td class="num">{{ t.couverture|n }} %</td>
+            <td class="num">{{ t.part_volume|n(1) }} %</td><td class="num">{{ t.part_effort|n(1) }} %</td><td class="num">{{ t.perte|n }}</td><td class="num">{{ t.perte_pct|n(1) }} %</td>
+            <td class="num">{{ t.valeur_marginale|n(2) }} €</td><td>{% if t.sous_seuil %}<span class="fr-badge fr-badge--sm fr-badge--error fr-badge--no-icon">sous seuil</span>{% endif %}</td></tr>{% endfor %}</tbody>
+        </table></div>
+      </div></section>
+    {% endfor %}
+  </div>
+
+  <h2 class="fr-h5 fr-mt-5w">Fiches des règles</h2>
+  <div class="fr-grid-row fr-grid-row--gutters">
+    {% for r in regles_def %}
+    <div class="fr-col-12 fr-col-md-6 fr-col-lg-4"><div class="panneau" style="height:100%">
+      <h3 class="fr-h6 fr-mb-1w">{{ r.libelle }} {% if not r.mvp %}<span class="fr-badge fr-badge--sm">version 2</span>{% endif %}</h3>
+      <p class="fr-text--sm fr-mb-1v"><strong>Principe.</strong> {{ r.principe }}</p>
+      <p class="fr-text--sm fr-mb-1v"><strong>Paramètres.</strong> {{ r.parametres }}</p>
+      <p class="fr-text--sm fr-mb-1v"><strong>Données.</strong> {{ r.donnees }}</p>
+      <p class="fr-text--sm fr-mb-1v"><strong>Par défaut.</strong> {{ r.reference }}</p>
+      <p class="fr-text--sm fr-mb-1v"><strong>Limites.</strong> {{ r.limites }}</p>
+      <p class="fr-text--sm fr-mb-0"><strong>À valider.</strong> {{ r.validation }}</p>
+    </div></div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

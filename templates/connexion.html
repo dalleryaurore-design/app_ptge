@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block contenu %}
+<div class="fr-container fr-mt-4w" style="max-width: 32rem">
+  <h1 class="fr-h3">Se connecter pour modifier le projet</h1>
+  <p class="fr-text--sm">La consultation est libre. Enregistrer une séance, une variante, une contestation, une proposition ou une
+    hypothèse demande le mot de passe du projet (communiqué par l'animateur).</p>
+  {% if erreur_connexion %}<div class="fr-alert fr-alert--error fr-alert--sm fr-mb-2w"><p>{{ erreur_connexion }}</p></div>{% endif %}
+  <form method="post" action="{{ url_for('connexion') }}">
+    <input type="hidden" name="suite" value="{{ suite }}">
+    <div class="fr-input-group">
+      <label class="fr-label" for="mot_de_passe">Mot de passe</label>
+      <input class="fr-input" type="password" id="mot_de_passe" name="mot_de_passe" autocomplete="current-password" required>
+    </div>
+    <button class="fr-btn" type="submit">Se connecter</button>
+  </form>
+</div>
+{% endblock %}

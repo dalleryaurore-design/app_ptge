@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block titre %}ANALYSE – Analyses{% endblock %}
+{% block contenu %}
+<div class="fr-container fr-mt-4w">
+  {{ m.fil([('ANALYSE', url_for('projet')), ('Analyses', None)]) }}
+  <h1 class="fr-h3">Analyses</h1>
+  <div class="fr-tabs fr-mb-3w"><ul class="fr-tabs__list" role="tablist" aria-label="Analyses">
+    {% for o, lib in [('exploitations','Exploitations'),('territoire','Filières et territoire'),('financier','Financements et coût-efficacité'),('amc','Multicritère et répartition des effets'),('sensibilite','Sensibilité')] %}
+    <li role="presentation"><a class="fr-tabs__tab" href="{{ url_for('analyses', onglet=o, scenario=sc) }}" role="tab" aria-selected="{{ 'true' if o == onglet else 'false' }}">{{ lib }}</a></li>{% endfor %}
+  </ul></div>
+
+{% if onglet == 'exploitations' %}
+  <form method="get" class="fr-mb-2w"><input type="hidden" name="onglet" value="exploitations">
+    <label class="fr-label" for="an">Année</label>
+    <select class="fr-select" id="an" name="annee" style="max-width:16rem" onchange="this.form.submit()">{% for a, lib in ANNEES[1:] %}<option value="{{ a }}" {% if a == an %}selected{% endif %}>{{ lib }}</option>{% endfor %}</select></form>
+  <div class="panneau">{{ m.graphe(g, 'Revenu par type et par scénario') }}</div>
+  <div class="fr-table tableau-compact fr-mt-2w"><table><caption>Revenu et volume par type</caption>
+    <thead><tr><th>Type</th>{% for sid in ids %}<th class="num">{{ sid }} revenu (€)</th>{% endfor %}{% for sid in ids %}<th class="num expert-only">{{ sid }} prélevé (m³)</th>{% endfor %}</tr></thead>
+    <tbody>{% for t in tids %}<tr><td>{{ tab['S0'][t].court }} <span class="fr-text--xs">({{ tab['S0'][t].n|n }})</span></td>
+      {% for sid in ids %}{% set x = tab[sid][t] %}<td class="num" {% if x.sous_seuil %}style="color:#CE0500"{% endif %}>{{ x.revenu|n }}{% if sid != 'S0' %}<br>{{ m.delta(x.revenu - tab['S0'][t].revenu, 1, 0) }}{% endif %}</td>{% endfor %}
+      {% for sid in ids %}<td class="num expert-only">{{ tab[sid][t].volume_preleve|n }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+  </table></div>
+  <p class="fr-text--xs">En rouge : sous le seuil de revenu. Activez le mode expert pour voir les volumes.</p>
+
+{% elif onglet == 'territoire' %}
+  <div class="fr-table tableau-compact"><table><caption>Indicateurs territoriaux (moyenne des années)</caption>
+    <thead><tr><th>Indicateur</th>{% for sid in ids %}<th class="num">{{ sid }}</th>{% endfor %}</tr></thead>
+    <tbody>
+      {% for lib, k, d in [('Valeur ajoutée agricole (M€/an)', 'va', 2), ('VA des filières (M€/an)', 'va_filieres', 2), ('Activité tertiaire induite (M€/an, à part)', 'tertiaire', 2), ('Emplois agricoles', 'emplois_agri', 0), ('Emplois des filières', 'emplois_filieres', 0), ('Prélèvements agricoles (Mm³)', 'preleve_agri', 2), ('Consommation agricole (Mm³)', 'consomme_agri', 2), ('Prélèvements totaux à l\'étiage (Mm³)', 'preleve_milieu_total', 2), ('Eau fournie par les retenues et la REUT (Mm³)', 'depuis_stockage', 2)] %}
+      <tr><td>{{ lib }}</td>{% for sid in ids %}{% set v = calc.res[sid].esp[k] %}<td class="num">{{ (v/1e6)|n(d) if k not in ['emplois_agri','emplois_filieres'] else v|n }}</td>{% endfor %}</tr>
+      {% endfor %}
+    </tbody></table></div>
+  <h2 class="fr-h5">Filières (année médiane)</h2>
+  <div class="fr-table tableau-compact"><table><caption>Filières</caption>
+    <thead><tr><th>Filière</th>{% for sid in ids %}<th class="num">{{ sid }} volume</th>{% endfor %}<th>Seuil</th></tr></thead>
+    <tbody>{% for k, f in fil['S0'].items() %}<tr><td>{{ f.libelle }}</td>{% for sid in ids %}{% set x = fil[sid][k] %}<td class="num" {% if x.sous_seuil %}style="color:#CE0500;font-weight:700"{% endif %}>{{ x.volume|n }} {{ x.unite }}<br><span class="fr-text--xs">{{ (x.part_actuel*100)|n }} % de l'actuel</span></td>{% endfor %}
+      <td>{{ (f.seuil_part*100)|n }} % {{ m.statut(f.statut_seuil) }}</td></tr>{% endfor %}</tbody></table></div>
+
+{% elif onglet == 'financier' %}
+  <form method="get" class="fr-mb-2w"><input type="hidden" name="onglet" value="financier">
+    <label class="fr-label" for="sc">Scénario détaillé</label>
+    <select class="fr-select" id="sc" name="scenario" style="max-width:24rem" onchange="this.form.submit()">{% for sid in ids if sid != 'S0' %}<option value="{{ sid }}" {% if sid == sc %}selected{% endif %}>{{ sid }} – {{ noms[sid] }}</option>{% endfor %}</select></form>
+  <div class="fr-grid-row fr-grid-row--gutters">
+    <div class="fr-col-12 fr-col-lg-5"><div class="panneau">
+      <h2 class="fr-h6">Intérêt collectif et intérêt des irrigants {{ m.expl('van_privee') }}</h2>
+      {{ m.graphe(g_quad, 'VAN économique et VAN financière') }}
+      <p class="fr-text--xs fr-mt-1w fr-mb-0">En haut à droite : intéressant pour tous. En haut à gauche : utile à la collectivité mais pas rentable pour les irrigants (aide ou accompagnement nécessaire). En bas à droite : rentable pour les irrigants, coûteux pour la collectivité.</p>
+    </div></div>
+    <div class="fr-col-12 fr-col-lg-7">
+      <div class="fr-table tableau-compact"><table><caption>Indicateurs économiques et financiers</caption>
+        <thead><tr><th>Indicateur</th>{% for sid in ids if sid != 'S0' %}<th class="num">{{ sid }}</th>{% endfor %}</tr></thead>
+        <tbody>{% for lib, k, d, f in [('VAN économique (M€)', 'van_eco', 1, 1e6), ('VAN avec effets induits (M€)', 'van_induit', 1, 1e6), ('VAN financière des irrigants (M€)', 'van_privee', 1, 1e6), ('Coût public actualisé (M€)', 'cout_public', 1, 1e6), ('Investissements (M€)', 'capex', 1, 1e6), ('dont aides (M€)', 'aides', 1, 1e6), ('Fonctionnement (M€/an)', 'om', 2, 1e6), ('Volume gagné, année médiane (Mm³)', 'vol_gagne', 2, 1e6), ('Coût par m³ gagné (€/m³)', 'cout_m3', 2, 1)] %}
+          <tr><td>{{ lib }}</td>{% for sid in ids if sid != 'S0' %}{% set v = calc.ev[sid][k] %}<td class="num">{{ (v/f)|n(d) if v is not none else '–' }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+    </div>
+  </div>
+  <h2 class="fr-h5 fr-mt-3w">Qui paie, qui gagne ? – {{ sc }}</h2>
+  <div class="fr-table tableau-compact"><table><caption>Acteurs</caption>
+    <thead><tr><th>Acteur</th><th>Coûts</th><th>Bénéfices</th><th class="num">Solde (M€/an ou M€)</th></tr></thead>
+    <tbody>{% for a in acteurs.get(sc, []) %}<tr><td><strong>{{ a.acteur }}</strong></td><td>{{ a.couts }}</td><td>{{ a.benefices }}</td><td class="num">{{ a.solde|n(2, True) if a.solde is not none else 'non monétarisé' }}</td></tr>{% endfor %}</tbody></table></div>
+  {% set rt = calc.res[sc].couts.retenue %}
+  {% if rt %}
+  <div class="fr-callout"><h3 class="fr-callout__title fr-h6">Récupération des coûts des retenues</h3>
+    <p class="fr-callout__text fr-text--sm">Recettes du tarif : {{ rt.recettes|mill(2) }} M€/an pour un fonctionnement de {{ rt.om|mill(2) }} M€/an ({{ (rt.taux_fonctionnement*100)|n }} %) et un coût complet, annuité nette d'aides comprise, de {{ (rt.om + rt.annuite_nette)|mill(2) }} M€/an ({{ (rt.taux_complet*100)|n }} %).
+    {% if rt.tarif_equilibre_complet %}Tarif d'équilibre : {{ rt.tarif_equilibre_fonctionnement|n(3) }} €/m³ pour le fonctionnement, {{ rt.tarif_equilibre_complet|n(3) }} €/m³ pour le coût complet.{% endif %}</p></div>
+  {% endif %}
+  <h2 class="fr-h5 fr-mt-3w">Coût-efficacité des leviers de {{ sc }} (chacun seul)</h2>
+  <div class="fr-table tableau-compact"><table><caption>Coût-efficacité</caption>
+    <thead><tr><th>Levier</th><th class="num">Volume gagné (Mm³)</th><th class="num">Coût annuel (M€)</th><th class="num">Coût par m³ (€)</th><th class="num">VAN éco. (M€)</th><th class="num">VAN irrigants (M€)</th><th class="num">Coût public (M€)</th></tr></thead>
+    <tbody>{% for l in leviers_ce %}<tr><td>{{ l.libelle }}</td><td class="num">{{ l.vol_gagne|mill(2) }}</td><td class="num">{{ l.cout_annuel|mill(2) }}</td><td class="num">{{ l.cout_m3|n(2) if l.cout_m3 is not none else '–' }}</td>
+      <td class="num">{{ l.van_eco|mill(1) }}</td><td class="num">{{ l.van_privee|mill(1) }}</td><td class="num">{{ l.cout_public|mill(1) }}</td></tr>{% endfor %}</tbody></table></div>
+  <p class="fr-text--xs">Un levier sans volume gagné (tarification) agit sur les comportements, pas sur le besoin : son coût par m³ n'est pas calculé.</p>
+
+{% elif onglet == 'amc' %}
+  <p>Les critères restent séparés : l'outil ne calcule pas de note globale. Il montre les valeurs, les scénarios non dominés, et le classement que chaque collège obtiendrait avec <em>ses</em> priorités.</p>
+  <div class="fr-table tableau-compact"><table><caption>Critères</caption>
+    <thead><tr><th>Critère</th>{% for sid in ids %}<th class="num">{{ sid }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for cid, lib, sens, u in criteres %}<tr><td>{{ lib }} <span class="fr-text--xs">({{ u }}, {{ 'plus haut = mieux' if sens > 0 else 'plus bas = mieux' }})</span></td>
+      {% for sid in ids %}{% set sc_ = calc.amc.scores[sid][cid] %}<td class="num" style="background: rgba(24,117,60,{{ (sc_*0.35)|round(2) }})">{{ calc.amc.valeurs[sid][cid]|n(2 if calc.amc.valeurs[sid][cid]|abs < 100 else 0) }}</td>{% endfor %}</tr>{% endfor %}
+      <tr><td><strong>Non dominé</strong></td>{% for sid in ids %}<td class="num">{{ 'oui' if sid in calc.amc.non_domines else 'non' }}</td>{% endfor %}</tr></tbody></table></div>
+  <p class="fr-text--xs">Fond vert : meilleur score relatif parmi les scénarios comparés.</p>
+  <h2 class="fr-h5">Classement selon les priorités de chaque collège</h2>
+  <div class="fr-grid-row fr-grid-row--gutters">
+    {% for c in colleges %}{% set cl = calc.amc.classements[c.id] %}
+    <div class="fr-col-12 fr-col-md-6 fr-col-lg-3"><div class="panneau" style="height:100%">
+      <h3 class="fr-h6">{{ c.libelle }}</h3>
+      <ol>{% for sid in cl.ordre %}<li>{{ sid }} – {{ noms.get(sid, sid) }}</li>{% endfor %}</ol>
+      <p class="fr-text--xs fr-mb-0 expert-only">Poids : {% for k, v in c.poids.items() %}{{ k }} {{ v }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
+    </div></div>{% endfor %}
+  </div>
+  <p class="fr-mt-2w"><strong>Robustesse :</strong> {% for sid, n in calc.amc.robustesse.items() %}{{ sid }} arrive premier pour {{ n }} collège(s){% if not loop.last %} · {% endif %}{% endfor %}.</p>
+  <h2 class="fr-h5 fr-mt-3w">Répartition des effets entre exploitations types</h2>
+  <div class="fr-table tableau-compact"><table><caption>Écarts de revenu en % du produit brut</caption>
+    <thead><tr><th>Type</th>{% for sid in ids if sid != 'S0' %}<th class="num">{{ sid }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for tid in calc.res['S0'].types_esp %}<tr><td>{{ calc.res['S0'].annees.mediane.types[tid].court }}</td>{% for sid in ids if sid != 'S0' %}<td class="num">{{ m.delta(calc.ev[sid].ecarts_revenu_pct[tid], 1, 1) }}</td>{% endfor %}</tr>{% endfor %}
+      <tr><td><strong>Dispersion (points)</strong></td>{% for sid in ids if sid != 'S0' %}<td class="num">{{ calc.ev[sid].equite.ecart_type_pct|n(1) }}</td>{% endfor %}</tr></tbody></table></div>
+
+{% elif onglet == 'sensibilite' %}
+  <form method="get" class="fr-mb-2w"><input type="hidden" name="onglet" value="sensibilite">
+    <label class="fr-label" for="sc">Scénario</label>
+    <select class="fr-select" id="sc" name="scenario" style="max-width:24rem" onchange="this.form.submit()">{% for sid in ids if sid != 'S0' %}<option value="{{ sid }}" {% if sid == sc %}selected{% endif %}>{{ sid }} – {{ noms[sid] }}</option>{% endfor %}</select></form>
+  {% if sens %}
+  <div class="fr-grid-row fr-grid-row--gutters">
+    <div class="fr-col-12 fr-col-lg-7"><div class="panneau">
+      <h2 class="fr-h6">Écart de VAN économique selon l'hypothèse (M€)</h2>
+      {{ m.graphe(g_sens, 'Sensibilité de la VAN') }}
+    </div></div>
+    <div class="fr-col-12 fr-col-lg-5">
+      <div class="fr-table tableau-compact"><table><caption>VAN économique (M€)</caption>
+        <thead><tr><th>Hypothèse</th><th class="num">Basse</th><th class="num">Centrale</th><th class="num">Haute</th></tr></thead>
+        <tbody>{% for x in sens %}<tr><td>{{ x.parametre }}</td><td class="num">{{ x.bas|mill(1) }}</td><td class="num">{{ x.centre|mill(1) }}</td><td class="num">{{ x.haut|mill(1) }}</td></tr>{% endfor %}</tbody></table></div>
+      <p class="fr-text--sm">{% set signe = sens|map(attribute='bas')|select('gt', 0)|list|length + sens|map(attribute='haut')|select('gt', 0)|list|length %}
+        {% if signe == 0 %}La VAN reste négative dans tous les cas testés : la conclusion est robuste.{% elif signe == sens|length * 2 %}La VAN reste positive dans tous les cas testés : la conclusion est robuste.{% else %}Le signe de la VAN change selon les hypothèses : la conclusion n'est pas robuste.{% endif %}</p>
+      <p class="fr-text--xs">Chaque hypothèse varie seule ; la référence est recalculée avec la même hypothèse (comparaison toujours à hypothèses égales).</p>
+    </div>
+  </div>
+  {% endif %}
+{% endif %}
+</div>
+{% endblock %}

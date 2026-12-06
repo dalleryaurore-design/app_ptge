@@ -1,0 +1,119 @@
+{
+ "meta": {
+  "source": "BNPE 2018, synthèse communale OFB (traitement 2020), data.gouv.fr, service WFS usage:us_omon_prelevement_eau_com_2018_ofb_pol_3857",
+  "unite": "m³ prélevés en 2018",
+  "communes": 523,
+  "communes_trouvees": 523,
+  "rattachement": "commune du point de prélèvement"
+ },
+ "perimetre": {
+  "vol_irr": 19466370.0,
+  "vol_aep": 99860255.0,
+  "vol_ind": 37840561.0,
+  "vol_can": 50743555.0,
+  "vol_ene": 0.0,
+  "vol_aut": 0.0,
+  "nb_ouv_irr": 458.0
+ },
+ "sous_bassins": {
+  "O00": {
+   "vol_irr": 46140.0,
+   "vol_aep": 8638567.0,
+   "vol_ind": 1018131.0,
+   "vol_can": 0.0,
+   "vol_ene": 0.0,
+   "vol_aut": 0.0,
+   "nb_ouv_irr": 1
+  },
+  "O01": {
+   "vol_irr": 0.0,
+   "vol_aep": 4429559.0,
+   "vol_ind": 9525522.0,
+   "vol_can": 0.0,
+   "vol_ene": 0.0,
+   "vol_aut": 0.0,
+   "nb_ouv_irr": 0
+  },
+  "O02": {
+   "vol_irr": 1272781.0,
+   "vol_aep": 3313740.0,
+   "vol_ind": 19362803.0,
+   "vol_can": 5682671.0,
+   "vol_ene": 0.0,
+   "vol_aut": 0.0,
+   "nb_ouv_irr": 31
+  },
+  "O03": {
+   "vol_irr": 0.0,
+   "vol_aep": 4216853.0,
+   "vol_ind": 2167939.0,
+   "vol_can": 0.0,
+   "vol_ene": 0.0,
+   "vol_aut": 0.0,
+   "nb_ouv_irr": 0
+  },
+  "O04": {
+   "vol_irr": 0.0,
+   "vol_aep": 630822.0,
+   "vol_ind": 60152.0,
+   "vol_can": 0.0,
+   "vol_ene": 0.0,
+   "vol_aut": 0.0,
+   "nb_ouv_irr": 0
+  },
+  "O05": {
+   "vol_irr": 57942.0,
+   "vol_aep": 1131849.0,
+   "vol_ind": 191570.0,
+   "vol_can": 0.0,
+   "vol_ene": 0.0,
+   "vol_aut": 0.0,
+   "nb_ouv_irr": 5
+  },
+  "O06": {
+   "vol_irr": 4461872.0,
+   "vol_aep": 2418432.0,
+   "vol_ind": 2065314.0,
+   "vol_can": 0.0,
+   "vol_ene": 0.0,
+   "vol_aut": 0.0,
+   "nb_ouv_irr": 136
+  },
+  "O07": {
+   "vol_irr": 926994.0,
+   "vol_aep": 2158723.0,
+   "vol_ind": 44882.0,
+   "vol_can": 0.0,
+   "vol_ene": 0.0,
+   "vol_aut": 0.0,
+   "nb_ouv_irr": 47
+  },
+  "O08": {
+   "vol_irr": 42148.0,
+   "vol_aep": 292828.0,
+   "vol_ind": 71130.0,
+   "vol_can": 0.0,
+   "vol_ene": 0.0,
+   "vol_aut": 0.0,
+   "nb_ouv_irr": 4
+  },
+  "O09": {
+   "vol_irr": 4698053.0,
+   "vol_aep": 4330765.0,
+   "vol_ind": 616360.0,
+   "vol_can": 0.0,
+   "vol_ene": 0.0,
+   "vol_aut": 0.0,
+   "nb_ouv_irr": 140
+  },
+  "PGC230": {
+   "vol_irr": 7960440.0,
+   "vol_aep": 68298117.0,
+   "vol_ind": 2716758.0,
+   "vol_can": 45060884.0,
+   "vol_ene": 0.0,
+   "vol_aut": 0.0,
+   "nb_ouv_irr": 94
+  }
+ }
+}

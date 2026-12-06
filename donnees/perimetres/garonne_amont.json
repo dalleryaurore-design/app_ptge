@@ -1,0 +1,27 @@
+{
+  "id": "garonne_amont",
+  "nom": "PTGE Garonne Amont",
+  "description": "Bassin de la Garonne en amont de Muret (confluence de la Louge), élargi au périmètre de gestion collective de l'OUGC Canal de Saint-Martory (Touch, Louge, canal de Saint-Martory), dont l'eau provient de la Garonne amont.",
+  "bbox_wgs84": [0.3, 42.6, 1.7, 43.8],
+  "departements": ["09", "31", "32", "65"],
+  "strict": {
+    "libelle": "Périmètre strict (bassin versant)",
+    "sous_secteurs_hydro": ["O00", "O01", "O02", "O03", "O04", "O05", "O06", "O07", "O08", "O09"],
+    "zones_hydro_exclues": ["O098"],
+    "noms_sous_bassins": {"O09": "La Louge et la Nère (jusqu'à Muret)"},
+    "commentaire": "Zones hydrographiques BD Carthage (Sandre). O098 = la Garonne du confluent de la Louge au confluent de l'Ariège, en aval de Muret."
+  },
+  "elargi": {
+    "libelle": "Périmètre élargi (+ canal de Saint-Martory)",
+    "perimetres_gestion_collective": ["230"],
+    "commentaire": "PGC 230 « Le Touch, la Louge et le canal de Saint-Martory », OUGC Canal de Saint-Martory (Sandre, couche PGC_FXX)."
+  },
+  "seuil_commune": 0.01,
+  "controle": "Les documents du PTGE annoncent 472 communes (fiches actions, ZRR : 394 sur 472).",
+  "sources": [
+    "Sandre, zones hydrographiques BD Carthage 2017 (sa:ZoneHydro_FXX_Carthage2017)",
+    "Sandre, périmètres de gestion collective (sa:PGC_FXX)",
+    "Sandre, communes 2025 (sa:Commune_2025, d'après l'IGN)"
+  ],
+  "a_valider": "Comparer avec la carte du PTGE (ptge/carte-perimetre-PTGE-garonamont-bilan-V2-1024x732.png, Eaucéa)."
+}

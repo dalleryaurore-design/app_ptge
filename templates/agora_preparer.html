@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block titre %}Préparer un atelier{% endblock %}
+{% block contenu %}
+<div class="fr-container fr-mt-4w">
+  {{ m.fil([('Tableau de bord', url_for('accueil')), ('Préparer un atelier', None)]) }}
+  <h1 class="fr-h2">Préparer un atelier</h1>
+  {% if not atelier %}
+  <p class="fr-text--lg">Quel type d'atelier organisez-vous ? Chaque type propose un déroulé, les informations à préparer, les scénarios à afficher et les questions à poser.</p>
+  <div class="fr-grid-row fr-grid-row--gutters">
+    {% for a in ateliers %}
+    <div class="fr-col-12 fr-col-md-6 fr-col-lg-3">
+      <div class="fr-card fr-enlarge-link"><div class="fr-card__body"><div class="fr-card__content">
+        <h2 class="fr-card__title"><a href="{{ url_for('preparer', type=a.id) }}">{{ a.titre }}</a></h2>
+        <p class="fr-card__desc">{{ a.objectif }}</p>
+        <div class="fr-card__start"><p class="fr-card__detail fr-icon-time-line">{{ a.duree }} · étape {{ a.etape }} du PTGE</p></div>
+      </div></div></div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="fr-grid-row fr-grid-row--gutters">
+    <div class="fr-col-12 fr-col-lg-8">
+      <div class="panneau">
+        <p class="fr-badge fr-badge--info fr-mb-1w">Étape {{ atelier.etape }} du PTGE · {{ atelier.duree }}</p>
+        <h2 class="fr-h3">{{ atelier.titre }}</h2>
+        <p class="fr-text--lg">{{ atelier.objectif }}</p>
+        <h3 class="fr-h6">Déroulé proposé</h3>
+        <ol class="liste-deroule">{% for d in atelier.deroule %}<li>{{ d }}</li>{% endfor %}</ol>
+        <h3 class="fr-h6">Questions à poser aux participants</h3>
+        <ul>{% for q in atelier.questions %}<li>{{ q }}</li>{% endfor %}</ul>
+        <h3 class="fr-h6">À préparer</h3>
+        <ul>{% for q in atelier.preparer %}<li>{{ q }}</li>{% endfor %}</ul>
+      </div>
+    </div>
+    <div class="fr-col-12 fr-col-lg-4">
+      <div class="panneau-gris">
+        <h3 class="fr-h6">Récupéré automatiquement</h3>
+        <p class="fr-text--sm fr-mb-1w"><strong>Acquis</strong> (rappelés en début de séance) :</p>
+        <ul class="fr-text--sm">
+          {% for x in demarche.enjeux_val %}<li>{{ x.libelle }}</li>{% endfor %}
+          {% for k in demarche.valides %}<li>{{ libelle_hyp(k) }}</li>{% endfor %}
+        </ul>
+        <p class="fr-text--sm fr-mb-1w"><strong>Controverses ouvertes</strong> :</p>
+        <ul class="fr-text--sm">{% for c in demarche.controverses %}<li>{{ libelle_hyp(c.cle) }} ({{ c.auteur }})</li>{% else %}<li>aucune</li>{% endfor %}</ul>
+      </div>
+      <form method="post" action="{{ url_for('creer_seance') }}" class="panneau fr-mt-2w">
+        <input type="hidden" name="type" value="{{ atelier.id }}">
+        <div class="fr-input-group"><label class="fr-label" for="titre">Titre de la séance</label>
+          <input class="fr-input" id="titre" name="titre" value="{{ atelier.titre }}"></div>
+        <div class="fr-input-group"><label class="fr-label" for="date">Date</label>
+          <input class="fr-input" type="date" id="date" name="date"></div>
+        <fieldset class="fr-fieldset"><legend class="fr-fieldset__legend fr-text--regular">Scénarios à afficher</legend>
+          {% for s in e.scenarios %}
+          <div class="fr-fieldset__element"><div class="fr-checkbox-group fr-checkbox-group--sm">
+            <input type="checkbox" id="sc-{{ s.id }}" name="scenarios" value="{{ s.id }}" {% if s.id in atelier.scenarios %}checked{% endif %}>
+            <label class="fr-label" for="sc-{{ s.id }}">{{ s.id }} – {{ s.nom }}</label></div></div>
+          {% endfor %}
+        </fieldset>
+        <button class="fr-btn fr-icon-play-line fr-btn--icon-left">Créer la séance et l'ouvrir</button>
+      </form>
+      <p class="fr-mt-2w"><a class="fr-link fr-icon-arrow-left-line fr-link--icon-left" href="{{ url_for('preparer') }}">Choisir un autre type d'atelier</a></p>
+    </div>
+  </div>
+  {% endif %}
+
+  <h2 class="fr-h5 fr-mt-5w">Séances</h2>
+  <div class="fr-table fr-table--no-caption tableau-compact"><table><caption>Séances</caption>
+    <thead><tr><th>N°</th><th>Titre</th><th>Date</th><th>Statut</th><th></th></tr></thead>
+    <tbody>{% for s in e.seances|reverse %}<tr><td>{{ s.id }}</td><td>{{ s.titre }}</td><td>{{ s.date }}</td>
+      <td>{% if s.statut == 'en_cours' %}<span class="fr-badge fr-badge--sm fr-badge--new">En cours</span>{% else %}<span class="fr-badge fr-badge--sm">Terminée</span>{% endif %}</td>
+      <td><a class="fr-link fr-text--sm" href="{{ url_for('seance', sid=s.id) }}">Ouvrir</a> · <a class="fr-link fr-text--sm" href="{{ url_for('synthese', sid=s.id) }}">Compte rendu</a></td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+{% endblock %}

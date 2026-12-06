@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block titre %}Rapport{% endblock %}
+{% block contenu %}
+<div class="fr-container fr-mt-4w page-rapport">
+  <div class="no-print">
+    {{ m.fil([('ANALYSE', url_for('projet')), ('Rapport et exports', None)]) }}
+    <div class="panneau-gris fr-mb-3w fr-grid-row fr-grid-row--middle" style="gap:1rem">
+      <div class="fr-segmented fr-segmented--sm"><div class="fr-segmented__elements">
+        <div class="fr-segmented__element"><input value="synthese" {% if niveau == 'synthese' %}checked{% endif %} type="radio" id="niv-s" name="niv" onchange="location='?niveau=synthese'"><label class="fr-label" for="niv-s">Synthèse</label></div>
+        <div class="fr-segmented__element"><input value="detaille" {% if niveau == 'detaille' %}checked{% endif %} type="radio" id="niv-d" name="niv" onchange="location='?niveau=detaille'"><label class="fr-label" for="niv-d">Rapport détaillé</label></div>
+      </div></div>
+      <button class="fr-btn fr-icon-printer-line fr-btn--icon-left" onclick="window.print()">Imprimer / enregistrer en PDF</button>
+      <a class="fr-btn fr-btn--secondary fr-icon-download-line fr-btn--icon-left" href="{{ url_for('export') }}">Export Excel (avec formules)</a>
+    </div>
+  </div>
+
+  <p class="etiquette-fictif">DÉMONSTRATION – territoire et données fictifs</p>
+  <h1 class="fr-h2">PTGE du {{ TERRITOIRE.nom }} – {{ 'synthèse' if niveau == 'synthese' else 'rapport détaillé' }} de l'analyse socio-économique</h1>
+  <p>Horizon {{ e.reference.horizon }} · climat « {{ e.reference.climat }} » · prix « {{ e.reference.marche }} » · niveau d'analyse {{ e.niveau }}</p>
+
+  <h2 class="fr-h4">1. Les principaux enseignements</h2>
+  {% set ref = calc.res['S0'].esp %}{% set act = calc.actuel.esp %}
+  <ul>
+    <li>Sans PTGE, la valeur ajoutée de l'agriculture et des filières passerait de {{ ((act.va + act.va_filieres)/1e6)|n(1) }} à {{ ((ref.va + ref.va_filieres)/1e6)|n(1) }} M€/an, et le nombre moyen d'exploitations sous le seuil de revenu de {{ act.nb_sous_seuil|n }} à {{ ref.nb_sous_seuil|n }}.</li>
+    {% for c in cartes if c.id != 'S0' %}
+    <li><strong>{{ c.id }} – {{ c.nom }}</strong> : VA {{ c.lignes[0].delta|n(2, True) }} M€/an, prélèvements à l'étiage {{ c.lignes[3].delta|n(2, True) }} Mm³, exploitations sous le seuil {{ c.lignes[4].delta|n(0, True) }}, coût public {{ c.ev.cout_public|mill(1) }} M€, VAN économique {{ c.ev.van_eco|mill(1) }} M€{% if c.ev.cout_m3 %}, {{ c.ev.cout_m3|n(2) }} €/m³ gagné{% endif %}.</li>
+    {% endfor %}
+    <li>Scénarios non dominés : {{ calc.amc.non_domines|join(', ') }}. Aucun scénario n'est meilleur sur tous les critères : le choix relève de la concertation.</li>
+  </ul>
+
+  <h2 class="fr-h4">2. Comparaison des scénarios</h2>
+  <div class="fr-table tableau-compact"><table><caption>Indicateurs (moyenne des années)</caption>
+    <thead><tr><th>Indicateur</th>{% for c in cartes %}<th class="num">{{ c.id }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for i in range(cartes[0].lignes|length) %}<tr><td>{{ cartes[0].lignes[i].libelle }} ({{ cartes[0].lignes[i].unite }})</td>
+      {% for c in cartes %}<td class="num">{{ c.lignes[i].valeur|n(1 if c.lignes[i].valeur|abs < 100 else 0) }}</td>{% endfor %}</tr>{% endfor %}
+      <tr><td>VAN économique (M€)</td>{% for c in cartes %}<td class="num">{{ c.ev.van_eco|mill(1) if c.ev else '–' }}</td>{% endfor %}</tr>
+      <tr><td>VAN financière des irrigants (M€)</td>{% for c in cartes %}<td class="num">{{ c.ev.van_privee|mill(1) if c.ev else '–' }}</td>{% endfor %}</tr>
+      <tr><td>Coût par m³ gagné (€/m³)</td>{% for c in cartes %}<td class="num">{{ c.ev.cout_m3|n(2) if c.ev and c.ev.cout_m3 else '–' }}</td>{% endfor %}</tr></tbody></table></div>
+
+  <h2 class="fr-h4">3. Qui paie, qui gagne ?</h2>
+  {% for sid, lignes in acteurs.items() %}
+  <h3 class="fr-h6">{{ sid }} – {{ noms[sid] }}</h3>
+  <div class="fr-table tableau-compact"><table><caption>Acteurs {{ sid }}</caption><thead><tr><th>Acteur</th><th>Coûts</th><th>Bénéfices</th></tr></thead>
+    <tbody>{% for a in lignes %}<tr><td>{{ a.acteur }}</td><td>{{ a.couts }}</td><td>{{ a.benefices }}</td></tr>{% endfor %}</tbody></table></div>
+  {% if niveau == 'synthese' %}{% break %}{% endif %}
+  {% endfor %}
+
+  <h2 class="fr-h4">4. Répartition de l'eau en année sèche</h2>
+  <p>Volume réparti : {{ rep.volume|mill(1) }} Mm³ pour un besoin théorique de {{ rep.besoin_total|mill(1) }} Mm³ (référence, année sèche 1/5).</p>
+  <div class="fr-table tableau-compact"><table><caption>Règles</caption><thead><tr><th>Règle</th><th class="num">Perte totale (M€)</th><th class="num">Perte du plus touché (%)</th><th class="num">Dispersion (points)</th></tr></thead>
+    <tbody>{% for r in rep.regles %}<tr><td>{{ r.nom }}</td><td class="num">{{ r.perte_totale|mill(2) }}</td><td class="num">{{ r.equite.perte_max_pct|n(1) }}</td><td class="num">{{ r.equite.ecart_type_pct|n(1) }}</td></tr>{% endfor %}</tbody></table></div>
+
+  <h2 class="fr-h4">5. État de la concertation</h2>
+  <ul>
+    {% for x in demarche.enjeux_val %}<li>Enjeu validé : {{ x.libelle }}</li>{% endfor %}
+    {% for c in demarche.controverses %}<li>Controverse ouverte : {{ libelle_hyp(c.cle) }} ({{ c.auteur }})</li>{% endfor %}
+    {% for p in demarche.engagements %}<li>Engagement : {{ p.titre }} – {{ p.porteur }}, {{ p.echeance }}</li>{% endfor %}
+  </ul>
+
+  {% if niveau == 'detaille' %}
+  <h2 class="fr-h4 saut">6. Hypothèses</h2>
+  <div class="fr-table tableau-compact"><table><caption>Hypothèses</caption><thead><tr><th>Hypothèse</th><th class="num">Valeur</th><th>Statut</th><th>Source</th><th>Confiance</th></tr></thead>
+    <tbody>{% for h in hyp %}<tr><td>{{ h.libelle }}</td><td class="num">{{ e.valeurs.get(h.cle, h.valeur) }} {{ h.unite }}</td><td>{{ m.statut(e.statuts_valeurs.get(h.cle, h.statut)) }}</td><td class="fr-text--xs">{{ h.source }}</td><td class="fr-text--xs">{{ CONFIANCE[h.confiance] }}</td></tr>{% endfor %}</tbody></table></div>
+
+  <h2 class="fr-h4">7. Analyse multicritère</h2>
+  <div class="fr-table tableau-compact"><table><caption>Critères</caption><thead><tr><th>Critère</th>{% for sid in ids %}<th class="num">{{ sid }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for cid, lib, sens, u in criteres %}<tr><td>{{ lib }} ({{ u }})</td>{% for sid in ids %}<td class="num">{{ calc.amc.valeurs[sid][cid]|n(2) }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+  <ul>{% for cid, cl in calc.amc.classements.items() %}<li>{{ cl.libelle }} : {{ cl.ordre|join(' > ') }}</li>{% endfor %}</ul>
+
+  <h2 class="fr-h4">8. Méthode</h2>
+  {% for k in ['va', 'revenu', 'preleve', 'van_eco', 'van_privee', 'cout_m3', 'cout_public', 'va_filieres'] %}{% if EXPL.get(k) %}
+  <p><strong>{{ EXPL[k].titre }}.</strong> {{ EXPL[k].methode }}</p>{% endif %}{% endfor %}
+  <p><strong>Limites.</strong> Résultats en régime établi à l'horizon, montée en charge linéaire des leviers pour la VAN ; courbes rendement-volume paramétriques tant que les abaques OPTIRRIG locaux ne sont pas importés ; hydrologie simplifiée (bilan de volumes, sans débit) : les résultats d'un modèle hydrologique (MAELIA ou autre) peuvent être importés ; la règle « stades critiques » n'est pas encore calculée.</p>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <path fill="#0879BE" d="M128 10 C111 38 42 105 32 151 C21 201 61 229 128 229 C195 229 235 201 224 151 C214 105 145 38 128 10 Z"/>
+  <text x="128" y="157" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="112" font-weight="700" fill="#FFFFFF">€</text>
+  <path fill="#278C35" d="M35 180 C64 174 91 184 128 204 C95 224 66 225 45 207 C39 200 36 190 35 180 Z"/>
+  <path fill="#80B928" d="M221 179 C186 178 153 191 91 239 L117 247 C157 218 190 204 218 201 Z"/>
+  <path fill="#4A9F36" d="M124 246 C156 217 187 207 218 204 C211 226 177 244 124 246 Z"/>
+  <path fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" d="M34 177 C75 170 103 185 128 201 C160 183 192 173 222 176"/>
+  <path fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" d="M86 239 C126 208 167 187 219 179"/>
+</svg>

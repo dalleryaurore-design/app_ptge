@@ -1,0 +1,26 @@
+# Déploiement Render (Blueprint) : New + > Blueprint > choisir ce dépôt.
+# Les valeurs marquées sync: false se saisissent dans le tableau de bord Render (jamais dans le dépôt).
+services:
+  - type: web
+    name: territeau
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    # un seul processus : le registre est mis en cache en mémoire et écrit sous verrou
+    startCommand: gunicorn app:app --workers 1 --threads 4 --timeout 120 --bind 0.0.0.0:$PORT
+    healthCheckPath: /analyse
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.1
+      - key: TERRITEAU_TERRITOIRE
+        value: garonne_amont
+      - key: SECRET_KEY
+        generateValue: true
+      - key: MOT_DE_PASSE          # mot de passe pour modifier le projet (la consultation reste libre)
+        sync: false
+      - key: GRIST_API_KEY         # clé d'API Grist (Profil > API) du compte qui possède le document des registres
+        sync: false
+      - key: GRIST_DOC_ID          # identifiant du document « TERRITEAU – registres des projets »
+        sync: false
+      - key: GRIST_SERVEUR
+        value: https://docs.getgrist.com

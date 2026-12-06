@@ -1,0 +1,314 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block titre %}Séance {{ se.id }}{% endblock %}
+{% block contenu %}
+<div class="fr-container fr-mt-4w">
+  {{ m.fil([('Tableau de bord', url_for('accueil')), ('Séance ' ~ se.id, None)]) }}
+  <div class="fr-grid-row fr-grid-row--middle fr-mb-2w">
+    <div class="fr-col"><h1 class="fr-h3 fr-mb-0">{{ se.titre }}</h1>
+      <p class="fr-text--sm fr-mb-0">Séance n° {{ se.id }} du {{ se.date }} · {% if se.statut == 'en_cours' %}en cours{% else %}terminée{% endif %}</p></div>
+    <div class="fr-col-auto"><a class="fr-btn fr-btn--secondary fr-icon-file-text-line fr-btn--icon-left" href="{{ url_for('synthese', sid=se.id) }}">Compte rendu</a></div>
+  </div>
+
+  <div class="fr-tabs fr-mb-3w" style="--tabs-height: auto">
+    <ul class="fr-tabs__list" role="tablist" aria-label="Espaces de la séance">
+      {% for o, lib, ic in [('comparer','Comparer les scénarios','fr-icon-bar-chart-box-line'),('comprendre','Comprendre les effets','fr-icon-search-line'),('sujets','Sujets en discussion','fr-icon-chat-3-line')] %}
+      <li role="presentation"><a class="fr-tabs__tab {{ ic }} fr-tabs__tab--icon-left" href="{{ url_for('seance', sid=se.id, onglet=o) }}" role="tab" aria-selected="{{ 'true' if onglet == o else 'false' }}">{{ lib }}</a></li>
+      {% endfor %}
+      <li role="presentation"><a class="fr-tabs__tab fr-icon-drop-line fr-tabs__tab--icon-left" href="{{ url_for('repartition') }}" role="tab" aria-selected="false">Répartition de l'eau</a></li>
+    </ul>
+  </div>
+
+{% if onglet == 'comparer' %}
+  <div class="fr-grid-row fr-grid-row--middle fr-mb-2w">
+    <div class="fr-col">
+      <form method="get" class="fr-grid-row fr-grid-row--middle" style="gap:.5rem">
+        <input type="hidden" name="onglet" value="comparer">
+        <label class="fr-label" for="annee">Année :</label>
+        <select class="fr-select" id="annee" name="annee" style="width:auto" onchange="this.form.submit()">
+          {% for a, lib in ANNEES %}<option value="{{ a }}" {% if a == annee %}selected{% endif %}>{{ lib }}</option>{% endfor %}
+        </select>
+      </form>
+    </div>
+    <div class="fr-col-auto"><button class="fr-btn fr-icon-equalizer-line fr-btn--icon-left" aria-controls="tiroir-variante" data-fr-opened="false">Tester une variante</button></div>
+  </div>
+
+  <div class="fr-grid-row fr-grid-row--gutters">
+    {% for c in cartes %}
+    <div class="fr-col-12 fr-col-md-6 fr-col-lg-{{ 12 // ([cartes|length, 4]|min) if cartes|length <= 4 else 3 }}">
+      <div class="carte-scenario" style="--c: {{ couleur(c.id, loop.index0) }}">
+        <h3>{{ c.id }} · {{ c.nom }}</h3>
+        <p class="fr-mb-1v">{% if c.origine == 'agora' %}<span class="fr-badge fr-badge--sm fr-badge--new">Variante de séance · exploratoire</span>{% elif c.id == 'S0' %}<span class="fr-badge fr-badge--sm">Référence</span>{% endif %}
+          {% if c.non_domine and c.id != 'S0' %}<span class="fr-badge fr-badge--sm fr-badge--success fr-badge--no-icon" title="Aucun autre scénario n'est meilleur sur tous les critères">Non dominé</span>{% endif %}</p>
+        <p class="desc">{{ c.description }}</p>
+        <table>
+          {% for l in c.lignes %}
+          <tr><td>{{ l.libelle }}</td>
+              <td class="v"><strong>{{ l.valeur|n(1 if l.valeur|abs < 100 else 0) }}</strong> <span class="fr-text--xs">{{ l.unite }}</span>
+              {% if c.id != 'S0' %}<br><span class="delta delta-{{ 'bon' if l.ton == 'bon' else ('mauvais' if l.ton == 'mauvais' else 'nul') }}">{{ l.delta|fleche }}{{ l.delta|n(1 if l.delta|abs < 100 else 0, True) }}</span>{% endif %}</td></tr>
+          {% endfor %}
+          {% if c.ev %}
+          <tr><td>VAN économique ({{ calc.ctx.duree_analyse|int }} ans) {{ m.expl('van_eco') }}</td><td class="v"><strong>{{ c.ev.van_eco|mill(1) }}</strong> <span class="fr-text--xs">M€</span></td></tr>
+          <tr><td>Coût par m³ gagné {{ m.expl('cout_m3') }}</td><td class="v"><strong>{{ c.ev.cout_m3|n(2) if c.ev.cout_m3 is not none else '–' }}</strong> <span class="fr-text--xs">€/m³</span></td></tr>
+          {% endif %}
+        </table>
+        {% if c.id != 'S0' %}<p class="fr-text--xs fr-mt-1w fr-mb-0">Écarts à la référence S0 · ▲ hausse, ▼ baisse · vert : favorable, rouge : défavorable</p>{% endif %}
+        <p class="fr-mt-auto fr-pt-1w fr-mb-0"><a class="fr-link fr-text--sm" href="{{ url_for('seance', sid=se.id, onglet='comprendre', scenario=c.id) }}">Comprendre ce scénario</a></p>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <h2 class="fr-h5 fr-mt-4w">Écarts à la référence</h2>
+  <div class="fr-grid-row fr-grid-row--gutters">
+    {% for g in graphes %}<div class="fr-col-12 fr-col-md-4"><div class="panneau"><p class="fr-text--sm fr-mb-1w"><strong>{{ g.titre }}</strong></p>{{ m.graphe(g.cfg, g.titre) }}</div></div>{% endfor %}
+  </div>
+  <p class="fr-text--sm fr-mt-2w">Chaque indicateur est lu séparément : l'outil ne calcule pas de note globale. Le coût public, la VAN et les effets sur les milieux sont à mettre en regard, en fonction de ce que chacun juge prioritaire (<a href="{{ url_for('analyses', onglet='amc') }}">classements par collège dans ANALYSE</a>).</p>
+
+  {# Tiroir de variante #}
+  <dialog id="tiroir-variante" class="fr-modal" role="dialog" aria-labelledby="tiroir-titre">
+    <div class="fr-container fr-container--fluid fr-container-md"><div class="fr-grid-row fr-grid-row--center"><div class="fr-col-12 fr-col-lg-10">
+      <div class="fr-modal__body"><div class="fr-modal__header"><button class="fr-btn--close fr-btn" aria-controls="tiroir-variante">Fermer</button></div>
+      <div class="fr-modal__content">
+        <h1 id="tiroir-titre" class="fr-modal__title">Tester une variante</h1>
+        <p class="fr-text--sm">Partez d'un scénario et modifiez quelques réglages : le moteur recalcule immédiatement. La variante peut être enregistrée comme <strong>exploratoire</strong> ; le bureau d'études la vérifiera dans ANALYSE.</p>
+        <div class="fr-grid-row fr-grid-row--gutters">
+          <div class="fr-col-12 fr-col-md-5">
+            <div class="fr-select-group"><label class="fr-label" for="var-base">Scénario de départ</label>
+              <select class="fr-select" id="var-base">{% for s in e.scenarios if s.id != 'S0' %}<option value="{{ s.id }}">{{ s.id }} – {{ s.nom }}</option>{% endfor %}</select></div>
+            {% for k, lib, mn, mx, pas, val, u in [
+              ('pilotage', "Adoption du pilotage de l'irrigation", 0, 100, 5, 50, ' %'),
+              ('sorgho', 'Maïs remplacé par du sorgho', 0, 60, 5, 0, ' %'),
+              ('esquive', 'Adoption des variétés précoces (esquive)', 0, 100, 5, 0, ' %'),
+              ('retenue_mm3', 'Volume de retenues de substitution', 0, 6, 0.5, 0, ' Mm³'),
+              ('aide_pct', 'Taux d\'aide publique aux investissements', 0, 80, 5, 50, ' %'),
+              ('ajustement_vp_pct', 'Ajustement du volume prélevable', -20, 10, 1, 0, ' %')] %}
+            <div class="curseur"><label for="r-{{ k }}">{{ lib }} <output></output></label>
+              <input type="range" id="r-{{ k }}" data-cle="{{ k }}" min="{{ mn }}" max="{{ mx }}" step="{{ pas }}" value="{{ val }}" data-unite="{{ u }}"></div>
+            {% endfor %}
+          </div>
+          <div class="fr-col-12 fr-col-md-7">
+            <div id="var-resultat" class="recalcul panneau-gris"><p>Déplacez un curseur…</p></div>
+            <form method="post" action="{{ url_for('enregistrer_variante') }}" class="fr-mt-2w" id="form-variante">
+              <input type="hidden" name="seance" value="{{ se.id }}"><input type="hidden" name="base" id="f-base"><input type="hidden" name="reglages" id="f-reglages">
+              <div class="fr-input-group"><label class="fr-label" for="f-nom">Nom de la variante</label><input class="fr-input" id="f-nom" name="nom" placeholder="ex. S1 avec petite retenue"></div>
+              <button class="fr-btn fr-icon-save-line fr-btn--icon-left">Enregistrer comme variante exploratoire</button>
+            </form>
+          </div>
+        </div>
+      </div></div>
+    </div></div></div>
+  </dialog>
+
+{% elif onglet == 'comprendre' %}
+  <div class="panneau-gris fr-mb-3w">
+    <form method="get" class="fr-grid-row fr-grid-row--gutters fr-grid-row--bottom">
+      <input type="hidden" name="onglet" value="comprendre"><input type="hidden" name="niveau" value="{{ niveau }}">
+      <div class="fr-col-12 fr-col-md-5"><label class="fr-label" for="sc">Scénario</label>
+        <select class="fr-select" id="sc" name="scenario" onchange="this.form.submit()">{% for c in cartes if c.id != 'S0' %}<option value="{{ c.id }}" {% if c.id == sc %}selected{% endif %}>{{ c.id }} – {{ c.nom }}</option>{% endfor %}</select></div>
+      <div class="fr-col-12 fr-col-md-4"><label class="fr-label" for="an">Année</label>
+        <select class="fr-select" id="an" name="annee" onchange="this.form.submit()">{% for a, lib in ANNEES[1:] %}<option value="{{ a }}" {% if a == an %}selected{% endif %}>{{ lib }}</option>{% endfor %}</select></div>
+    </form>
+    <p class="fr-mt-2w fr-mb-1w fr-text--sm"><strong>Zoomer :</strong></p>
+    <ul class="fr-tags-group zoom-nav">
+      {% for n, lib in [('bassin','Bassin et acteurs'),('sous_bassin','Sous-bassins'),('filiere','Filières'),('type','Exploitations types')] %}
+      <li><a class="fr-tag" href="{{ url_for('seance', sid=se.id, onglet='comprendre', scenario=sc, annee=an, niveau=n) }}" {% if n == niveau %}aria-current="page" style="background:#000091;color:#fff"{% endif %}>{{ lib }}</a></li>
+      {% endfor %}
+    </ul>
+  </div>
+  <p class="fr-text--sm">Écarts de <strong>{{ sc }}</strong> par rapport à la référence S0 (même climat, mêmes prix), {{ dict(ANNEES)[an]|lower }}, horizon {{ e.reference.horizon }}.</p>
+
+  {% if niveau == 'bassin' %}
+  <div class="fr-grid-row fr-grid-row--gutters">
+    <div class="fr-col-12 fr-col-lg-6"><div class="panneau">
+      <h2 class="fr-h6">D'où vient l'écart de valeur ajoutée agricole ? {{ m.expl('va') }}</h2>
+      {% if decomp %}{{ m.graphe(g_cascade, "Décomposition de l'écart de valeur ajoutée") }}
+      <p class="fr-text--xs fr-mt-1w">En M€/an. Vert : gain ; rouge : perte ; bleu : écart total de VA agricole (hors filières).</p>
+      {% else %}<p>Pas d'écart significatif.</p>{% endif %}
+    </div></div>
+    <div class="fr-col-12 fr-col-lg-6"><div class="panneau">
+      <h2 class="fr-h6">Qui gagne, qui paie ?</h2>
+      <div class="fr-table fr-table--no-caption tableau-compact fr-mb-0"><table><caption>Acteurs</caption>
+        <thead><tr><th>Acteur</th><th>Coûts</th><th>Bénéfices</th></tr></thead>
+        <tbody>{% for a in acteurs %}<tr><td><strong>{{ a.acteur }}</strong></td><td>{{ a.couts }}</td><td>{{ a.benefices }}</td></tr>{% endfor %}</tbody>
+      </table></div>
+    </div></div>
+  </div>
+
+  {% elif niveau == 'sous_bassin' %}
+  <div class="fr-table tableau-compact"><table><caption>Sous-bassins</caption>
+    <thead><tr><th>Sous-bassin</th><th class="num">Exploitations</th><th class="num">VA agricole (M€)</th><th class="num">Écart VA</th><th class="num">Prélèvements (Mm³)</th><th class="num">Écart</th><th class="num">Sous le seuil</th><th class="num">Écart</th><th></th></tr></thead>
+    <tbody>{% for s in sbs %}<tr {% if s.id == sb %}style="background:#E3E3FD"{% endif %}><td><strong>{{ s.nom }}</strong></td><td class="num">{{ s.exploitations|n }}</td>
+      <td class="num">{{ s.va|n(2) }}</td><td class="num">{{ m.delta(s.d_va, 1, 2) }}</td><td class="num">{{ s.preleve|n(2) }}</td><td class="num">{{ m.delta(s.d_preleve, -1, 2) }}</td>
+      <td class="num">{{ s.sous_seuil|n }}</td><td class="num">{{ m.delta(s.d_sous_seuil, -1, 0) }}</td>
+      <td><a class="fr-link fr-text--sm" href="{{ url_for('seance', sid=se.id, onglet='comprendre', scenario=sc, annee=an, niveau='sous_bassin', sb=s.id) }}">Voir les exploitations</a></td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% if types %}
+  <h2 class="fr-h6">Exploitations types présentes dans ce sous-bassin</h2>
+  <div class="fr-table tableau-compact"><table><caption>Types</caption>
+    <thead><tr><th>Type</th><th class="num">Part dans le sous-bassin</th><th class="num">Revenu (€/expl.)</th><th class="num">Écart</th><th>Situation</th><th></th></tr></thead>
+    <tbody>{% for t in types %}<tr><td>{{ t.nom }}</td><td class="num">{{ (t.part_sb*100)|n }} %</td><td class="num">{{ t.revenu|n }}</td><td class="num">{{ m.delta(t.d_revenu, 1, 0) }}</td>
+      <td>{% if t.sous_seuil %}<span class="fr-badge fr-badge--sm fr-badge--error">Sous le seuil</span>{% endif %}</td>
+      <td><a class="fr-link fr-text--sm" href="{{ url_for('seance', sid=se.id, onglet='comprendre', scenario=sc, annee=an, niveau='type', type=t.id) }}">Détail</a></td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% endif %}
+
+  {% elif niveau == 'filiere' %}
+  <div class="fr-grid-row fr-grid-row--gutters">
+    {% for f in filieres %}
+    <div class="fr-col-12 fr-col-md-6 fr-col-lg-3"><div class="tuile-kpi" {% if f.sous_seuil %}style="border-top-color:#CE0500"{% endif %}>
+      <p class="libelle">{{ f.libelle }} {{ m.expl('va_filieres') }}</p>
+      <p class="fr-mb-1v">Volume : <strong>{{ f.volume|n }}</strong> {{ f.unite }} ({{ m.delta(f.d_volume, 1, 0) }})</p>
+      <p class="fr-mb-1v">VA : <strong>{{ f.va|mill(2) }}</strong> M€ ({{ m.delta(f.d_va/1e6, 1, 2) }})</p>
+      <p class="fr-mb-1v">{{ (f.part_actuel*100)|n }} % du volume actuel · seuil {{ (f.seuil_part*100)|n }} % {{ m.statut(f.statut_seuil) }}</p>
+      {% if f.sous_seuil %}<div class="fr-alert fr-alert--error fr-alert--sm fr-mt-1w"><p>Sous le seuil de viabilité déclaré : risque pour l'outil de collecte ou de transformation.</p></div>{% endif %}
+    </div></div>
+    {% endfor %}
+  </div>
+
+  {% elif niveau == 'type' %}
+  <div class="fr-grid-row fr-grid-row--gutters">
+    <div class="fr-col-12 fr-col-lg-6"><div class="panneau"><h2 class="fr-h6">Écart de revenu par exploitation type {{ m.expl('revenu') }}</h2>{{ m.graphe(g_types, 'Écart de revenu par type') }}</div></div>
+    <div class="fr-col-12 fr-col-lg-6">
+      <div class="fr-table tableau-compact fr-mb-0"><table><caption>Exploitations types</caption>
+        <thead><tr><th>Type</th><th class="num">Nombre</th><th class="num">Revenu (€)</th><th class="num">Écart</th><th class="num">Valeur du m³</th><th></th></tr></thead>
+        <tbody>{% for t in types %}<tr {% if t.id == tid %}style="background:#E3E3FD"{% endif %}><td>{{ t.court }}{% if t.sous_seuil %} <span class="fr-badge fr-badge--sm fr-badge--error fr-badge--no-icon">sous seuil</span>{% endif %}</td>
+          <td class="num">{{ t.n|n }}</td><td class="num">{{ t.revenu|n }}</td><td class="num">{{ m.delta(t.d_revenu, 1, 0) }}</td><td class="num">{{ t.valeur_marginale|n(2) }} €</td>
+          <td><a class="fr-link fr-text--sm" href="{{ url_for('seance', sid=se.id, onglet='comprendre', scenario=sc, annee=an, niveau='type', type=t.id) }}">Détail</a></td></tr>{% endfor %}</tbody>
+      </table></div>
+    </div>
+  </div>
+  {% if detail %}
+  <div class="panneau fr-mt-3w">
+    <h2 class="fr-h5">{{ detail.a.nom }}</h2>
+    <p class="fr-text--sm"><em>{{ detail.recit }}</em></p>
+    <div class="fr-table tableau-compact"><table><caption>Assolement et résultats</caption>
+      <thead><tr><th>Culture</th><th class="num">Surface S0 → {{ sc }} (ha)</th><th class="num">Apport d'eau (mm)</th><th class="num">Rendement</th><th class="num">Marge brute (€)</th></tr></thead>
+      <tbody>{% for l in detail.lignes %}<tr><td>{{ l.libelle }}{% if l.irrigue %} (irrigué){% endif %}</td>
+        <td class="num">{{ l.ref_ha|n(1) }} → <strong>{{ l.ha|n(1) }}</strong></td>
+        <td class="num">{% if l.irrigue %}{{ l.ref_apport|n if l.ref_apport is not none else '–' }} → <strong>{{ l.apport_mm|n }}</strong>{% else %}–{% endif %}</td>
+        <td class="num">{{ l.ref_rendement|n(1) if l.ref_rendement is not none else '–' }} → <strong>{{ l.rendement|n(1) }}</strong></td>
+        <td class="num">{{ l.ref_marge|n }} → <strong>{{ l.marge_brute|n }}</strong></td></tr>{% endfor %}</tbody>
+    </table></div>
+    <div class="fr-grid-row fr-grid-row--gutters">
+      {% for lib, k in [('EBE', 'ebe'), ('Revenu disponible', 'revenu'), ('Volume prélevé (m³)', 'volume_preleve')] %}
+      <div class="fr-col-4"><p class="fr-mb-0"><strong>{{ lib }}</strong> : {{ detail.b[k]|n }} → <strong>{{ detail.a[k]|n }}</strong></p></div>
+      {% endfor %}
+    </div>
+    <p class="fr-text--xs fr-mt-1w">Seuil de revenu : {{ detail.a.seuil_revenu|n }} € · valeur du dernier m³ : {{ detail.a.valeur_marginale|n(2) }} €/m³ {{ m.expl('valeur_marginale') }}</p>
+    {% if detail.compte %}{% set k = detail.compte %}
+    <h3 class="fr-h6 fr-mt-2w">Compte de l'irrigation ({{ sc }}, méthode app_cout_irrigation_v3)</h3>
+    <div class="fr-table tableau-compact"><table><caption>Coût annuel par poste – {{ k.irr_ha|n(1) }} ha irrigués, {{ k.volume_preleve|n }} m³ prélevés, accès : {{ k.source }}</caption>
+      <thead><tr><th>Poste</th><th class="num">€/an</th><th class="num">Part</th></tr></thead>
+      <tbody>{% for p in k.postes %}<tr><td>{{ p.libelle }}</td><td class="num">{{ p.montant|n }}</td><td class="num">{{ p.part|pct }}</td></tr>{% endfor %}
+        <tr><td><strong>Total</strong> (charges fixes {{ k.part_fixes|pct }})</td><td class="num"><strong>{{ k.total|n }}</strong></td><td class="num">{{ k.par_ha|n }} €/ha · {{ (k.par_m3*100)|n(1) }} c€/m³</td></tr>
+        <tr><td>Total sans subvention (annuités sur le CAPEX brut)</td><td class="num">{{ k.total_sans_subvention|n }}</td><td class="num">aide publique : {{ k.aide_publique_annuelle|n }} €/an</td></tr>
+        <tr><td>Gain de produit dû à l'irrigation</td><td class="num">{{ k.gain|n }}</td><td class="num">{{ k.gain_t|n(1) }} t</td></tr>
+        <tr><td><strong>Bilan</strong> (gain − coût)</td><td class="num"><strong>{{ k.bilan|n }}</strong></td><td class="num">sans subvention : {{ k.bilan_sans_subvention|n }}</td></tr>
+      </tbody></table></div>
+    <p class="fr-text--xs">Seuils de rentabilité : prix minimal {{ k.seuil_prix|n if k.seuil_prix else '–' }} €/t (sans subvention {{ k.seuil_prix_sans_subvention|n if k.seuil_prix_sans_subvention else '–' }}) pour un prix moyen de {{ k.prix_moyen|n }} €/t ; gain de rendement minimal {{ k.seuil_gain_t|n(1) if k.seuil_gain_t else '–' }} t.
+      Redevance : catégorie {{ k.redevance.categorie }} ({{ k.redevance.taux_c_m3|n(2) }} c€/m³){% if k.redevance.incluse_asa %}, comprise dans le tarif de l'ASA{% endif %}.
+      Ouvrage d'accès {% if k.capex.acces_amorti %}supposé amorti{% else %}compté{% endif %} ; matériel renouvelé ({{ k.capex.materiel|n }} € dont {{ k.capex.subvention_materiel|n }} € de subvention).
+      Ce compte est une lecture : l'énergie, la redevance et l'ASA sont déjà dans la marge brute, l'amortissement du matériel dans les charges de structure (RICA).</p>
+    {% endif %}
+  </div>
+  {% endif %}
+  {% endif %}
+
+{% elif onglet == 'sujets' %}
+  <div class="fr-grid-row fr-grid-row--gutters">
+    <div class="fr-col-12 fr-col-lg-7">
+      <h2 class="fr-h5">Hypothèses et sujets</h2>
+      {% for k, r in e.hypotheses_registre.items() %}
+      {% set h = hyps.get(k) %}
+      <div class="panneau fr-mb-2w">
+        <div class="fr-grid-row fr-grid-row--middle"><div class="fr-col"><strong>{{ libelle_hyp(k) }}</strong></div><div class="fr-col-auto">{{ m.etat_hyp(r.etat) }}</div></div>
+        {% if h %}<p class="fr-text--sm fr-mb-1v">Valeur : <strong>{{ e.valeurs.get(k, h.valeur) }}</strong> {{ h.unite }} · {{ m.statut(e.statuts_valeurs.get(k, h.statut)) }} · {{ CONFIANCE[h.confiance] }} {% if h.min is not none %} · plage {{ h.min }} – {{ h.max }}{% endif %}</p>
+        <p class="fr-text--xs fr-mb-1v">Source : {{ h.source }}</p>{% endif %}
+        {% if r.instance %}<p class="fr-text--xs fr-mb-1v">Validée : {{ r.instance }}</p>{% endif %}
+        {% for c in e.contestations if c.cle == k %}
+        <div class="fr-callout fr-callout--orange-terre-battue fr-my-1w fr-p-2w">
+          <p class="fr-text--sm fr-mb-1v"><strong>{{ c.auteur }}</strong> ({{ c.date }}) · {{ 'ouverte' if c.statut == 'ouverte' else 'close' }}</p>
+          <p class="fr-text--sm fr-mb-1v">{{ c.argument }}</p>
+          <p class="fr-text--xs fr-mb-1v">Valeur proposée : <strong>{{ c.valeur_proposee if c.valeur_proposee is not none else '–' }}</strong> · source : {{ c.source or '–' }}</p>
+          {% if c.valeur_proposee is not none and c.statut == 'ouverte' %}
+          <button class="fr-btn fr-btn--sm fr-btn--tertiary btn-effet" data-cid="{{ c.id }}">Les conclusions changent-elles avec cette valeur ?</button>
+          <div class="effet-{{ c.id }} fr-mt-1w"></div>{% endif %}
+          {% if c.resolution %}<p class="fr-text--xs fr-mb-0">Résolution : {{ c.resolution }}</p>{% endif %}
+        </div>
+        {% endfor %}
+        <form method="post" action="{{ url_for('statut_hypothese') }}" class="fr-grid-row fr-grid-row--bottom fr-mt-1w" style="gap:.5rem">
+          <input type="hidden" name="cle" value="{{ k }}"><input type="hidden" name="retour" value="{{ request.full_path }}">
+          <select class="fr-select fr-col" name="etat" style="max-width:12rem" aria-label="État">{% for code, x in ETATS_HYP.items() %}<option value="{{ code }}" {% if code == r.etat %}selected{% endif %}>{{ x[0] }}</option>{% endfor %}</select>
+          <input class="fr-input fr-col" name="instance" placeholder="Instance (ex. comité du…)" aria-label="Instance">
+          <button class="fr-btn fr-btn--sm fr-btn--secondary">Mettre à jour</button>
+        </form>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="fr-col-12 fr-col-lg-5">
+      <div class="panneau">
+        <h2 class="fr-h5">Contester une hypothèse</h2>
+        <p class="fr-text--sm">Une contestation doit être argumentée. Elle ne modifie pas les résultats : elle est enregistrée et sera examinée par l'instance compétente. On peut en revanche voir si la valeur proposée change les conclusions.</p>
+        <form method="post" action="{{ url_for('contester') }}">
+          <input type="hidden" name="retour" value="{{ request.full_path }}">
+          <div class="fr-select-group"><label class="fr-label" for="c-cle">Hypothèse</label>
+            <select class="fr-select" id="c-cle" name="cle">{% for h in hyps.values() %}<option value="{{ h.cle }}">{{ h.libelle }} ({{ h.valeur }} {{ h.unite }})</option>{% endfor %}</select></div>
+          <div class="fr-input-group"><label class="fr-label" for="c-auteur">Qui conteste ?</label><input class="fr-input" id="c-auteur" name="auteur" required></div>
+          <div class="fr-select-group"><label class="fr-label" for="c-col">Collège</label>
+            <select class="fr-select" id="c-col" name="college"><option value="agri">Profession agricole</option><option value="env">Associations environnementales</option><option value="coll">Collectivités</option><option value="etat">État et établissements publics</option></select></div>
+          <div class="fr-input-group"><label class="fr-label" for="c-arg">Argument</label><textarea class="fr-input" id="c-arg" name="argument" rows="3" required></textarea></div>
+          <div class="fr-input-group"><label class="fr-label" for="c-val">Valeur alternative proposée <span class="fr-hint-text">facultatif, nombre</span></label><input class="fr-input" id="c-val" name="valeur" inputmode="decimal"></div>
+          <div class="fr-input-group"><label class="fr-label" for="c-src">Source</label><input class="fr-input" id="c-src" name="source"></div>
+          <button class="fr-btn fr-icon-chat-3-line fr-btn--icon-left">Enregistrer la contestation</button>
+        </form>
+      </div>
+    </div>
+  </div>
+{% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  const res = document.getElementById("var-resultat");
+  if (res) {
+    const cur = () => Object.fromEntries([...document.querySelectorAll("#tiroir-variante input[type=range]")].map(r => [r.dataset.cle, parseFloat(r.value)]));
+    let t;
+    async function calcul() {
+      res.classList.add("en-cours");
+      const base = document.getElementById("var-base").value;
+      const r = await fetch("{{ url_for('api_variante') }}", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ base, reglages: cur() }) });
+      const d = await r.json();
+      document.getElementById("f-base").value = base;
+      document.getElementById("f-reglages").value = JSON.stringify(cur());
+      const I = d.indicateurs, R = d.ref;
+      const lignes = [["Valeur ajoutée agriculture + filières (M€/an)", "va_tot", 1, 2], ["Revenu des exploitations (M€/an)", "revenu", 1, 2],
+        ["Emplois", "emplois", 1, 0], ["Prélèvements à l'étiage (Mm³)", "prelev", -1, 2], ["Exploitations sous le seuil", "sous_seuil", -1, 0],
+        ["Coût public actualisé (M€)", "cout_public", -1, 1]];
+      let h = `<p class="fr-text--sm fr-mb-1w"><strong>Variante de ${base}</strong> – écarts à la référence S0 (moyenne des années)</p><table class="fr-text--sm" style="width:100%">`;
+      for (const [lib, k, s, dd] of lignes) {
+        const dv = I[k] - R[k]; const cl = Math.abs(dv) < 1e-6 ? "delta-nul" : (dv * s > 0 ? "delta-bon" : "delta-mauvais");
+        h += `<tr><td>${lib}</td><td class="num"><strong>${fmtFR(I[k], dd)}</strong></td><td class="num"><span class="delta ${cl}">${Math.abs(dv) < 1e-6 ? "" : (dv > 0 ? "▲ " : "▼ ")}${fmtFR(dv, dd)}</span></td></tr>`;
+      }
+      h += `<tr><td>VAN économique (M€)</td><td class="num"><strong>${fmtFR(I.van_eco, 1)}</strong></td><td></td></tr>`;
+      h += `<tr><td>Coût par m³ gagné (€/m³)</td><td class="num"><strong>${I.cout_m3 === null ? "–" : fmtFR(I.cout_m3, 2)}</strong></td><td></td></tr></table>`;
+      h += `<p class="fr-text--xs fr-mt-1w fr-mb-0">Écart de revenu par type (% du produit) : ` + d.types.map(x => `${x.court} <strong>${fmtFR(x.d_pct, 1)}</strong>`).join(" · ") + `</p>`;
+      res.innerHTML = h; res.classList.remove("en-cours");
+    }
+    document.querySelectorAll("#tiroir-variante input, #tiroir-variante select").forEach(x => x.addEventListener("input", () => { clearTimeout(t); t = setTimeout(calcul, 200); }));
+    document.querySelector("[aria-controls=tiroir-variante]").addEventListener("click", () => setTimeout(calcul, 50));
+  }
+  document.querySelectorAll(".btn-effet").forEach(b => b.addEventListener("click", async () => {
+    const d = await (await fetch("{{ url_for('effet_controverse', cid=0) }}".replace("/0", "/" + b.dataset.cid))).json();
+    const z = document.querySelector(".effet-" + b.dataset.cid);
+    if (!d.disponible) { z.textContent = "Pas de valeur numérique à tester."; return; }
+    let h = `<table class="fr-text--xs" style="width:100%"><tr><th>Scénario</th><th class="num">VAN actuelle</th><th class="num">VAN avec la valeur proposée</th><th class="num">Prélèvements 1/5 (Mm³)</th></tr>`;
+    for (const l of d.lignes) h += `<tr><td>${l.id}</td><td class="num">${fmtFR(l.van, 1)}</td><td class="num">${fmtFR(l.van_alt, 1)}</td><td class="num">${fmtFR(l.prelev, 2)} → ${fmtFR(l.prelev_alt, 2)}</td></tr>`;
+    h += `</table><p class="fr-text--sm fr-mt-1w fr-mb-0"><strong>${d.classement_change ? "Le classement des scénarios change : la controverse doit être tranchée." : "Le classement des scénarios ne change pas : la controverse ne bloque pas la décision."}</strong></p>`;
+    z.innerHTML = h;
+  }));
+})();
+</script>
+{% endblock %}

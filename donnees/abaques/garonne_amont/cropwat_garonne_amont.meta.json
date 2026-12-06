@@ -1,0 +1,191 @@
+{
+ "fichier": "donnees/abaques/garonne_amont/cropwat_garonne_amont.csv",
+ "lignes": 9072,
+ "pra": [
+  "09392",
+  "09393",
+  "09472",
+  "31385",
+  "31389",
+  "31390",
+  "31392",
+  "31393",
+  "31472",
+  "32383",
+  "32385",
+  "65146"
+ ],
+ "annees_seches": {
+  "09392": {
+   "seche5": [
+    2003,
+    2011,
+    2016,
+    2022
+   ],
+   "seche10": [
+    2003,
+    2022
+   ]
+  },
+  "09393": {
+   "seche5": [
+    2011,
+    2015,
+    2016,
+    2022
+   ],
+   "seche10": [
+    2011,
+    2022
+   ]
+  },
+  "09472": {
+   "seche5": [
+    2011,
+    2015,
+    2016,
+    2022
+   ],
+   "seche10": [
+    2015,
+    2022
+   ]
+  },
+  "31385": {
+   "seche5": [
+    2003,
+    2011,
+    2016,
+    2022
+   ],
+   "seche10": [
+    2003,
+    2022
+   ]
+  },
+  "31389": {
+   "seche5": [
+    2003,
+    2011,
+    2016,
+    2022
+   ],
+   "seche10": [
+    2003,
+    2022
+   ]
+  },
+  "31390": {
+   "seche5": [
+    2003,
+    2011,
+    2016,
+    2022
+   ],
+   "seche10": [
+    2003,
+    2022
+   ]
+  },
+  "31392": {
+   "seche5": [
+    2003,
+    2011,
+    2016,
+    2022
+   ],
+   "seche10": [
+    2003,
+    2022
+   ]
+  },
+  "31393": {
+   "seche5": [
+    2011,
+    2015,
+    2016,
+    2022
+   ],
+   "seche10": [
+    2015,
+    2022
+   ]
+  },
+  "31472": {
+   "seche5": [
+    2011,
+    2015,
+    2016,
+    2022
+   ],
+   "seche10": [
+    2015,
+    2022
+   ]
+  },
+  "32383": {
+   "seche5": [
+    2003,
+    2011,
+    2016,
+    2022
+   ],
+   "seche10": [
+    2003,
+    2022
+   ]
+  },
+  "32385": {
+   "seche5": [
+    2003,
+    2011,
+    2016,
+    2022
+   ],
+   "seche10": [
+    2003,
+    2022
+   ]
+  },
+  "65146": {
+   "seche5": [
+    2004,
+    2015,
+    2016,
+    2017
+   ],
+   "seche10": [
+    2015,
+    2016
+   ]
+  }
+ },
+ "ymax": {
+  "mais_grain": {
+   "valeur": 10.7,
+   "source": "Référentiel app_cout_irrigation_v3 (rendement irrigué du maïs, Agreste 2025)"
+  },
+  "mais_semence": {
+   "valeur": 3.6,
+   "source": "ESTIMATION à valider (contrats semenciers) ; réponse à l'eau du maïs grain"
+  },
+  "mais_fourrage": {
+   "valeur": 15.0,
+   "source": "ESTIMATION à valider (Arvalis, maïs fourrage irrigué) ; réponse à l'eau du maïs grain"
+  },
+  "soja": {
+   "valeur": 3.8,
+   "source": "Référentiel app_cout_irrigation_v3 (Terres Inovia 2021)"
+  },
+  "sorgho": {
+   "valeur": 8.0,
+   "source": "Référentiel app_cout_irrigation_v3 (rendement irrigué, estimation SGPE)"
+  },
+  "tournesol": {
+   "valeur": 3.2,
+   "source": "Référentiel app_cout_irrigation_v3 (Terres Inovia)"
+  }
+ },
+ "source_climat": "openmeteo"
+}

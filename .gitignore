@@ -1,0 +1,24 @@
+﻿__pycache__/
+*.pyc
+*.tmp
+*.log
+
+# Registres des projets : enregistrés dans Grist en ligne, dans etat/ en local (jamais versionnés)
+etat/
+
+# Secrets éventuels en local
+.env
+
+# Parcelles RPG : volumineux, se régénèrent avec outils/recuperer_rpg.py
+donnees/rpg/*.gpkg
+
+# Données de calcul intermédiaires, inutiles à l'appli en ligne (se régénèrent avec outils/)
+donnees/climat/cache_openmeteo/
+donnees/climat/garonne_amont_openmeteo.csv
+donnees/cropwat/*_abaque_saisons.csv
+
+# Livrables Word et PDF : régénérés par docs/livrables/generer_*.py (les fichiers ouverts dans Word
+# portent le nom de la personne qui les a enregistrés dans leurs propriétés)
+docs/livrables/*.docx
+docs/livrables/*.pdf
+~$*

@@ -1,0 +1,202 @@
+# Feuille de route et améliorations à apporter
+
+Document de suivi tenu à jour au fil des échanges. Dernière mise à jour : 6 décembre 2026.
+
+Référence méthodologique : Loubier S., Garin P., Hassenforder E., Lejars C. (Irstea, Cirad), *Analyse économique et
+financière des PTGE à composante agricole. Principes méthodologiques* (« guide INRAE »). Les numéros de page
+renvoient à la version finale en ligne sur inrae.fr.
+
+## Décisions prises
+
+| Date | Décision |
+|---|---|
+| 06/12/2026 | Territoire test : **PTGE Garonne Amont**. Protocole en aveugle : l'étude `2020_Analyse-financiere-economique-et-effets-attendus.pdf` n'est **pas lue** avant que notre propre analyse soit terminée, puis on compare. |
+| 06/12/2026 | Durée de l'analyse économique : **40 ans** (guide p. 33 et 73). Fait. |
+| 06/12/2026 | Exploitations : **RPG de la dernière année disponible + RA 2020 (données communales publiques)** en première étape ; plus tard, requête au SRISE des DRAAF via l'INRAE. |
+| 06/12/2026 | Part irriguée par défaut : part irriguée par culture et par commune issue du RA 2020, appliquée aux parcelles du RPG. |
+| 06/12/2026 | RICA : **tableaux publics** ; typologie construite automatiquement, **validée et ajustable par le bureau d'études**. |
+| 06/12/2026 | Annexe 6 du guide = **cas de test de référence** du calcul VAN / FNTA (`tests/test_guide_annexe6.py`). Fait. |
+| 06/12/2026 | Le coût des actions des programmes existants (ex. `PROGRAMME_ACTIONS_V.Final.pdf`, PTGE du Chéran) peut être lu pour compléter le référentiel de coûts (Grist). |
+| 06/12/2026 | CAWET doit être **utilisable par un animateur de PTGE depuis l'appli** (pas seulement par un expert sous R). |
+| 06/12/2026 | CAWET : **tables précalculées sur Garonne Amont** (option 2 du § CAWET). Test sur le RPG Occitanie téléchargé localement. |
+| 06/12/2026 | **CAWET abandonné, remplacé par le package CropWat appelé directement** (tables précalculées par maille SAFRAN). Ensuite : abaques OPTIRRIG avec l'INRAE. |
+| 06/12/2026 | **Fin du protocole en aveugle** : l'étude économique Garonne Amont (2020) peut être lue, mais seulement comme **point de comparaison**. Aucun de ses chiffres n'entre dans nos calculs (voir § Repères Garonne Amont). |
+| 06/12/2026 | RPG : pas de téléchargement manuel ; l'appli l'interroge par le **WFS de la Géoplateforme** (`RPG.2024:parcelles_graphiques`, années 2015-2024 disponibles), découpé au périmètre. |
+| 06/12/2026 | Référentiel économique créé dans Grist : « Référentiel économique PTGE » (doc `4dgxq5itymxv1P5YUftQgt`). Fait. |
+| 06/12/2026 | **Abaque au format OPTIRRIG** (culture × PRA × stratégie pluviale / résilience / optimisée / confort × sol × année type × calendrier × climat → volume, rendement), produit provisoirement par CropWat (`outils/cropwat_abaque.R`, `outils/abaque_construire.py`, `donnees/abaques/garonne_amont/`). Lu par `moteur/courbes.py` (enveloppe concave). Fait. |
+| 06/12/2026 | Volume brut = apporté / efficience du matériel du type ; restrictions par calendrier d'année type (C0 / C2 / C3) ; climat futur DRIAS H2 / H3 par les rapports de l'abaque. Fait. |
+| 06/12/2026 | **Typologie Garonne Amont** (6 types) : `outils/construire_typologie.py` (RPG, RA 2020, OTEX TACCT, BNPE, RICA Occitanie 2021-2023-2024, typologie DRAAF des irrigants). Fiche de validation `docs/garonne_amont/fiche_validation_typologie.md`. **À valider en atelier.** |
+| 06/12/2026 | Volume prélevable : BNPE 2018 (19,5 Mm³) − 20,4 % (AUP OUGC Garonne amont 2024-2027 et OUGC Saint-Martory, pondérés). Territoire réel `donnees/territoire_garonne_amont.json` chargé par défaut (variable TERRITEAU_TERRITOIRE=demo pour la démonstration). Fait. |
+| 06/12/2026 | **Compte de l'irrigation de l'exploitation repris d'app_cout_irrigation_v3** (`moteur/financier.py`, référentiel `donnees/referentiels/irrigation_v3.json`) : postes, annualisation, subventions, fixes / variables, avec et sans subvention, bilan, prix d'équilibre ; affiché dans le détail d'un type (AG-EAU-RA). Fait. |
+| 06/12/2026 | Comparaison avec l'étude 2020 faite après nos calculs : `docs/garonne_amont/comparaison_etude_2020.md` ; note méthodologique complétée (§ 6.6 à 6.11, annexe des sources donnée → fichier → écran). |
+
+## Conformité au guide INRAE : écarts à combler
+
+✅ fait · 🟡 partiel · ❌ absent
+
+| Exigence (page du guide) | État | À faire |
+|---|---|---|
+| Durée d'analyse publique 40–50 ans (p. 33, 73) | ✅ | Passée de 30 à 40 ans |
+| Calcul VAN / FNTA / annuité / subvention d'équilibre (p. 77–78, annexe 6) | ✅ | `moteur/acb.py`, testé sur l'annexe 6 ; **reste à brancher** sur les écrans et le rapport |
+| Périmètre, acteurs hors territoire (p. 21) | ❌ | Module périmètre (voir Données) |
+| Leviers « changement maximal » : bio, circuits courts, restauration collective (p. 25) | ❌ | Ajouter à la bibliothèque de leviers |
+| Matrice des 4 cas souhaitable × rentable (p. 31) | 🟡 | Afficher le cas (`acb.quadrant`) par action et par acteur |
+| Récupération des coûts : simuler plusieurs tarifs et taux de subvention (p. 36) | 🟡 | Grille tarif × subvention |
+| Pré-analyse sommaire : prix de revient du m³ selon le taux de subvention vs seuil de rentabilité de chaque substitution de culture (p. 38–39) | ❌ | Nouvel écran « pré-analyse » |
+| Typologie d'exploitations ≈ 5 types couvrant ~90 % SAU/SI ; paramètres taille, OTEX, part irriguée, accès, technique (p. 45–51) | 🟡 | Construite automatiquement pour Garonne Amont (6 types) ; validation en atelier à faire |
+| Typologie pédoclimatique : déficits printemps/été (seuil ≈ 30 mm), classes de RU, croisement avec les types, extrapolation à 100 % de la SI (p. 51–56) | ❌ | Lié à CAWET |
+| Filières : opérateurs, aires de collecte, PB « sortie de filière », VA consolidée (p. 57, 64–65, 71) | 🟡 | Fiche filière éditable, sources Agreste/INSEE |
+| Besoins actuels confrontés aux volumes déclarés (BNPE, OUGC) ; hypothèses basse / moyenne / haute de prélèvement (p. 62) | ❌ | Écran de réconciliation |
+| Années sèche, **humide** et moyenne (p. 63) | 🟡 | Ajouter l'année humide |
+| Coûts immatériels : animation, personnel, formation, études (p. 68) | ❌ | Type de levier « immatériel » (cf. coûts du Chéran) |
+| Majoration des investissements pour la séquence ERC (p. 69, 82) + test de sensibilité | ❌ | Paramètre % par ouvrage |
+| Arrêt de l'irrigation : retirer les charges d'irrigation (amortissement matériel) (p. 74, 76) | 🟡 | Vérifier dans `exploitation.py` |
+| VAN par acteur et par secteur hydrographique (p. 77, 80) | 🟡 | Aujourd'hui écarts annuels ; passer en VAN avec `acb.van_par_acteur`, ventiler par sous-bassin |
+| FNTA par acteur privé (type d'exploitation, filière), TRI, temps de retour (p. 78) | 🟡 | Aujourd'hui une VAN agrégée « irrigants » |
+| Conditions de rentabilité privée : taux de subvention d'équilibre (p. 78, 80) | 🟡 | Fonction prête (`acb.taux_subvention_equilibre`), à afficher |
+| Sensibilité : taux de subvention, prix de l'énergie, prix du maïs −20 % ; Monte-Carlo (p. 79) | 🟡 | Ajouter ces paramètres ; Monte-Carlo en option |
+| Contenu du rapport (p. 79–80) : participation, paramètres et hypothèses datés avec validateurs, liste exhaustive des actions (y c. écartées), scénario sans projet détaillé, VAN par acteur et secteur, sensibilité, effets non monétarisés | 🟡 | Refonte du rapport (voir Livrables) |
+| AMC : autres usages, surplus de débit d'étiage vs sans projet, phytosanitaires, haies, emplois, équité, coût d'opportunité (chap. 4) | 🟡 | Ajouter critères ; pondération par les acteurs en option |
+
+## Données
+
+### Périmètres PTGE
+- La couche `IMPACTS-CLIMAT-PTGE` de la Géoplateforme n'existe qu'en **WMTS (images)** ; son `GetFeatureInfo` renvoie une erreur (couche source `PTGE_France` introuvable). Pas de WFS public. Sa notice cite les données PTGE ouvertes du Sandre.
+- Sandre : pas de couche PTGE dans les services `zon` ni `zpl`. Couches utiles trouvées : `sa:ZRE_FXX` (zones de répartition des eaux) et `sa:PGC_FXX` (périmètres de gestion collective / OUGC) sur `https://services.sandre.eaufrance.fr/geo/zon`.
+- Pistes : jeux régionaux sur data.gouv.fr (Grand-Est avec WFS, Auvergne-Rhône-Alpes), Gest'eau (123 PTGE sur 136 ont un périmètre renseigné, infographie 2026), demande directe à l'OFB / Gest'eau.
+- `ptge/carte_ptge.pdf` : carte imprimée (image), utile pour repérer les territoires mais **pas exploitable comme géométrie**.
+- **Fait (06/12) – périmètre Garonne Amont reconstruit** par `outils/construire_perimetre.py` à partir de la définition `donnees/perimetres/garonne_amont.json` :
+  - strict = zones hydrographiques BD Carthage des sous-secteurs O00 à O09, sans O098 (Garonne en aval de Muret) : **5 666 km², 469 communes** (472 annoncées dans les fiches actions) ;
+  - élargi = + PGC 230 « Touch, Louge et canal de Saint-Martory » (OUGC Canal de Saint-Martory) : **6 244 km², 523 communes** ;
+  - 11 sous-bassins (10 sous-secteurs + la partie Saint-Martory hors bassin) ; chaque commune porte sa part de surface dans le strict, dans l'élargi et son sous-bassin principal ;
+  - sorties : `garonne_amont.geojson`, `garonne_amont_communes.geojson`, `garonne_amont_communes.csv`.
+  - Forme conforme à la carte Eaucéa. **À valider** : l'amont de la Louge est aussi dans le PGC « Système Neste » (OUGC Neste) ; Toulouse Métropole non incluse.
+  - communes prises dans le Sandre (`sa:Commune_2025`), sans population (à ajouter depuis l'INSEE ; geo.api.gouv.fr redevient utilisable avec `certifi`, voir la note technique plus bas).
+- Pour un autre PTGE : écrire un nouveau `<id>.json` (sous-secteurs, zones exclues, PGC ajoutés) puis relancer l'outil.
+
+### Cartes
+- **Fait (06/12)** : onglet ANALYSE « Carte du territoire » (`/analyse/carte`) en Leaflet, avec fond Plan IGN et les couches périmètre strict, périmètre élargi, sous-bassins et communes (infobulles).
+- **Fait (06/12) – RPG 2024** récupéré par `outils/recuperer_rpg.py garonne_amont 2024` (WFS Géoplateforme, 95 mailles, sans téléchargement manuel) :
+  - 93 543 parcelles, 266 398 ha déclarés à la PAC dans le périmètre élargi (237 645 ha dans le strict) ; estives et prairies permanentes dominent (97 000 et 85 000 ha) ;
+  - maïs grain 16 166 ha, soja 2 140 ha, sorgho (code `SOG`) 2 245 ha ; pas de code maïs ensilage (MIE) en 2024 ; **attention `SRS` = sarrasin** (erreur corrigée le 06/12 : le sorgho était compté avec le mauvais code) ;
+  - 136 parcelles (2 539 ha, surtout des estives en limite) tombent dans des communes à moins de 1 % dans le périmètre : non rattachées à une commune ;
+  - sorties `donnees/rpg/` : agrégats par commune et sous-bassin (JSON, servis à la carte) et `*_parcelles.gpkg` (60 Mo, ignoré par git, réutilisable comme External_plot_map CAWET) ;
+  - carte : 4 indicateurs par commune (part déclarée PAC, maïs-soja-sorgho en ha et en %, prairies et estives) ; tableau RPG par sous-bassin.
+  - **Le RPG n'indique pas l'irrigation** : part irriguée à prendre dans le RA 2020 communal (secret statistique à gérer).
+- **Fait (06/12) – part irriguée RA 2020** par `outils/integrer_ra2020.py garonne_amont 2024` :
+  - source : indicateur Agreste `partirrig20` (part de la SAU irriguée, par commune), fichier ouvert publié sur data.gouv.fr par TACCT / ADEME (Licence Ouverte), lu par l'API data.gouv ; **pas de SAU communale RA 2020 en fichier ouvert** ;
+  - 354 communes sur 523 ont une valeur, 169 sont sous secret statistique (elles portent 27 % du maïs-soja-sorgho) ;
+  - estimation : part RA × surface PAC localisée (RPG) pour les communes connues (9 284 ha) ; pour les communes sous secret, maïs-soja-sorgho × ratio du sous-bassin, plafonné à 1 (2 453 ha) ; **total ≈ 11 740 ha** sur le périmètre élargi ;
+  - limite : la part RA est rapportée au siège de l'exploitation, la surface RPG à la parcelle (ratio > 1 en O06) → **à remplacer par les surfaces irriguées SRISE / DRAAF** (demande INRAE) ;
+  - sortie `donnees/ra2020/garonne_amont_irrigation.json` (valeur, méthode observé / imputé par commune, totaux par sous-bassin) ; carte : part irriguée (secret en gris) et hectares estimés (imputés signalés dans l'infobulle).
+  - Pistes non retenues : le service interne du portail Cartostat d'Agreste (non documenté, refusé par les règles de sécurité) ; les pages DISAR RA2020_0051 / 0053 (indisponibles le 06/12, à retenter pour les surfaces irrigables départementales).
+- Note technique : le magasin de certificats de Python sur le poste contient une racine expirée (erreur « certificate has expired » sur data.gouv.fr et geo.api.gouv.fr) ; les outils utilisent `certifi`, la vérification TLS reste active.
+- À venir, dans l'ordre : besoins CAWET → prélèvements BNPE → ZRE et VigiEau → OTEX et valeur ajoutée → effets d'un scénario par commune ou sous-bassin ; puis export des cartes dans le rapport et le mode présentation.
+
+### Exploitations, cultures, irrigation
+- RPG niveau 1 anonyme (dernière année) : parcelles et cultures. Le RPG ne dit pas si une parcelle est irriguée.
+- RA 2020, données communales : SAU, surfaces irrigables et irriguées, OTEX ; secret statistique (< 3 exploitations ou > 85 %). Le RA ne contient **pas de parcelles**.
+- Étape 2 : requête SRISE (DRAAF) par l'INRAE pour la typologie fine (guide p. 50).
+- RICA : tableaux publics par OTEX × classe de taille × région.
+- BNPE : volumes prélevés par usage et par ressource ; OUGC : volumes autorisés et irrigants (données nominatives : RGPD).
+
+### Volumes prélevables
+- Garonne Amont est en Adour-Garonne : les volumes prélevables viennent d'études propres au bassin (pas de « HMUC » au sens Loire-Bretagne). **Sources à identifier.**
+- Du guide HMUC (Loire-Bretagne) : reprendre les indicateurs d'analyse multicritère (§ 4.2.1) et la répartition des volumes par usage (§ 4.1.4).
+
+### OPTIRRIG
+- Format actuel de `moteur/courbes.py` : `culture;sol;annee_type;strategie;saison;volume_mm;rendement`.
+- Les abaques réels ont pour clés : type de sol, **horizon climatique**, stratégie (pluvial, résilience, optimisé, abondance), culture… Adapter le lecteur à leur réception.
+- À trancher : quel volume fait foi pour « optimisé » / « abondance », celui de CropWat ou celui d'OPTIRRIG ?
+
+## Besoins en eau d'irrigation : CropWat (remplace CAWET)
+
+**Décision (06/12) : CAWET abandonné.** Trop lourd pour l'usage visé (lancement de 5 à 10 min par année, série 2003–2022
+interrompue par manque de mémoire, dépendance à RADIS). On appelle directement le package R **CropWat** (INRAE, UMR G-EAU,
+D. Dorchies et al., v0.3.0, AGPL ; installé avec CAWET depuis `inrae.r-universe.dev`), c'est-à-dire le moteur FAO-56 que
+CAWET utilisait. Ensuite : **abaques OPTIRRIG** avec l'INRAE pour la réponse du rendement à l'eau.
+
+Chaîne (tout dans `donnees/`, outils dans `outils/`) :
+1. `cropwat_preparer.py <id> <grille_safran.gpkg>` → `cropwat/<id>_mailles.{gpkg,csv}` (124 mailles SAFRAN du périmètre élargi,
+   lambx/lamby = clés SIM2, réserve utile et profondeur de sol) et `cropwat/<id>_mailles_communes.csv`.
+   Sols : BDGSF (classes RU et profondeur, fichiers mis en cache par RADIS dans `%LOCALAPPDATA%/radis`), **milieu de classe**
+   (RADIS prend la borne haute) — hypothèse à valider. RU médiane 81 mm (25 à 174), profondeur médiane 0,74 m ; 16 valeurs
+   manquantes (montagne, urbain) complétées par la médiane.
+2. `climat.py <id> openmeteo|sim2 2003 2022` → `climat/<id>_<source>.csv` (pluie, ET0 ; saison du 1er mars au 15 octobre).
+   - **SAFRAN-SIM2** (référence) : fichiers `QUOT_SIM2_<année>.csv.gz` (data.gouv.fr, « SIM quotidienne ») à déposer dans un
+     dossier : le stockage `meteofrance.s3.sbg.io.cloud.ovh.net` refuse les connexions TLS depuis ce poste (curl et Python,
+     même hors bac à sable) ; à télécharger depuis un navigateur.
+   - **ERA5 via Open-Meteo** (repli, utilisé aujourd'hui) : `models=era5` (0,25°). `era5_land` renvoie des valeurs vides pour la
+     pluie et l'ET0 journalières. Limite de débit (erreur 429) : requêtes par année et par maille, cache dans
+     `climat/cache_openmeteo/`, pause de 15 min automatique.
+3. `Rscript cropwat_lancer.R <id> <source>` → `cropwat/<id>_<source>_resultats.csv` : maille × culture × campagne ; besoin net
+   (déclenchement à la RFU, dose jusqu'à la capacité au champ, `CW_irrig_fun_factory(1, apply_Dr = TRUE)`), ETc, et une
+   simulation **sans irrigation** → rendement relatif en sec (FAO-33/66) = Y0/Ymax. Campagne annuelle du 1er mars au 15 octobre,
+   sol plein le 1er mars (hypothèse). Environ 0,4 min par maille.
+4. `cropwat_agreger.py <id> <source>` → `cropwat/<id>_besoins.json` (lu par la carte) : besoins mm, rendement relatif en sec,
+   volumes nets par commune, sous-bassin et périmètre (médiane, P80, P90).
+- Paramètres de cultures : `cropwat/cultures_ptge.csv` (Kc, Z, p, Ky FAO ; durées FAO-56 tab. 11 ; semis maïs 20/04, tournesol 10/04,
+  soja 05/05, sorgho 10/05 — **hypothèses à valider**).
+- À faire : passer à SAFRAN-SIM2 ; horizons DRIAS ; efficience (net → brut) ; restrictions ; dates de semis ; brancher
+  besoins et Y0/Ymax sur les courbes rendement-volume du moteur en attendant OPTIRRIG.
+
+## Autres usages de l'eau
+Guide INRAE chap. 4 et guide HMUC § 2.5 : inventaire + dépendance à l'eau + potentiel de sobriété + indicateurs d'analyse multicritère ;
+monétarisation seulement si faisable (coût de remplacement d'un captage AEP, coût d'évitement, coût d'opportunité en cas de transfert).
+Module à créer : BNPE par usage, AEP (SISPEA taux de fuite, démographie INSEE), hydroélectricité, industrie, loisirs.
+
+## Référentiel économique (Grist)
+Document « Référentiel économique PTGE », doc_id `4dgxq5itymxv1P5YUftQgt` (créé le 06/12/2026). Trois tables :
+- `References` (70) : références APA du référentiel v3, plus le guide INRAE, le guide HMUC, Gauthey 2018, le programme d'actions
+  du Chéran et une référence « valeurs de démonstration » à remplacer.
+- `Couts_actions` (117) : coûts du matériel et de l'accès à la ressource (v3) ; coûts des leviers de l'appli (statut
+  « Démonstration à remplacer ») ; 37 coûts unitaires du programme d'actions du Chéran.
+- `Parametres` (76) : paramètres économiques de l'appli (actualisation, durées, prix), redevances des 6 agences, énergie,
+  seuils de tension.
+
+Colonnes : `Source` renvoie à `References`, `Statut`, `Utilise_par` (app_ptge / app_cout_irrigation_v3).
+
+Les commentaires de plus de 300 caractères ont été tronqués : le texte complet reste dans `referentiel_irrigation.xlsx`.
+
+À faire :
+- remplacer les valeurs de démonstration ;
+- ajouter les coûts du programme d'actions de Garonne Amont, une fois l'analyse en aveugle terminée ;
+- lire le Grist depuis l'appli (API) au lieu de `territoire_demo.json`.
+
+## Repères Garonne Amont (étude Eaucéa, nov. 2020) — à comparer, pas à reprendre
+- Périmètre : bassin de la Garonne en amont de Muret, plus un périmètre « élargi » au périmètre élémentaire de l'OUGC
+  Saint-Martory (canal de Saint-Martory). Les chiffres sont donnés aux deux échelles.
+- Prélèvements moyens 2003-2016 (prélevé / consommé) :
+  - eau potable : 57 / 11,5 Mm³ ;
+  - industrie : 40 / 2,8 Mm³ ;
+  - irrigation : 23 / 23 Mm³.
+  - Périmètre élargi : 98 / 20, 43 / 3 et 34 / 34 Mm³.
+- Surfaces irriguées :
+  - 11 558 ha au RA 2010, dont 84 % de maïs ;
+  - 12 602 ha selon la DRAAF en 2016, soit un besoin théorique de 25 Mm³, pour 21,5 Mm³ réellement prélevés en 2016.
+- Déficit quinquennal à Marquefave (DOE 25 m³/s) :
+  - 13,2 Mm³ aujourd'hui ;
+  - environ 40 Mm³ en 2030 avec le changement climatique ;
+  - les actions du PTGA le réduisent d'environ 24 Mm³, d'où un déficit résiduel d'environ 16 Mm³.
+- Programme : 32 actions, **14,5 à 18,5 M€ HT sur 2020-2025**. Les 92 M€ sur 10 ans de renouvellement des réseaux d'eau potable
+  sont hors enveloppe.
+- Maïs irrigué :
+  - gain de rendement : +28 q/ha ;
+  - charges : amortissement 310 €/ha, énergie 0,11 €/m³, redevances 37 à 52 €/ha ;
+  - seuil de rentabilité : maïs à environ 215 €/t.
+- Méthode de l'étude : coût-efficacité et grille multicritère qualitative. Il n'y a **ni VAN, ni FNTA, ni typologie d'exploitations,
+  ni pertes par exploitant**. Ce sont les apports attendus de notre analyse au regard du guide INRAE.
+
+## Livrables
+- Rapport « bureau d'études » couvrant les points p. 79–80 du guide ; export **PDF** et **Word**.
+- Présentation : mode présentation dans l'appli et export **PPTX**.
+- Rédaction : textes à trous reproductibles ou API Claude (à décider).
+- **Fait (06/12)** : `docs/livrables/` contient la note méthodologique et le script de présentation pour l'INRAE
+  (Word et PDF). On les régénère avec `python docs/livrables/generer_note_methodo.py`, puis `generer_script_oral.py`,
+  puis `powershell -File docs/livrables/convertir_pdf.ps1 <docx…>`. Cette dernière étape passe par Word, qui met à jour
+  le sommaire. La note relit les chiffres CropWat dans `donnees/cropwat/` : il faut la régénérer après chaque agrégation.
+
+## Déploiement
+- `etat/projet.json` unique : passer à une base de données, un projet par PTGE, des comptes.
+- Fichiers lourds de la v3 (`AWCr_mm_0_200.tif` 644 Mo, CSV de 22 et 32 Mo) : hors GitHub, précalculés par périmètre.
+- `app_ptge` : pas encore de dépôt git ni de `Procfile`.

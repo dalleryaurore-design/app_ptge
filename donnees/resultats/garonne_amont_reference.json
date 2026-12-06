@@ -1,0 +1,4113 @@
+{
+ "actuel": {
+  "esp": {
+   "va": 22448386.38105928,
+   "ebe": 56328086.38105929,
+   "revenu": 18976486.38105928,
+   "produit": 191684732.52105927,
+   "marge_brute": 87305836.38105927,
+   "eau_transfert": 404774.24,
+   "va_filieres": 7086850.93142189,
+   "tertiaire": 7088456.95499548,
+   "emplois_agri": 2078.6000000000004,
+   "emplois_filieres": 112.74535572716641,
+   "nb_sous_seuil": 577,
+   "preleve_agri": 19460300.0,
+   "consomme_agri": 14695376.384999998,
+   "preleve_milieu_total": 157160300.0,
+   "depuis_stockage": 0.0,
+   "attribue": 19460300.0,
+   "besoin_v95": 29208797.967950482
+  },
+  "annees": {
+   "mediane": {
+    "hydro": {
+     "vp_cible": 19460300.0,
+     "disponible": 19460300.0,
+     "naturel": 19460300.0,
+     "stockage": 0.0,
+     "attribue": 19460300.0,
+     "preleve_agri": 19460300.0,
+     "depuis_stockage": 0.0,
+     "preleve_milieu_agri": 19460300.0,
+     "consomme_agri": 14695376.384999998,
+     "restitue_agri": 4764923.615000002,
+     "aep": 99900000.0,
+     "industrie": 37800000.0,
+     "preleve_milieu_total": 157160300.0,
+     "besoin_v95": 29190616.033395518,
+     "economie_aep": 0.0
+    },
+    "types": {
+     "T1": {
+      "n": 69,
+      "revenu": -6114.891828420601,
+      "ebe": 23385.1081715794,
+      "marge_brute": 63785.1081715794,
+      "volume_preleve": 79799.99999999999,
+      "volume_alloue": 79800.0,
+      "besoin_v95": 110915.74268396776,
+      "valeur_marginale": 0.1720307615486129,
+      "lignes": [
+       {
+        "culture": "mais_grain",
+        "ha": 41.4,
+        "irrigue": true,
+        "apport_mm": 172.12898550724637,
+        "rendement": 9.595366093460088,
+        "y0": 6.149,
+        "ymax": 10.7,
+        "marge_brute": 14262.238971579394,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "soja",
+        "ha": 3.0,
+        "irrigue": true,
+        "apport_mm": 0.0,
+        "rendement": 2.735,
+        "y0": 2.735,
+        "ymax": 3.8,
+        "marge_brute": 1705.1549999999997,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "sorgho",
+        "ha": 2.3,
+        "irrigue": true,
+        "apport_mm": 0.0,
+        "rendement": 6.116,
+        "y0": 6.116,
+        "ymax": 8.0,
+        "marge_brute": 802.9851999999996,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "ble",
+        "ha": 43.4,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 7.0,
+        "y0": 7.0,
+        "ymax": 7.0,
+        "marge_brute": 24434.2,
+        "source_courbe": "–"
+       },
+       {
+        "culture": "tournesol",
+        "ha": 21.7,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 2.37,
+        "y0": 2.37,
+        "ymax": 2.37,
+        "marge_brute": 17302.929,
+        "source_courbe": "–"
+       },
+       {
+        "culture": "prairie",
+        "ha": 7.2,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 6.0,
+        "y0": 6.0,
+        "ymax": 6.0,
+        "marge_brute": 5277.6,
+        "source_courbe": "–"
+       }
+      ],
+      "compte": {
+       "irr_ha": 46.699999999999996,
+       "volume_preleve": 79799.99999999999,
+       "efficience_materiel": 0.893,
+       "source": "Pompage sur cours d'eau",
+       "zre": true,
+       "postes": [
+        {
+         "cle": "energie",
+         "libelle": "Énergie",
+         "montant": 5585.999999999999,
+         "part": 0.36520600634136685
+        },
+        {
+         "cle": "redevance",
+         "libelle": "Redevance de prélèvement",
+         "montant": 1659.8399999999997,
+         "part": 0.10851835617000614
+        },
+        {
+         "cle": "equipement",
+         "libelle": "Matériel (annuité + maintenance)",
+         "montant": 6377.776807625751,
+         "part": 0.41697142807905346
+        },
+        {
+         "cle": "main_oeuvre",
+         "libelle": "Main-d'œuvre",
+         "montant": 1671.86,
+         "part": 0.10930420940957351
+        },
+        {
+         "cle": "acces",
+         "libelle": "Accès à la ressource",
+         "montant": 0.0,
+         "part": 0.0
+        }
+       ],
+       "total": 15295.47680762575,
+       "par_ha": 327.52626997057286,
+       "par_m3": 0.19167264169957082,
+       "fixes": 6377.776807625751,
+       "variables": 8917.699999999999,
+       "part_fixes": 0.41697142807905346,
+       "aide_publique_annuelle": 2190.824538417168,
+       "total_sans_subvention": 17486.301346042917,
+       "capex": {
+        "materiel": 87254.28,
+        "subvention_materiel": 34901.712,
+        "acces": 35000.0,
+        "subvention_acces": 24500.0,
+        "acces_amorti": true
+       },
+       "redevance": {
+        "categorie": 2,
+        "origine": "superficielle",
+        "taux_c_m3": 2.08,
+        "seuil": 7000.0,
+        "incluse_asa": false
+       },
+       "gain": 20973.894771579402,
+       "bilan": 5678.417963953652,
+       "bilan_par_ha": 121.59353241870777,
+       "bilan_sans_subvention": 3487.5934255364846,
+       "seuil_prix": 107.2016006186757,
+       "prix_moyen": 147.0,
+       "seuil_prix_sans_subvention": 122.55646010732526,
+       "seuil_gain_t": 104.05086263690986,
+       "gain_t": 142.67955626924763
+      }
+     },
+     "T2": {
+      "n": 89,
+      "revenu": -19784.885053272243,
+      "ebe": 8715.114946727757,
+      "marge_brute": 54915.114946727765,
+      "volume_preleve": 69000.00000000003,
+      "volume_alloue": 69000.0,
+      "besoin_v95": 121346.77635127844,
+      "valeur_marginale": 0.027643757198953012,
+      "lignes": [
+       {
+        "culture": "mais_grain",
+        "ha": 30.8,
+        "irrigue": true,
+        "apport_mm": 200.95129870129875,
+        "rendement": 8.728248618854968,
+        "y0": 4.942,
+        "ymax": 10.7,
+        "marge_brute": -3159.9815532722487,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "soja",
+        "ha": 4.3,
+        "irrigue": true,
+        "apport_mm": 0.0,
+        "rendement": 2.413,
+        "y0": 2.413,
+        "ymax": 3.8,
+        "marge_brute": 1902.6769,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "sorgho",
+        "ha": 4.9,
+        "irrigue": true,
+        "apport_mm": 0.0,
+        "rendement": 6.161,
+        "y0": 6.161,
+        "ymax": 8.0,
+        "marge_brute": 1741.3570999999997,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "ble",
+        "ha": 45.0,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 7.7,
+        "y0": 7.7,
+        "ymax": 7.7,
+        "marge_brute": 30375.0,
+        "source_courbe": "–"
+       },
+       {
+        "culture": "tournesol",
+        "ha": 22.5,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 2.325,
+        "y0": 2.325,
+        "ymax": 2.325,
+        "marge_brute": 17433.5625,
+        "source_courbe": "–"
+       },
+       {
+        "culture": "prairie",
+        "ha": 7.5,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 7.0,
+        "y0": 7.0,
+        "ymax": 7.0,
+        "marge_brute": 6622.5,
+        "source_courbe": "–"
+       }
+      ],
+      "compte": {
+       "irr_ha": 40.0,
+       "volume_preleve": 69000.00000000003,
+       "efficience_materiel": 0.8975,
+       "source": "ASA",
+       "zre": true,
+       "postes": [
+        {
+         "cle": "energie",
+         "libelle": "Énergie",
+         "montant": 0.0,
+         "part": 0.0
+        },
+        {
+         "cle": "redevance",
+         "libelle": "Redevance de prélèvement",
+         "montant": 0.0,
+         "part": 0.0
+        },
+        {
+         "cle": "equipement",
+         "libelle": "Matériel (annuité + maintenance)",
+         "montant": 5532.854608663805,
+         "part": 0.24136848150546814
+        },
+        {
+         "cle": "main_oeuvre",
+         "libelle": "Main-d'œuvre",
+         "montant": 1220.0,
+         "part": 0.053221992671841786
+        },
+        {
+         "cle": "acces",
+         "libelle": "Accès à la ressource",
+         "montant": 16170.000000000004,
+         "part": 0.7054095258226901
+        }
+       ],
+       "total": 22922.85460866381,
+       "par_ha": 573.0713652165953,
+       "par_m3": 0.3322152841835333,
+       "fixes": 12732.854608663805,
+       "variables": 10190.000000000004,
+       "part_fixes": 0.5554654874376491,
+       "aide_publique_annuelle": 1888.5697391092035,
+       "total_sans_subvention": 24811.424347773012,
+       "capex": {
+        "materiel": 76420.0,
+        "subvention_materiel": 30568.0,
+        "acces": 6000.0,
+        "subvention_acces": 4200.0,
+        "acces_amorti": true
+       },
+       "redevance": {
+        "categorie": 2,
+        "origine": "superficielle",
+        "taux_c_m3": 2.08,
+        "seuil": 7000.0,
+        "incluse_asa": true
+       },
+       "gain": 17142.619246727754,
+       "bilan": -5780.235361936055,
+       "bilan_par_ha": -144.50588404840136,
+       "bilan_sans_subvention": -7668.805101045258,
+       "seuil_prix": 196.5662060724351,
+       "prix_moyen": 147.0,
+       "seuil_prix_sans_subvention": 212.76091632373152,
+       "seuil_gain_t": 155.9377864534953,
+       "gain_t": 116.61645746073302
+      }
+     },
+     "T3": {
+      "n": 169,
+      "revenu": 1074.2765624284948,
+      "ebe": 24674.276562428495,
+      "marge_brute": 56974.276562428495,
+      "volume_preleve": 39499.99999999999,
+      "volume_alloue": 39500.0,
+      "besoin_v95": 53933.26996666587,
+      "valeur_marginale": 0.16791023449185977,
+      "lignes": [
+       {
+        "culture": "mais_grain",
+        "ha": 16.4,
+        "irrigue": true,
+        "apport_mm": 211.7103658536585,
+        "rendement": 10.387864386273645,
+        "y0": 6.149,
+        "ymax": 10.7,
+        "marge_brute": 6844.063462428502,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "soja",
+        "ha": 3.7,
+        "irrigue": true,
+        "apport_mm": 0.0,
+        "rendement": 2.735,
+        "y0": 2.735,
+        "ymax": 3.8,
+        "marge_brute": 2103.0245000000004,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "sorgho",
+        "ha": 2.9,
+        "irrigue": true,
+        "apport_mm": 0.0,
+        "rendement": 6.116,
+        "y0": 6.116,
+        "ymax": 8.0,
+        "marge_brute": 1012.4595999999999,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "ble",
+        "ha": 43.4,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 7.0,
+        "y0": 7.0,
+        "ymax": 7.0,
+        "marge_brute": 24434.2,
+        "source_courbe": "–"
+       },
+       {
+        "culture": "tournesol",
+        "ha": 21.7,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 2.37,
+        "y0": 2.37,
+        "ymax": 2.37,
+        "marge_brute": 17302.929,
+        "source_courbe": "–"
+       },
+       {
+        "culture": "prairie",
+        "ha": 7.2,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 6.0,
+        "y0": 6.0,
+        "ymax": 6.0,
+        "marge_brute": 5277.6,
+        "source_courbe": "–"
+       }
+      ],
+      "compte": {
+       "irr_ha": 23.0,
+       "volume_preleve": 39499.99999999999,
+       "efficience_materiel": 0.8795,
+       "source": "Retenue collinaire",
+       "zre": true,
+       "postes": [
+        {
+         "cle": "energie",
+         "libelle": "Énergie",
+         "montant": 2764.9999999999995,
+         "part": 0.374403391233906
+        },
+        {
+         "cle": "redevance",
+         "libelle": "Redevance de prélèvement",
+         "montant": 410.79999999999995,
+         "part": 0.05562564669760889
+        },
+        {
+         "cle": "equipement",
+         "libelle": "Matériel (annuité + maintenance)",
+         "montant": 3020.182680174189,
+         "part": 0.40895719262319125
+        },
+        {
+         "cle": "main_oeuvre",
+         "libelle": "Main-d'œuvre",
+         "montant": 1189.1,
+         "part": 0.1610137694452939
+        },
+        {
+         "cle": "acces",
+         "libelle": "Accès à la ressource",
+         "montant": 0.0,
+         "part": 0.0
+        }
+       ],
+       "total": 7385.082680174189,
+       "par_ha": 321.0905513119213,
+       "par_m3": 0.18696411848542252,
+       "fixes": 3020.182680174189,
+       "variables": 4364.9,
+       "part_fixes": 0.40895719262319125,
+       "aide_publique_annuelle": 1058.1884534494598,
+       "total_sans_subvention": 8443.271133623648,
+       "capex": {
+        "materiel": 40068.3,
+        "subvention_materiel": 16027.320000000002,
+        "acces": 330000.0,
+        "subvention_acces": 230999.99999999997,
+        "acces_amorti": true
+       },
+       "redevance": {
+        "categorie": 1,
+        "origine": "superficielle",
+        "taux_c_m3": 1.04,
+        "seuil": 10000.0,
+        "incluse_asa": false
+       },
+       "gain": 10219.0542624285,
+       "bilan": 2833.971582254312,
+       "bilan_par_ha": 123.21615575018748,
+       "bilan_sans_subvention": 1775.7831288048528,
+       "seuil_prix": 106.23362261388141,
+       "prix_moyen": 147.0,
+       "seuil_prix_sans_subvention": 121.45555007041534,
+       "seuil_gain_t": 50.238657688259785,
+       "gain_t": 69.51737593488777
+      }
+     },
+     "T4": {
+      "n": 24,
+      "revenu": 11797.67260563132,
+      "ebe": 44997.67260563132,
+      "marge_brute": 78947.67260563132,
+      "volume_preleve": 47400.000000000015,
+      "volume_alloue": 47400.0,
+      "besoin_v95": 67618.50285714286,
+      "valeur_marginale": 0.16673294104707426,
+      "lignes": [
+       {
+        "culture": "mais_grain",
+        "ha": 13.7,
+        "irrigue": true,
+        "apport_mm": 75.43722627737236,
+        "rendement": 7.659403945395168,
+        "y0": 6.149,
+        "ymax": 10.7,
+        "marge_brute": 2146.1062684884682,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "mais_fourrage",
+        "ha": 13.7,
+        "irrigue": true,
+        "apport_mm": 227.3,
+        "rendement": 15.0,
+        "y0": 8.62,
+        "ymax": 15.0,
+        "marge_brute": 16907.54733714286,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "prairie",
+        "ha": 52.2,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 6.0,
+        "y0": 6.0,
+        "ymax": 6.0,
+        "marge_brute": 38262.6,
+        "source_courbe": "–"
+       },
+       {
+        "culture": "ble",
+        "ha": 26.1,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 7.0,
+        "y0": 7.0,
+        "ymax": 7.0,
+        "marge_brute": 14694.3,
+        "source_courbe": "–"
+       },
+       {
+        "culture": "tournesol",
+        "ha": 8.7,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 2.37,
+        "y0": 2.37,
+        "ymax": 2.37,
+        "marge_brute": 6937.119000000001,
+        "source_courbe": "–"
+       }
+      ],
+      "compte": {
+       "irr_ha": 27.4,
+       "volume_preleve": 47400.000000000015,
+       "efficience_materiel": 0.875,
+       "source": "Pompage sur cours d'eau",
+       "zre": true,
+       "postes": [
+        {
+         "cle": "energie",
+         "libelle": "Énergie",
+         "montant": 3318.0000000000014,
+         "part": 0.35239148189696656
+        },
+        {
+         "cle": "redevance",
+         "libelle": "Redevance de prélèvement",
+         "montant": 985.9200000000003,
+         "part": 0.10471061176367005
+        },
+        {
+         "cle": "equipement",
+         "libelle": "Matériel (annuité + maintenance)",
+         "montant": 3549.944595917018,
+         "part": 0.37702538782619816
+        },
+        {
+         "cle": "main_oeuvre",
+         "libelle": "Main-d'œuvre",
+         "montant": 1561.8,
+         "part": 0.1658725185131652
+        },
+        {
+         "cle": "acces",
+         "libelle": "Accès à la ressource",
+         "montant": 0.0,
+         "part": 0.0
+        }
+       ],
+       "total": 9415.66459591702,
+       "par_ha": 343.6373940115701,
+       "par_m3": 0.19864271299402989,
+       "fixes": 3549.944595917018,
+       "variables": 5865.720000000002,
+       "part_fixes": 0.37702538782619816,
+       "aide_publique_annuelle": 1252.3630639446783,
+       "total_sans_subvention": 10668.027659861698,
+       "capex": {
+        "materiel": 46580.0,
+        "subvention_materiel": 18632.0,
+        "acces": 35000.0,
+        "subvention_acces": 24500.0,
+        "acces_amorti": true
+       },
+       "redevance": {
+        "categorie": 2,
+        "origine": "superficielle",
+        "taux_c_m3": 2.08,
+        "seuil": 7000.0,
+        "incluse_asa": false
+       },
+       "gain": 16152.702505631329,
+       "bilan": 6737.037909714309,
+       "bilan_par_ha": 245.87729597497477,
+       "bilan_sans_subvention": 5484.67484576963,
+       "seuil_prix": 87.10261132121545,
+       "prix_moyen": 149.42573132281396,
+       "seuil_prix_sans_subvention": 98.68799566457052,
+       "seuil_gain_t": 63.012337383684994,
+       "gain_t": 108.0985340519138
+      }
+     },
+     "T5": {
+      "n": 226,
+      "revenu": 9140.505999999994,
+      "ebe": 37040.505999999994,
+      "marge_brute": 75140.506,
+      "volume_preleve": 0.0,
+      "volume_alloue": 0.0,
+      "besoin_v95": 0.0,
+      "valeur_marginale": 0.0,
+      "lignes": [
+       {
+        "culture": "ble",
+        "ha": 56.3,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 7.0,
+        "y0": 7.0,
+        "ymax": 7.0,
+        "marge_brute": 31696.9,
+        "source_courbe": "–"
+       },
+       {
+        "culture": "tournesol",
+        "ha": 33.8,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 2.37,
+        "y0": 2.37,
+        "ymax": 2.37,
+        "marge_brute": 26951.106,
+        "source_courbe": "–"
+       },
+       {
+        "culture": "prairie",
+        "ha": 22.5,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 6.0,
+        "y0": 6.0,
+        "ymax": 6.0,
+        "marge_brute": 16492.5,
+        "source_courbe": "–"
+       }
+      ],
+      "compte": null
+     },
+     "T6": {
+      "n": 943,
+      "revenu": 20437.600000000006,
+      "ebe": 43437.600000000006,
+      "marge_brute": 53187.6,
+      "volume_preleve": 0.0,
+      "volume_alloue": 0.0,
+      "besoin_v95": 0.0,
+      "valeur_marginale": 0.0,
+      "lignes": [
+       {
+        "culture": "prairie",
+        "ha": 104.7,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 4.5,
+        "y0": 4.5,
+        "ymax": 4.5,
+        "marge_brute": 53187.6,
+        "source_courbe": "–"
+       }
+      ],
+      "compte": null
+     }
+    }
+   },
+   "seche5": {
+    "hydro": {
+     "vp_cible": 19460300.0,
+     "disponible": 19460300.0,
+     "naturel": 19460300.0,
+     "stockage": 0.0,
+     "attribue": 19460300.0,
+     "preleve_agri": 19460300.0,
+     "depuis_stockage": 0.0,
+     "preleve_milieu_agri": 19460300.0,
+     "consomme_agri": 14695376.384999998,
+     "restitue_agri": 4764923.615000002,
+     "aep": 99900000.0,
+     "industrie": 37800000.0,
+     "preleve_milieu_total": 157160300.0,
+     "besoin_v95": 31599840.88407032,
+     "economie_aep": 0.0
+    },
+    "types": {
+     "T1": {
+      "n": 69,
+      "revenu": -9663.693725877762,
+      "ebe": 19836.30627412224,
+      "marge_brute": 60236.30627412224,
+      "volume_preleve": 79799.99999999999,
+      "volume_alloue": 79800.0,
+      "besoin_v95": 115993.7529056143,
+      "valeur_marginale": 0.17248171521456357,
+      "lignes": [
+       {
+        "culture": "mais_grain",
+        "ha": 41.4,
+        "irrigue": true,
+        "apport_mm": 172.12898550724637,
+        "rendement": 9.178279219514646,
+        "y0": 5.726,
+        "ymax": 10.471,
+        "marge_brute": 11723.931674122232,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "soja",
+        "ha": 3.0,
+        "irrigue": true,
+        "apport_mm": 0.0,
+        "rendement": 2.597,
+        "y0": 2.597,
+        "ymax": 3.783,
+        "marge_brute": 1543.281,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "sorgho",
+        "ha": 2.3,
+        "irrigue": true,
+        "apport_mm": 0.0,
+        "rendement": 5.91,
+        "y0": 5.91,
+        "ymax": 7.967,
+        "marge_brute": 737.127,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "ble",
+        "ha": 43.4,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 7.0,
+        "y0": 7.0,
+        "ymax": 7.0,
+        "marge_brute": 24434.2,
+        "source_courbe": "–"
+       },
+       {
+        "culture": "tournesol",
+        "ha": 21.7,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 2.298,
+        "y0": 2.298,
+        "ymax": 2.298,
+        "marge_brute": 16520.1666,
+        "source_courbe": "–"
+       },
+       {
+        "culture": "prairie",
+        "ha": 7.2,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 6.0,
+        "y0": 6.0,
+        "ymax": 6.0,
+        "marge_brute": 5277.6,
+        "source_courbe": "–"
+       }
+      ],
+      "compte": {
+       "irr_ha": 46.699999999999996,
+       "volume_preleve": 79799.99999999999,
+       "efficience_materiel": 0.893,
+       "source": "Pompage sur cours d'eau",
+       "zre": true,
+       "postes": [
+        {
+         "cle": "energie",
+         "libelle": "Énergie",
+         "montant": 5585.999999999999,
+         "part": 0.36520600634136685
+        },
+        {
+         "cle": "redevance",
+         "libelle": "Redevance de prélèvement",
+         "montant": 1659.8399999999997,
+         "part": 0.10851835617000614
+        },
+        {
+         "cle": "equipement",
+         "libelle": "Matériel (annuité + maintenance)",
+         "montant": 6377.776807625751,
+         "part": 0.41697142807905346
+        },
+        {
+         "cle": "main_oeuvre",
+         "libelle": "Main-d'œuvre",
+         "montant": 1671.86,
+         "part": 0.10930420940957351
+        },
+        {
+         "cle": "acces",
+         "libelle": "Accès à la ressource",
+         "montant": 0.0,
+         "part": 0.0
+        }
+       ],
+       "total": 15295.47680762575,
+       "par_ha": 327.52626997057286,
+       "par_m3": 0.19167264169957082,
+       "fixes": 6377.776807625751,
+       "variables": 8917.699999999999,
+       "part_fixes": 0.41697142807905346,
+       "aide_publique_annuelle": 2190.824538417168,
+       "total_sans_subvention": 17486.301346042917,
+       "capex": {
+        "materiel": 87254.28,
+        "subvention_materiel": 34901.712,
+        "acces": 35000.0,
+        "subvention_acces": 24500.0,
+        "acces_amorti": true
+       },
+       "redevance": {
+        "categorie": 2,
+        "origine": "superficielle",
+        "taux_c_m3": 2.08,
+        "seuil": 7000.0,
+        "incluse_asa": false
+       },
+       "gain": 21009.880874122235,
+       "bilan": 5714.404066496485,
+       "bilan_par_ha": 122.36411277294401,
+       "bilan_sans_subvention": 3523.5795280793172,
+       "seuil_prix": 107.01798378544694,
+       "prix_moyen": 147.0,
+       "seuil_prix_sans_subvention": 122.34654319408179,
+       "seuil_gain_t": 104.05086263690986,
+       "gain_t": 142.92435968790636
+      }
+     },
+     "T2": {
+      "n": 89,
+      "revenu": -26001.88381906782,
+      "ebe": 2498.1161809321784,
+      "marge_brute": 48698.116180932186,
+      "volume_preleve": 69000.00000000003,
+      "volume_alloue": 69000.0,
+      "besoin_v95": 138223.81487461424,
+      "valeur_marginale": 0.026595260593220177,
+      "lignes": [
+       {
+        "culture": "mais_grain",
+        "ha": 30.8,
+        "irrigue": true,
+        "apport_mm": 200.95129870129875,
+        "rendement": 7.918269675088834,
+        "y0": 4.148,
+        "ymax": 10.556,
+        "marge_brute": -6827.2422190678035,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "soja",
+        "ha": 4.3,
+        "irrigue": true,
+        "apport_mm": 0.0,
+        "rendement": 2.184,
+        "y0": 2.184,
+        "ymax": 3.761,
+        "marge_brute": 1517.6592000000005,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "sorgho",
+        "ha": 4.9,
+        "irrigue": true,
+        "apport_mm": 0.0,
+        "rendement": 5.697,
+        "y0": 5.697,
+        "ymax": 7.997,
+        "marge_brute": 1425.3267000000005,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "ble",
+        "ha": 45.0,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 7.7,
+        "y0": 7.7,
+        "ymax": 7.7,
+        "marge_brute": 30375.0,
+        "source_courbe": "–"
+       },
+       {
+        "culture": "tournesol",
+        "ha": 22.5,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 2.161,
+        "y0": 2.161,
+        "ymax": 2.161,
+        "marge_brute": 15584.872500000001,
+        "source_courbe": "–"
+       },
+       {
+        "culture": "prairie",
+        "ha": 7.5,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 7.0,
+        "y0": 7.0,
+        "ymax": 7.0,
+        "marge_brute": 6622.5,
+        "source_courbe": "–"
+       }
+      ],
+      "compte": {
+       "irr_ha": 40.0,
+       "volume_preleve": 69000.00000000003,
+       "efficience_materiel": 0.8975,
+       "source": "ASA",
+       "zre": true,
+       "postes": [
+        {
+         "cle": "energie",
+         "libelle": "Énergie",
+         "montant": 0.0,
+         "part": 0.0
+        },
+        {
+         "cle": "redevance",
+         "libelle": "Redevance de prélèvement",
+         "montant": 0.0,
+         "part": 0.0
+        },
+        {
+         "cle": "equipement",
+         "libelle": "Matériel (annuité + maintenance)",
+         "montant": 5532.854608663805,
+         "part": 0.24136848150546814
+        },
+        {
+         "cle": "main_oeuvre",
+         "libelle": "Main-d'œuvre",
+         "montant": 1220.0,
+         "part": 0.053221992671841786
+        },
+        {
+         "cle": "acces",
+         "libelle": "Accès à la ressource",
+         "montant": 16170.000000000004,
+         "part": 0.7054095258226901
+        }
+       ],
+       "total": 22922.85460866381,
+       "par_ha": 573.0713652165953,
+       "par_m3": 0.3322152841835333,
+       "fixes": 12732.854608663805,
+       "variables": 10190.000000000004,
+       "part_fixes": 0.5554654874376491,
+       "aide_publique_annuelle": 1888.5697391092035,
+       "total_sans_subvention": 24811.424347773012,
+       "capex": {
+        "materiel": 76420.0,
+        "subvention_materiel": 30568.0,
+        "acces": 6000.0,
+        "subvention_acces": 4200.0,
+        "acces_amorti": true
+       },
+       "redevance": {
+        "categorie": 2,
+        "origine": "superficielle",
+        "taux_c_m3": 2.08,
+        "seuil": 7000.0,
+        "incluse_asa": true
+       },
+       "gain": 17070.272980932205,
+       "bilan": -5852.581627731604,
+       "bilan_par_ha": -146.3145406932901,
+       "bilan_sans_subvention": -7741.151366840808,
+       "seuil_prix": 197.39928185316944,
+       "prix_moyen": 146.99999999999997,
+       "seuil_prix_sans_subvention": 213.6626276098049,
+       "seuil_gain_t": 155.93778645349533,
+       "gain_t": 116.12430599273611
+      }
+     },
+     "T3": {
+      "n": 169,
+      "revenu": -993.4040257477318,
+      "ebe": 22606.59597425227,
+      "marge_brute": 54906.59597425227,
+      "volume_preleve": 39499.99999999999,
+      "volume_alloue": 39500.0,
+      "besoin_v95": 56834.47265829412,
+      "valeur_marginale": 0.1683541183354999,
+      "lignes": [
+       {
+        "culture": "mais_grain",
+        "ha": 16.4,
+        "irrigue": true,
+        "apport_mm": 211.7103658536585,
+        "rendement": 9.972137246661802,
+        "y0": 5.726,
+        "ymax": 10.471,
+        "marge_brute": 5841.828474252275,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "soja",
+        "ha": 3.7,
+        "irrigue": true,
+        "apport_mm": 0.0,
+        "rendement": 2.597,
+        "y0": 2.597,
+        "ymax": 3.783,
+        "marge_brute": 1903.3799000000001,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "sorgho",
+        "ha": 2.9,
+        "irrigue": true,
+        "apport_mm": 0.0,
+        "rendement": 5.91,
+        "y0": 5.91,
+        "ymax": 7.967,
+        "marge_brute": 929.421,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "ble",
+        "ha": 43.4,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 7.0,
+        "y0": 7.0,
+        "ymax": 7.0,
+        "marge_brute": 24434.2,
+        "source_courbe": "–"
+       },
+       {
+        "culture": "tournesol",
+        "ha": 21.7,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 2.298,
+        "y0": 2.298,
+        "ymax": 2.298,
+        "marge_brute": 16520.1666,
+        "source_courbe": "–"
+       },
+       {
+        "culture": "prairie",
+        "ha": 7.2,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 6.0,
+        "y0": 6.0,
+        "ymax": 6.0,
+        "marge_brute": 5277.6,
+        "source_courbe": "–"
+       }
+      ],
+      "compte": {
+       "irr_ha": 23.0,
+       "volume_preleve": 39499.99999999999,
+       "efficience_materiel": 0.8795,
+       "source": "Retenue collinaire",
+       "zre": true,
+       "postes": [
+        {
+         "cle": "energie",
+         "libelle": "Énergie",
+         "montant": 2764.9999999999995,
+         "part": 0.374403391233906
+        },
+        {
+         "cle": "redevance",
+         "libelle": "Redevance de prélèvement",
+         "montant": 410.79999999999995,
+         "part": 0.05562564669760889
+        },
+        {
+         "cle": "equipement",
+         "libelle": "Matériel (annuité + maintenance)",
+         "montant": 3020.182680174189,
+         "part": 0.40895719262319125
+        },
+        {
+         "cle": "main_oeuvre",
+         "libelle": "Main-d'œuvre",
+         "montant": 1189.1,
+         "part": 0.1610137694452939
+        },
+        {
+         "cle": "acces",
+         "libelle": "Accès à la ressource",
+         "montant": 0.0,
+         "part": 0.0
+        }
+       ],
+       "total": 7385.082680174189,
+       "par_ha": 321.0905513119213,
+       "par_m3": 0.18696411848542252,
+       "fixes": 3020.182680174189,
+       "variables": 4364.9,
+       "part_fixes": 0.40895719262319125,
+       "aide_publique_annuelle": 1058.1884534494598,
+       "total_sans_subvention": 8443.271133623648,
+       "capex": {
+        "materiel": 40068.3,
+        "subvention_materiel": 16027.320000000002,
+        "acces": 330000.0,
+        "subvention_acces": 230999.99999999997,
+        "acces_amorti": true
+       },
+       "redevance": {
+        "categorie": 1,
+        "origine": "superficielle",
+        "taux_c_m3": 1.04,
+        "seuil": 10000.0,
+        "incluse_asa": false
+       },
+       "gain": 10236.587674252274,
+       "bilan": 2851.5049940780855,
+       "bilan_par_ha": 123.97847800339503,
+       "bilan_sans_subvention": 1793.3165406286262,
+       "seuil_prix": 106.05166375082149,
+       "prix_moyen": 147.00000000000003,
+       "seuil_prix_sans_subvention": 121.24751881572062,
+       "seuil_gain_t": 50.23865768825978,
+       "gain_t": 69.63665084525356
+      }
+     },
+     "T4": {
+      "n": 24,
+      "revenu": 9486.900879063702,
+      "ebe": 42686.9008790637,
+      "marge_brute": 76636.90087906372,
+      "volume_preleve": 47400.00000000002,
+      "volume_alloue": 47400.0,
+      "besoin_v95": 70388.60543710648,
+      "valeur_marginale": 0.16717480494148285,
+      "lignes": [
+       {
+        "culture": "mais_grain",
+        "ha": 13.7,
+        "irrigue": true,
+        "apport_mm": 72.73722627737239,
+        "rendement": 7.184843285589086,
+        "y0": 5.726,
+        "ymax": 10.471,
+        "marge_brute": 1228.7736071335703,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "mais_fourrage",
+        "ha": 13.7,
+        "irrigue": true,
+        "apport_mm": 230.0,
+        "rendement": 14.493319895968792,
+        "y0": 8.027,
+        "ymax": 14.68,
+        "marge_brute": 15827.934671930154,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "prairie",
+        "ha": 52.2,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 6.0,
+        "y0": 6.0,
+        "ymax": 6.0,
+        "marge_brute": 38262.6,
+        "source_courbe": "–"
+       },
+       {
+        "culture": "ble",
+        "ha": 26.1,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 7.0,
+        "y0": 7.0,
+        "ymax": 7.0,
+        "marge_brute": 14694.3,
+        "source_courbe": "–"
+       },
+       {
+        "culture": "tournesol",
+        "ha": 8.7,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 2.298,
+        "y0": 2.298,
+        "ymax": 2.298,
+        "marge_brute": 6623.292599999999,
+        "source_courbe": "–"
+       }
+      ],
+      "compte": {
+       "irr_ha": 27.4,
+       "volume_preleve": 47400.00000000002,
+       "efficience_materiel": 0.875,
+       "source": "Pompage sur cours d'eau",
+       "zre": true,
+       "postes": [
+        {
+         "cle": "energie",
+         "libelle": "Énergie",
+         "montant": 3318.000000000002,
+         "part": 0.35239148189696656
+        },
+        {
+         "cle": "redevance",
+         "libelle": "Redevance de prélèvement",
+         "montant": 985.9200000000004,
+         "part": 0.10471061176367005
+        },
+        {
+         "cle": "equipement",
+         "libelle": "Matériel (annuité + maintenance)",
+         "montant": 3549.944595917018,
+         "part": 0.37702538782619816
+        },
+        {
+         "cle": "main_oeuvre",
+         "libelle": "Main-d'œuvre",
+         "montant": 1561.8,
+         "part": 0.1658725185131652
+        },
+        {
+         "cle": "acces",
+         "libelle": "Accès à la ressource",
+         "montant": 0.0,
+         "part": 0.0
+        }
+       ],
+       "total": 9415.66459591702,
+       "par_ha": 343.6373940115701,
+       "par_m3": 0.19864271299402986,
+       "fixes": 3549.944595917018,
+       "variables": 5865.720000000002,
+       "part_fixes": 0.37702538782619816,
+       "aide_publique_annuelle": 1252.3630639446783,
+       "total_sans_subvention": 10668.027659861698,
+       "capex": {
+        "materiel": 46580.0,
+        "subvention_materiel": 18632.0,
+        "acces": 35000.0,
+        "subvention_acces": 24500.0,
+        "acces_amorti": true
+       },
+       "redevance": {
+        "categorie": 2,
+        "origine": "superficielle",
+        "taux_c_m3": 2.08,
+        "seuil": 7000.0,
+        "incluse_asa": false
+       },
+       "gain": 16226.251879063728,
+       "bilan": 6810.587283146708,
+       "bilan_par_ha": 248.56157967688716,
+       "bilan_sans_subvention": 5558.224219202029,
+       "seuil_prix": 86.72058508807135,
+       "prix_moyen": 149.44776785581504,
+       "seuil_prix_sans_subvention": 98.25515670982044,
+       "seuil_gain_t": 63.003046020741586,
+       "gain_t": 108.57473558734293
+      }
+     },
+     "T5": {
+      "n": 226,
+      "revenu": 7921.272399999987,
+      "ebe": 35821.27239999999,
+      "marge_brute": 73921.27239999999,
+      "volume_preleve": 0.0,
+      "volume_alloue": 0.0,
+      "besoin_v95": 0.0,
+      "valeur_marginale": 0.0,
+      "lignes": [
+       {
+        "culture": "ble",
+        "ha": 56.3,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 7.0,
+        "y0": 7.0,
+        "ymax": 7.0,
+        "marge_brute": 31696.9,
+        "source_courbe": "–"
+       },
+       {
+        "culture": "tournesol",
+        "ha": 33.8,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 2.298,
+        "y0": 2.298,
+        "ymax": 2.298,
+        "marge_brute": 25731.8724,
+        "source_courbe": "–"
+       },
+       {
+        "culture": "prairie",
+        "ha": 22.5,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 6.0,
+        "y0": 6.0,
+        "ymax": 6.0,
+        "marge_brute": 16492.5,
+        "source_courbe": "–"
+       }
+      ],
+      "compte": null
+     },
+     "T6": {
+      "n": 943,
+      "revenu": 20437.600000000006,
+      "ebe": 43437.600000000006,
+      "marge_brute": 53187.6,
+      "volume_preleve": 0.0,
+      "volume_alloue": 0.0,
+      "besoin_v95": 0.0,
+      "valeur_marginale": 0.0,
+      "lignes": [
+       {
+        "culture": "prairie",
+        "ha": 104.7,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 4.5,
+        "y0": 4.5,
+        "ymax": 4.5,
+        "marge_brute": 53187.6,
+        "source_courbe": "–"
+       }
+      ],
+      "compte": null
+     }
+    }
+   },
+   "seche10": {
+    "hydro": {
+     "vp_cible": 19460300.0,
+     "disponible": 19460300.0,
+     "naturel": 19460300.0,
+     "stockage": 0.0,
+     "attribue": 19460300.0,
+     "preleve_agri": 19460300.0,
+     "depuis_stockage": 0.0,
+     "preleve_milieu_agri": 19460300.0,
+     "consomme_agri": 14695376.384999998,
+     "restitue_agri": 4764923.615000002,
+     "aep": 99900000.0,
+     "industrie": 37800000.0,
+     "preleve_milieu_total": 157160300.0,
+     "besoin_v95": 26963210.528270353,
+     "economie_aep": 0.0
+    },
+    "types": {
+     "T1": {
+      "n": 69,
+      "revenu": -17820.346521396044,
+      "ebe": 11679.653478603956,
+      "marge_brute": 52079.653478603956,
+      "volume_preleve": 79799.99999999999,
+      "volume_alloue": 79800.0,
+      "besoin_v95": 101219.15617813222,
+      "valeur_marginale": 0.15241986494688892,
+      "lignes": [
+       {
+        "culture": "mais_grain",
+        "ha": 41.4,
+        "irrigue": true,
+        "apport_mm": 172.12898550724637,
+        "rendement": 8.46582080886719,
+        "y0": 4.566,
+        "ymax": 9.136,
+        "marge_brute": 7388.05227860394,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "soja",
+        "ha": 3.0,
+        "irrigue": true,
+        "apport_mm": 0.0,
+        "rendement": 2.317,
+        "y0": 2.317,
+        "ymax": 3.429,
+        "marge_brute": 1214.8410000000003,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "sorgho",
+        "ha": 2.3,
+        "irrigue": true,
+        "apport_mm": 0.0,
+        "rendement": 5.188,
+        "y0": 5.188,
+        "ymax": 7.371,
+        "marge_brute": 506.30359999999973,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "ble",
+        "ha": 43.4,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 7.0,
+        "y0": 7.0,
+        "ymax": 7.0,
+        "marge_brute": 24434.2,
+        "source_courbe": "–"
+       },
+       {
+        "culture": "tournesol",
+        "ha": 21.7,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 1.998,
+        "y0": 1.998,
+        "ymax": 1.998,
+        "marge_brute": 13258.656600000002,
+        "source_courbe": "–"
+       },
+       {
+        "culture": "prairie",
+        "ha": 7.2,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 6.0,
+        "y0": 6.0,
+        "ymax": 6.0,
+        "marge_brute": 5277.6,
+        "source_courbe": "–"
+       }
+      ],
+      "compte": {
+       "irr_ha": 46.699999999999996,
+       "volume_preleve": 79799.99999999999,
+       "efficience_materiel": 0.893,
+       "source": "Pompage sur cours d'eau",
+       "zre": true,
+       "postes": [
+        {
+         "cle": "energie",
+         "libelle": "Énergie",
+         "montant": 5585.999999999999,
+         "part": 0.36520600634136685
+        },
+        {
+         "cle": "redevance",
+         "libelle": "Redevance de prélèvement",
+         "montant": 1659.8399999999997,
+         "part": 0.10851835617000614
+        },
+        {
+         "cle": "equipement",
+         "libelle": "Matériel (annuité + maintenance)",
+         "montant": 6377.776807625751,
+         "part": 0.41697142807905346
+        },
+        {
+         "cle": "main_oeuvre",
+         "libelle": "Main-d'œuvre",
+         "montant": 1671.86,
+         "part": 0.10930420940957351
+        },
+        {
+         "cle": "acces",
+         "libelle": "Accès à la ressource",
+         "montant": 0.0,
+         "part": 0.0
+        }
+       ],
+       "total": 15295.47680762575,
+       "par_ha": 327.52626997057286,
+       "par_m3": 0.19167264169957082,
+       "fixes": 6377.776807625751,
+       "variables": 8917.699999999999,
+       "part_fixes": 0.41697142807905346,
+       "aide_publique_annuelle": 2190.824538417168,
+       "total_sans_subvention": 17486.301346042917,
+       "capex": {
+        "materiel": 87254.28,
+        "subvention_materiel": 34901.712,
+        "acces": 35000.0,
+        "subvention_acces": 24500.0,
+        "acces_amorti": true
+       },
+       "redevance": {
+        "categorie": 2,
+        "origine": "superficielle",
+        "taux_c_m3": 2.08,
+        "seuil": 7000.0,
+        "incluse_asa": false
+       },
+       "gain": 23733.529478603945,
+       "bilan": 8438.052670978195,
+       "bilan_par_ha": 180.6863526976059,
+       "bilan_sans_subvention": 6247.228132561027,
+       "seuil_prix": 94.73665064220542,
+       "prix_moyen": 147.00000000000003,
+       "seuil_prix_sans_subvention": 108.30611183160232,
+       "seuil_gain_t": 104.05086263690984,
+       "gain_t": 161.45258148710164
+      }
+     },
+     "T2": {
+      "n": 89,
+      "revenu": -33289.31788125,
+      "ebe": -4789.317881249997,
+      "marge_brute": 41410.68211875001,
+      "volume_preleve": 69000.00000000003,
+      "volume_alloue": 69000.0,
+      "besoin_v95": 113647.35396034621,
+      "valeur_marginale": 0.06478884374999938,
+      "lignes": [
+       {
+        "culture": "mais_grain",
+        "ha": 30.8,
+        "irrigue": true,
+        "apport_mm": 200.95129870129875,
+        "rendement": 7.366334618506496,
+        "y0": 3.014,
+        "ymax": 8.97,
+        "marge_brute": -9326.183381249995,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "soja",
+        "ha": 4.3,
+        "irrigue": true,
+        "apport_mm": 0.0,
+        "rendement": 1.923,
+        "y0": 1.923,
+        "ymax": 3.334,
+        "marge_brute": 1078.8399000000004,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "sorgho",
+        "ha": 4.9,
+        "irrigue": true,
+        "apport_mm": 0.0,
+        "rendement": 4.971,
+        "y0": 4.971,
+        "ymax": 7.746,
+        "marge_brute": 930.8481000000006,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "ble",
+        "ha": 45.0,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 7.7,
+        "y0": 7.7,
+        "ymax": 7.7,
+        "marge_brute": 30375.0,
+        "source_courbe": "–"
+       },
+       {
+        "culture": "tournesol",
+        "ha": 22.5,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 1.819,
+        "y0": 1.819,
+        "ymax": 1.819,
+        "marge_brute": 11729.677499999998,
+        "source_courbe": "–"
+       },
+       {
+        "culture": "prairie",
+        "ha": 7.5,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 7.0,
+        "y0": 7.0,
+        "ymax": 7.0,
+        "marge_brute": 6622.5,
+        "source_courbe": "–"
+       }
+      ],
+      "compte": {
+       "irr_ha": 40.0,
+       "volume_preleve": 69000.00000000003,
+       "efficience_materiel": 0.8975,
+       "source": "ASA",
+       "zre": true,
+       "postes": [
+        {
+         "cle": "energie",
+         "libelle": "Énergie",
+         "montant": 0.0,
+         "part": 0.0
+        },
+        {
+         "cle": "redevance",
+         "libelle": "Redevance de prélèvement",
+         "montant": 0.0,
+         "part": 0.0
+        },
+        {
+         "cle": "equipement",
+         "libelle": "Matériel (annuité + maintenance)",
+         "montant": 5532.854608663805,
+         "part": 0.24136848150546814
+        },
+        {
+         "cle": "main_oeuvre",
+         "libelle": "Main-d'œuvre",
+         "montant": 1220.0,
+         "part": 0.053221992671841786
+        },
+        {
+         "cle": "acces",
+         "libelle": "Accès à la ressource",
+         "montant": 16170.000000000004,
+         "part": 0.7054095258226901
+        }
+       ],
+       "total": 22922.85460866381,
+       "par_ha": 573.0713652165953,
+       "par_m3": 0.3322152841835333,
+       "fixes": 12732.854608663805,
+       "variables": 10190.000000000004,
+       "part_fixes": 0.5554654874376491,
+       "aide_publique_annuelle": 1888.5697391092035,
+       "total_sans_subvention": 24811.424347773012,
+       "capex": {
+        "materiel": 76420.0,
+        "subvention_materiel": 30568.0,
+        "acces": 6000.0,
+        "subvention_acces": 4200.0,
+        "acces_amorti": true
+       },
+       "redevance": {
+        "categorie": 2,
+        "origine": "superficielle",
+        "taux_c_m3": 2.08,
+        "seuil": 7000.0,
+        "incluse_asa": true
+       },
+       "gain": 19705.63021875001,
+       "bilan": -3217.2243899137975,
+       "bilan_par_ha": -80.43060974784494,
+       "bilan_sans_subvention": -5105.794129023001,
+       "seuil_prix": 170.99984065809429,
+       "prix_moyen": 147.0,
+       "seuil_prix_sans_subvention": 185.0881874182449,
+       "seuil_gain_t": 155.9377864534953,
+       "gain_t": 134.0519062500001
+      }
+     },
+     "T3": {
+      "n": 169,
+      "revenu": -6839.038472056243,
+      "ebe": 16760.961527943757,
+      "marge_brute": 49060.96152794376,
+      "volume_preleve": 39499.999999999985,
+      "volume_alloue": 39500.0,
+      "besoin_v95": 49654.97184890447,
+      "valeur_marginale": 0.10997194200351586,
+      "lignes": [
+       {
+        "culture": "mais_grain",
+        "ha": 16.4,
+        "irrigue": true,
+        "apport_mm": 208.3,
+        "rendement": 9.136,
+        "y0": 4.566,
+        "ymax": 9.136,
+        "marge_brute": 3883.8440445961296,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "soja",
+        "ha": 3.7,
+        "irrigue": true,
+        "apport_mm": 0.0,
+        "rendement": 2.317,
+        "y0": 2.317,
+        "ymax": 3.429,
+        "marge_brute": 1498.3039000000006,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "sorgho",
+        "ha": 2.9,
+        "irrigue": true,
+        "apport_mm": 19.286206896551363,
+        "rendement": 5.5049174595479,
+        "y0": 5.188,
+        "ymax": 7.371,
+        "marge_brute": 708.3569833476275,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "ble",
+        "ha": 43.4,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 7.0,
+        "y0": 7.0,
+        "ymax": 7.0,
+        "marge_brute": 24434.2,
+        "source_courbe": "–"
+       },
+       {
+        "culture": "tournesol",
+        "ha": 21.7,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 1.998,
+        "y0": 1.998,
+        "ymax": 1.998,
+        "marge_brute": 13258.656600000002,
+        "source_courbe": "–"
+       },
+       {
+        "culture": "prairie",
+        "ha": 7.2,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 6.0,
+        "y0": 6.0,
+        "ymax": 6.0,
+        "marge_brute": 5277.6,
+        "source_courbe": "–"
+       }
+      ],
+      "compte": {
+       "irr_ha": 23.0,
+       "volume_preleve": 39499.999999999985,
+       "efficience_materiel": 0.8795,
+       "source": "Retenue collinaire",
+       "zre": true,
+       "postes": [
+        {
+         "cle": "energie",
+         "libelle": "Énergie",
+         "montant": 2764.999999999999,
+         "part": 0.3744033912339059
+        },
+        {
+         "cle": "redevance",
+         "libelle": "Redevance de prélèvement",
+         "montant": 410.79999999999984,
+         "part": 0.05562564669760888
+        },
+        {
+         "cle": "equipement",
+         "libelle": "Matériel (annuité + maintenance)",
+         "montant": 3020.182680174189,
+         "part": 0.4089571926231913
+        },
+        {
+         "cle": "main_oeuvre",
+         "libelle": "Main-d'œuvre",
+         "montant": 1189.1,
+         "part": 0.16101376944529391
+        },
+        {
+         "cle": "acces",
+         "libelle": "Accès à la ressource",
+         "montant": 0.0,
+         "part": 0.0
+        }
+       ],
+       "total": 7385.082680174188,
+       "par_ha": 321.0905513119212,
+       "par_m3": 0.18696411848542255,
+       "fixes": 3020.182680174189,
+       "variables": 4364.899999999999,
+       "part_fixes": 0.4089571926231913,
+       "aide_publique_annuelle": 1058.1884534494598,
+       "total_sans_subvention": 8443.271133623648,
+       "capex": {
+        "materiel": 40068.3,
+        "subvention_materiel": 16027.320000000002,
+        "acces": 330000.0,
+        "subvention_acces": 230999.99999999997,
+        "acces_amorti": true
+       },
+       "redevance": {
+        "categorie": 1,
+        "origine": "superficielle",
+        "taux_c_m3": 1.04,
+        "seuil": 10000.0,
+        "incluse_asa": false
+       },
+       "gain": 11145.105427943754,
+       "bilan": 3760.022747769566,
+       "bilan_par_ha": 163.47924990302462,
+       "bilan_sans_subvention": 2701.834294320106,
+       "seuil_prix": 97.3424120901314,
+       "prix_moyen": 146.9030872555204,
+       "seuil_prix_sans_subvention": 111.29034212227921,
+       "seuil_gain_t": 50.27180039673855,
+       "gain_t": 75.86706063268889
+      }
+     },
+     "T4": {
+      "n": 24,
+      "revenu": 3914.7400728230423,
+      "ebe": 37114.74007282304,
+      "marge_brute": 71064.74007282304,
+      "volume_preleve": 47400.000000000015,
+      "volume_alloue": 47400.0,
+      "besoin_v95": 61366.00029348166,
+      "valeur_marginale": 0.21170359901685387,
+      "lignes": [
+       {
+        "culture": "mais_grain",
+        "ha": 13.7,
+        "irrigue": true,
+        "apport_mm": 94.43722627737237,
+        "rendement": 6.786999092717135,
+        "y0": 4.566,
+        "ymax": 9.136,
+        "marge_brute": 119.05310710875114,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "mais_fourrage",
+        "ha": 13.7,
+        "irrigue": true,
+        "apport_mm": 208.3,
+        "rendement": 12.808,
+        "y0": 6.401,
+        "ymax": 12.808,
+        "marge_brute": 12673.104365714284,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "prairie",
+        "ha": 52.2,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 6.0,
+        "y0": 6.0,
+        "ymax": 6.0,
+        "marge_brute": 38262.6,
+        "source_courbe": "–"
+       },
+       {
+        "culture": "ble",
+        "ha": 26.1,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 7.0,
+        "y0": 7.0,
+        "ymax": 7.0,
+        "marge_brute": 14694.3,
+        "source_courbe": "–"
+       },
+       {
+        "culture": "tournesol",
+        "ha": 8.7,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 1.998,
+        "y0": 1.998,
+        "ymax": 1.998,
+        "marge_brute": 5315.6826,
+        "source_courbe": "–"
+       }
+      ],
+      "compte": {
+       "irr_ha": 27.4,
+       "volume_preleve": 47400.000000000015,
+       "efficience_materiel": 0.875,
+       "source": "Pompage sur cours d'eau",
+       "zre": true,
+       "postes": [
+        {
+         "cle": "energie",
+         "libelle": "Énergie",
+         "montant": 3318.0000000000014,
+         "part": 0.35239148189696656
+        },
+        {
+         "cle": "redevance",
+         "libelle": "Redevance de prélèvement",
+         "montant": 985.9200000000003,
+         "part": 0.10471061176367005
+        },
+        {
+         "cle": "equipement",
+         "libelle": "Matériel (annuité + maintenance)",
+         "montant": 3549.944595917018,
+         "part": 0.37702538782619816
+        },
+        {
+         "cle": "main_oeuvre",
+         "libelle": "Main-d'œuvre",
+         "montant": 1561.8,
+         "part": 0.1658725185131652
+        },
+        {
+         "cle": "acces",
+         "libelle": "Accès à la ressource",
+         "montant": 0.0,
+         "part": 0.0
+        }
+       ],
+       "total": 9415.66459591702,
+       "par_ha": 343.6373940115701,
+       "par_m3": 0.19864271299402989,
+       "fixes": 3549.944595917018,
+       "variables": 5865.720000000002,
+       "part_fixes": 0.37702538782619816,
+       "aide_publique_annuelle": 1252.3630639446783,
+       "total_sans_subvention": 10668.027659861698,
+       "capex": {
+        "materiel": 46580.0,
+        "subvention_materiel": 18632.0,
+        "acces": 35000.0,
+        "subvention_acces": 24500.0,
+        "acces_amorti": true
+       },
+       "redevance": {
+        "categorie": 2,
+        "origine": "superficielle",
+        "taux_c_m3": 2.08,
+        "seuil": 7000.0,
+        "incluse_asa": false
+       },
+       "gain": 17639.255072823038,
+       "bilan": 8223.590476906018,
+       "bilan_par_ha": 300.13103930313935,
+       "bilan_sans_subvention": 6971.22741296134,
+       "seuil_prix": 79.65633522183221,
+       "prix_moyen": 149.22774710491387,
+       "seuil_prix_sans_subvention": 90.25130183568942,
+       "seuil_gain_t": 63.09593744183098,
+       "gain_t": 118.20358757022474
+      }
+     },
+     "T5": {
+      "n": 226,
+      "revenu": 2841.1324000000022,
+      "ebe": 30741.132400000002,
+      "marge_brute": 68841.1324,
+      "volume_preleve": 0.0,
+      "volume_alloue": 0.0,
+      "besoin_v95": 0.0,
+      "valeur_marginale": 0.0,
+      "lignes": [
+       {
+        "culture": "ble",
+        "ha": 56.3,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 7.0,
+        "y0": 7.0,
+        "ymax": 7.0,
+        "marge_brute": 31696.9,
+        "source_courbe": "–"
+       },
+       {
+        "culture": "tournesol",
+        "ha": 33.8,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 1.998,
+        "y0": 1.998,
+        "ymax": 1.998,
+        "marge_brute": 20651.7324,
+        "source_courbe": "–"
+       },
+       {
+        "culture": "prairie",
+        "ha": 22.5,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 6.0,
+        "y0": 6.0,
+        "ymax": 6.0,
+        "marge_brute": 16492.5,
+        "source_courbe": "–"
+       }
+      ],
+      "compte": null
+     },
+     "T6": {
+      "n": 943,
+      "revenu": 20437.600000000006,
+      "ebe": 43437.600000000006,
+      "marge_brute": 53187.6,
+      "volume_preleve": 0.0,
+      "volume_alloue": 0.0,
+      "besoin_v95": 0.0,
+      "valeur_marginale": 0.0,
+      "lignes": [
+       {
+        "culture": "prairie",
+        "ha": 104.7,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 4.5,
+        "y0": 4.5,
+        "ymax": 4.5,
+        "marge_brute": 53187.6,
+        "source_courbe": "–"
+       }
+      ],
+      "compte": null
+     }
+    }
+   }
+  }
+ },
+ "S0_2050": {
+  "esp": {
+   "va": 14879608.937959297,
+   "ebe": 48759308.9379593,
+   "revenu": 11407708.937959295,
+   "produit": 183414522.1247993,
+   "marge_brute": 79737058.9379593,
+   "eau_transfert": 322200.29503999994,
+   "va_filieres": 6670674.872577427,
+   "tertiaire": 5172068.114528813,
+   "emplois_agri": 1870.7400000000005,
+   "emplois_filieres": 106.1243729728227,
+   "nb_sous_seuil": 1520,
+   "preleve_agri": 15490398.799999999,
+   "consomme_agri": 11697519.602460003,
+   "preleve_milieu_total": 157186398.8,
+   "depuis_stockage": 0.0,
+   "attribue": 15490398.799999999,
+   "besoin_v95": 32227267.445095237
+  },
+  "annees": {
+   "mediane": {
+    "hydro": {
+     "vp_cible": 15490398.8,
+     "disponible": 15490398.8,
+     "naturel": 15490398.8,
+     "stockage": 0.0,
+     "attribue": 15490398.799999999,
+     "preleve_agri": 15490398.799999999,
+     "depuis_stockage": 0.0,
+     "preleve_milieu_agri": 15490398.799999999,
+     "consomme_agri": 11697519.60246,
+     "restitue_agri": 3792879.197539998,
+     "aep": 103896000.0,
+     "industrie": 37800000.0,
+     "preleve_milieu_total": 157186398.8,
+     "besoin_v95": 32183891.41220192,
+     "economie_aep": 0.0
+    },
+    "types": {
+     "T1": {
+      "n": 69,
+      "revenu": -13870.066082948935,
+      "ebe": 15629.933917051065,
+      "marge_brute": 56029.933917051065,
+      "volume_preleve": 63520.8,
+      "volume_alloue": 63520.8,
+      "besoin_v95": 120623.79554872785,
+      "valeur_marginale": 0.16043539206752833,
+      "lignes": [
+       {
+        "culture": "mais_grain",
+        "ha": 37.26,
+        "irrigue": true,
+        "apport_mm": 152.2385249597424,
+        "rendement": 8.709699158062492,
+        "y0": 5.755464,
+        "ymax": 10.7,
+        "marge_brute": 8516.266982523042,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "soja",
+        "ha": 3.0,
+        "irrigue": true,
+        "apport_mm": 0.0,
+        "rendement": 2.5599600000000002,
+        "y0": 2.5599600000000002,
+        "ymax": 3.8,
+        "marge_brute": 1499.8330800000003,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "sorgho",
+        "ha": 6.4399999999999995,
+        "irrigue": true,
+        "apport_mm": 0.0,
+        "rendement": 5.8028608,
+        "y0": 5.8028608,
+        "ymax": 8.0,
+        "marge_brute": 1968.0488737280002,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "ble",
+        "ha": 43.4,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 6.798400000000001,
+        "y0": 6.798400000000001,
+        "ymax": 6.798400000000001,
+        "marge_brute": 23034.289600000007,
+        "source_courbe": "–"
+       },
+       {
+        "culture": "tournesol",
+        "ha": 21.7,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 2.263824,
+        "y0": 2.263824,
+        "ymax": 2.263824,
+        "marge_brute": 16148.615380799998,
+        "source_courbe": "–"
+       },
+       {
+        "culture": "prairie",
+        "ha": 7.2,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 5.6160000000000005,
+        "y0": 5.6160000000000005,
+        "ymax": 5.6160000000000005,
+        "marge_brute": 4862.880000000001,
+        "source_courbe": "–"
+       }
+      ],
+      "compte": {
+       "irr_ha": 46.699999999999996,
+       "volume_preleve": 63520.8,
+       "efficience_materiel": 0.893,
+       "source": "Pompage sur cours d'eau",
+       "zre": true,
+       "postes": [
+        {
+         "cle": "energie",
+         "libelle": "Énergie",
+         "montant": 4446.456000000001,
+         "part": 0.32180294347514565
+        },
+        {
+         "cle": "redevance",
+         "libelle": "Redevance de prélèvement",
+         "montant": 1321.2326400000002,
+         "part": 0.09562144606118612
+        },
+        {
+         "cle": "equipement",
+         "libelle": "Matériel (annuité + maintenance)",
+         "montant": 6377.776807625751,
+         "part": 0.46157824332940295
+        },
+        {
+         "cle": "main_oeuvre",
+         "libelle": "Main-d'œuvre",
+         "montant": 1671.86,
+         "part": 0.12099736713426532
+        },
+        {
+         "cle": "acces",
+         "libelle": "Accès à la ressource",
+         "montant": 0.0,
+         "part": 0.0
+        }
+       ],
+       "total": 13817.325447625752,
+       "par_ha": 295.87420658727524,
+       "par_m3": 0.217524424245692,
+       "fixes": 6377.776807625751,
+       "variables": 7439.548640000001,
+       "part_fixes": 0.46157824332940295,
+       "aide_publique_annuelle": 2190.824538417168,
+       "total_sans_subvention": 16008.14998604292,
+       "capex": {
+        "materiel": 87254.28,
+        "subvention_materiel": 34901.712,
+        "acces": 35000.0,
+        "subvention_acces": 24500.0,
+        "acces_amorti": true
+       },
+       "redevance": {
+        "categorie": 2,
+        "origine": "superficielle",
+        "taux_c_m3": 2.08,
+        "seuil": 7000.0,
+        "incluse_asa": false
+       },
+       "gain": 16180.995892443041,
+       "bilan": 2363.6704448172895,
+       "bilan_par_ha": 50.61392815454582,
+       "bilan_sans_subvention": 172.84590640012175,
+       "seuil_prix": 125.52668910506216,
+       "prix_moyen": 147.0,
+       "seuil_prix_sans_subvention": 145.4297413824396,
+       "seuil_gain_t": 93.99541120833845,
+       "gain_t": 110.07480198940844
+      }
+     },
+     "T2": {
+      "n": 89,
+      "revenu": -26351.812431064987,
+      "ebe": 2148.1875689350127,
+      "marge_brute": 48348.18756893502,
+      "volume_preleve": 54924.00000000001,
+      "volume_alloue": 54924.0,
+      "besoin_v95": 136029.73628978315,
+      "valeur_marginale": 0.009500908580129225,
+      "lignes": [
+       {
+        "culture": "mais_grain",
+        "ha": 30.8,
+        "irrigue": true,
+        "apport_mm": 159.9572337662338,
+        "rendement": 7.461934524705143,
+        "y0": 4.625712,
+        "ymax": 10.7,
+        "marge_brute": -5977.598445944991,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "soja",
+        "ha": 4.3,
+        "irrigue": true,
+        "apport_mm": 0.0,
+        "rendement": 2.258568,
+        "y0": 2.258568,
+        "ymax": 3.8,
+        "marge_brute": 1643.0303783999998,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "sorgho",
+        "ha": 4.9,
+        "irrigue": true,
+        "apport_mm": 0.0,
+        "rendement": 5.8455568,
+        "y0": 5.8455568,
+        "ymax": 8.0,
+        "marge_brute": 1526.5087364800002,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "ble",
+        "ha": 45.0,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 7.47824,
+        "y0": 7.47824,
+        "ymax": 7.47824,
+        "marge_brute": 28778.32800000001,
+        "source_courbe": "–"
+       },
+       {
+        "culture": "tournesol",
+        "ha": 22.5,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 2.2208400000000004,
+        "y0": 2.2208400000000004,
+        "ymax": 2.2208400000000004,
+        "marge_brute": 16259.418900000004,
+        "source_courbe": "–"
+       },
+       {
+        "culture": "prairie",
+        "ha": 7.5,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 6.5520000000000005,
+        "y0": 6.5520000000000005,
+        "ymax": 6.5520000000000005,
+        "marge_brute": 6118.500000000001,
+        "source_courbe": "–"
+       }
+      ],
+      "compte": {
+       "irr_ha": 40.0,
+       "volume_preleve": 54924.00000000001,
+       "efficience_materiel": 0.8975,
+       "source": "ASA",
+       "zre": true,
+       "postes": [
+        {
+         "cle": "energie",
+         "libelle": "Énergie",
+         "montant": 0.0,
+         "part": 0.0
+        },
+        {
+         "cle": "redevance",
+         "libelle": "Redevance de prélèvement",
+         "montant": 0.0,
+         "part": 0.0
+        },
+        {
+         "cle": "equipement",
+         "libelle": "Matériel (annuité + maintenance)",
+         "montant": 5532.854608663805,
+         "part": 0.2623079348131022
+        },
+        {
+         "cle": "main_oeuvre",
+         "libelle": "Main-d'œuvre",
+         "montant": 1220.0,
+         "part": 0.05783916316378122
+        },
+        {
+         "cle": "acces",
+         "libelle": "Accès à la ressource",
+         "montant": 14340.12,
+         "part": 0.6798529020231167
+        }
+       ],
+       "total": 21092.974608663804,
+       "par_ha": 527.3243652165951,
+       "par_m3": 0.38403930173810724,
+       "fixes": 12732.854608663805,
+       "variables": 8360.12,
+       "part_fixes": 0.6036538157796799,
+       "aide_publique_annuelle": 1888.5697391092035,
+       "total_sans_subvention": 22981.544347773008,
+       "capex": {
+        "materiel": 76420.0,
+        "subvention_materiel": 30568.0,
+        "acces": 6000.0,
+        "subvention_acces": 4200.0,
+        "acces_amorti": true
+       },
+       "redevance": {
+        "categorie": 2,
+        "origine": "superficielle",
+        "taux_c_m3": 2.08,
+        "seuil": 7000.0,
+        "incluse_asa": true
+       },
+       "gain": 12841.281102855008,
+       "bilan": -8251.693505808797,
+       "bilan_par_ha": -206.2923376452199,
+       "bilan_sans_subvention": -10140.263244918,
+       "seuil_prix": 241.46089807069228,
+       "prix_moyen": 147.00000000000003,
+       "seuil_prix_sans_subvention": 263.08021700198873,
+       "seuil_gain_t": 143.4896231881891,
+       "gain_t": 87.3556537609184
+      }
+     },
+     "T3": {
+      "n": 169,
+      "revenu": -4361.579750836216,
+      "ebe": 19238.420249163784,
+      "marge_brute": 51538.420249163784,
+      "volume_preleve": 31441.999999999993,
+      "volume_alloue": 31442.0,
+      "besoin_v95": 58965.018686102274,
+      "valeur_marginale": 0.1564417800978235,
+      "lignes": [
+       {
+        "culture": "mais_grain",
+        "ha": 14.759999999999998,
+        "irrigue": true,
+        "apport_mm": 187.24605691056908,
+        "rendement": 9.389031027006155,
+        "y0": 5.755464,
+        "ymax": 10.7,
+        "marge_brute": 4255.427799915795,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "soja",
+        "ha": 3.7,
+        "irrigue": true,
+        "apport_mm": 0.0,
+        "rendement": 2.5599600000000002,
+        "y0": 2.5599600000000002,
+        "ymax": 3.8,
+        "marge_brute": 1849.7941320000002,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "sorgho",
+        "ha": 4.54,
+        "irrigue": true,
+        "apport_mm": 0.0,
+        "rendement": 5.8028608,
+        "y0": 5.8028608,
+        "ymax": 8.0,
+        "marge_brute": 1387.4133364480003,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "ble",
+        "ha": 43.4,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 6.798400000000001,
+        "y0": 6.798400000000001,
+        "ymax": 6.798400000000001,
+        "marge_brute": 23034.289600000007,
+        "source_courbe": "–"
+       },
+       {
+        "culture": "tournesol",
+        "ha": 21.7,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 2.263824,
+        "y0": 2.263824,
+        "ymax": 2.263824,
+        "marge_brute": 16148.615380799998,
+        "source_courbe": "–"
+       },
+       {
+        "culture": "prairie",
+        "ha": 7.2,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 5.6160000000000005,
+        "y0": 5.6160000000000005,
+        "ymax": 5.6160000000000005,
+        "marge_brute": 4862.880000000001,
+        "source_courbe": "–"
+       }
+      ],
+      "compte": {
+       "irr_ha": 23.0,
+       "volume_preleve": 31441.999999999993,
+       "efficience_materiel": 0.8795,
+       "source": "Retenue collinaire",
+       "zre": true,
+       "postes": [
+        {
+         "cle": "energie",
+         "libelle": "Énergie",
+         "montant": 2200.9399999999996,
+         "part": 0.3266837315418875
+        },
+        {
+         "cle": "redevance",
+         "libelle": "Redevance de prélèvement",
+         "montant": 326.99679999999995,
+         "part": 0.04853586868622329
+        },
+        {
+         "cle": "equipement",
+         "libelle": "Matériel (annuité + maintenance)",
+         "montant": 3020.182680174189,
+         "part": 0.44828325528977764
+        },
+        {
+         "cle": "main_oeuvre",
+         "libelle": "Main-d'œuvre",
+         "montant": 1189.1,
+         "part": 0.17649714448211148
+        },
+        {
+         "cle": "acces",
+         "libelle": "Accès à la ressource",
+         "montant": 0.0,
+         "part": 0.0
+        }
+       ],
+       "total": 6737.219480174189,
+       "par_ha": 292.92258609452995,
+       "par_m3": 0.21427452071032982,
+       "fixes": 3020.182680174189,
+       "variables": 3717.0367999999994,
+       "part_fixes": 0.44828325528977764,
+       "aide_publique_annuelle": 1058.1884534494598,
+       "total_sans_subvention": 7795.407933623648,
+       "capex": {
+        "materiel": 40068.3,
+        "subvention_materiel": 16027.320000000002,
+        "acces": 266000.0,
+        "subvention_acces": 186200.0,
+        "acces_amorti": true
+       },
+       "redevance": {
+        "categorie": 1,
+        "origine": "superficielle",
+        "taux_c_m3": 1.04,
+        "seuil": 10000.0,
+        "incluse_asa": false
+       },
+       "gain": 7883.823049835793,
+       "bilan": 1146.6035696616045,
+       "bilan_par_ha": 49.852329115721936,
+       "bilan_sans_subvention": 88.41511621214522,
+       "seuil_prix": 125.62068647725846,
+       "prix_moyen": 147.0,
+       "seuil_prix_sans_subvention": 145.35143153251568,
+       "seuil_gain_t": 45.83142503519856,
+       "gain_t": 53.63144931861084
+      }
+     },
+     "T4": {
+      "n": 24,
+      "revenu": 4105.278862225474,
+      "ebe": 37305.278862225474,
+      "marge_brute": 71255.27886222549,
+      "volume_preleve": 37730.40000000001,
+      "volume_alloue": 37730.4,
+      "besoin_v95": 74546.45131657143,
+      "valeur_marginale": 0.2627530679940155,
+      "lignes": [
+       {
+        "culture": "mais_grain",
+        "ha": 12.329999999999998,
+        "irrigue": true,
+        "apport_mm": 0.0,
+        "rendement": 5.755464,
+        "y0": 5.755464,
+        "ymax": 10.7,
+        "marge_brute": -554.1939453599989,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "mais_fourrage",
+        "ha": 13.7,
+        "irrigue": true,
+        "apport_mm": 240.97883211678834,
+        "rendement": 14.623918577441106,
+        "y0": 8.06832,
+        "ymax": 15.0,
+        "marge_brute": 15808.17595664147,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "sorgho",
+        "ha": 1.37,
+        "irrigue": true,
+        "apport_mm": 0.0,
+        "rendement": 5.8028608,
+        "y0": 5.8028608,
+        "ymax": 8.0,
+        "marge_brute": 418.66878214400015,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "prairie",
+        "ha": 52.2,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 5.6160000000000005,
+        "y0": 5.6160000000000005,
+        "ymax": 5.6160000000000005,
+        "marge_brute": 35255.880000000005,
+        "source_courbe": "–"
+       },
+       {
+        "culture": "ble",
+        "ha": 26.1,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 6.798400000000001,
+        "y0": 6.798400000000001,
+        "ymax": 6.798400000000001,
+        "marge_brute": 13852.418400000006,
+        "source_courbe": "–"
+       },
+       {
+        "culture": "tournesol",
+        "ha": 8.7,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 2.263824,
+        "y0": 2.263824,
+        "ymax": 2.263824,
+        "marge_brute": 6474.329668799999,
+        "source_courbe": "–"
+       }
+      ],
+      "compte": {
+       "irr_ha": 27.4,
+       "volume_preleve": 37730.40000000001,
+       "efficience_materiel": 0.875,
+       "source": "Pompage sur cours d'eau",
+       "zre": true,
+       "postes": [
+        {
+         "cle": "energie",
+         "libelle": "Énergie",
+         "montant": 2641.128000000001,
+         "part": 0.3093501590904638
+        },
+        {
+         "cle": "redevance",
+         "libelle": "Redevance de prélèvement",
+         "montant": 784.7923200000001,
+         "part": 0.09192119012973779
+        },
+        {
+         "cle": "equipement",
+         "libelle": "Matériel (annuité + maintenance)",
+         "montant": 3549.944595917018,
+         "part": 0.41579807018412634
+        },
+        {
+         "cle": "main_oeuvre",
+         "libelle": "Main-d'œuvre",
+         "montant": 1561.8,
+         "part": 0.18293058059567205
+        },
+        {
+         "cle": "acces",
+         "libelle": "Accès à la ressource",
+         "montant": 0.0,
+         "part": 0.0
+        }
+       ],
+       "total": 8537.66491591702,
+       "par_ha": 311.5936100699642,
+       "par_m3": 0.22628079521863054,
+       "fixes": 3549.944595917018,
+       "variables": 4987.720320000001,
+       "part_fixes": 0.41579807018412634,
+       "aide_publique_annuelle": 1252.3630639446783,
+       "total_sans_subvention": 9790.027979861698,
+       "capex": {
+        "materiel": 46580.0,
+        "subvention_materiel": 18632.0,
+        "acces": 35000.0,
+        "subvention_acces": 24500.0,
+        "acces_amorti": true
+       },
+       "redevance": {
+        "categorie": 2,
+        "origine": "superficielle",
+        "taux_c_m3": 2.08,
+        "seuil": 7000.0,
+        "incluse_asa": false
+       },
+       "gain": 13471.755076641473,
+       "bilan": 4934.090160724454,
+       "bilan_par_ha": 180.07628323811878,
+       "bilan_sans_subvention": 3681.727096779776,
+       "seuil_prix": 95.06183345094043,
+       "prix_moyen": 150.0,
+       "seuil_prix_sans_subvention": 109.00615314224927,
+       "seuil_gain_t": 56.91776610611346,
+       "gain_t": 89.81170051094315
+      }
+     },
+     "T5": {
+      "n": 226,
+      "revenu": 4230.530051199981,
+      "ebe": 32130.53005119998,
+      "marge_brute": 70230.53005119998,
+      "volume_preleve": 0.0,
+      "volume_alloue": 0.0,
+      "besoin_v95": 0.0,
+      "valeur_marginale": 0.0,
+      "lignes": [
+       {
+        "culture": "ble",
+        "ha": 56.3,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 6.798400000000001,
+        "y0": 6.798400000000001,
+        "ymax": 6.798400000000001,
+        "marge_brute": 29880.887200000005,
+        "source_courbe": "–"
+       },
+       {
+        "culture": "tournesol",
+        "ha": 33.8,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 2.263824,
+        "y0": 2.263824,
+        "ymax": 2.263824,
+        "marge_brute": 25153.14285119999,
+        "source_courbe": "–"
+       },
+       {
+        "culture": "prairie",
+        "ha": 22.5,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 5.6160000000000005,
+        "y0": 5.6160000000000005,
+        "ymax": 5.6160000000000005,
+        "marge_brute": 15196.500000000004,
+        "source_courbe": "–"
+       }
+      ],
+      "compte": null
+     },
+     "T6": {
+      "n": 943,
+      "revenu": 15914.559999999998,
+      "ebe": 38914.56,
+      "marge_brute": 48664.560000000005,
+      "volume_preleve": 0.0,
+      "volume_alloue": 0.0,
+      "besoin_v95": 0.0,
+      "valeur_marginale": 0.0,
+      "lignes": [
+       {
+        "culture": "prairie",
+        "ha": 104.7,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 4.212000000000001,
+        "y0": 4.212000000000001,
+        "ymax": 4.212000000000001,
+        "marge_brute": 48664.560000000005,
+        "source_courbe": "–"
+       }
+      ],
+      "compte": null
+     }
+    }
+   },
+   "seche5": {
+    "hydro": {
+     "vp_cible": 15490398.8,
+     "disponible": 15490398.8,
+     "naturel": 15490398.8,
+     "stockage": 0.0,
+     "attribue": 15490398.799999999,
+     "preleve_agri": 15490398.799999999,
+     "depuis_stockage": 0.0,
+     "preleve_milieu_agri": 15490398.799999999,
+     "consomme_agri": 11697519.60246,
+     "restitue_agri": 3792879.197539998,
+     "aep": 103896000.0,
+     "industrie": 37800000.0,
+     "preleve_milieu_total": 157186398.8,
+     "besoin_v95": 34986724.38917837,
+     "economie_aep": 0.0
+    },
+    "types": {
+     "T1": {
+      "n": 69,
+      "revenu": -17222.919340066874,
+      "ebe": 12277.080659933126,
+      "marge_brute": 52677.080659933126,
+      "volume_preleve": 63520.8,
+      "volume_alloue": 63520.8,
+      "besoin_v95": 127019.75206542094,
+      "valeur_marginale": 0.15870212894694435,
+      "lignes": [
+       {
+        "culture": "mais_grain",
+        "ha": 37.26,
+        "irrigue": true,
+        "apport_mm": 152.2385249597424,
+        "rendement": 8.293670037415534,
+        "y0": 5.359536,
+        "ymax": 10.471,
+        "marge_brute": 6237.583962333113,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "soja",
+        "ha": 3.0,
+        "irrigue": true,
+        "apport_mm": 0.0,
+        "rendement": 2.4307920000000003,
+        "y0": 2.4307920000000003,
+        "ymax": 3.783,
+        "marge_brute": 1348.3190160000004,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "sorgho",
+        "ha": 6.4399999999999995,
+        "irrigue": true,
+        "apport_mm": 0.0,
+        "rendement": 5.607408,
+        "y0": 5.607408,
+        "ymax": 7.967,
+        "marge_brute": 1793.0873452800006,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "ble",
+        "ha": 43.4,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 6.798400000000001,
+        "y0": 6.798400000000001,
+        "ymax": 6.798400000000001,
+        "marge_brute": 23034.289600000007,
+        "source_courbe": "–"
+       },
+       {
+        "culture": "tournesol",
+        "ha": 21.7,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 2.1950496,
+        "y0": 2.1950496,
+        "ymax": 2.1950496,
+        "marge_brute": 15400.920736319997,
+        "source_courbe": "–"
+       },
+       {
+        "culture": "prairie",
+        "ha": 7.2,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 5.6160000000000005,
+        "y0": 5.6160000000000005,
+        "ymax": 5.6160000000000005,
+        "marge_brute": 4862.880000000001,
+        "source_courbe": "–"
+       }
+      ],
+      "compte": {
+       "irr_ha": 46.699999999999996,
+       "volume_preleve": 63520.8,
+       "efficience_materiel": 0.893,
+       "source": "Pompage sur cours d'eau",
+       "zre": true,
+       "postes": [
+        {
+         "cle": "energie",
+         "libelle": "Énergie",
+         "montant": 4446.456000000001,
+         "part": 0.32180294347514565
+        },
+        {
+         "cle": "redevance",
+         "libelle": "Redevance de prélèvement",
+         "montant": 1321.2326400000002,
+         "part": 0.09562144606118612
+        },
+        {
+         "cle": "equipement",
+         "libelle": "Matériel (annuité + maintenance)",
+         "montant": 6377.776807625751,
+         "part": 0.46157824332940295
+        },
+        {
+         "cle": "main_oeuvre",
+         "libelle": "Main-d'œuvre",
+         "montant": 1671.86,
+         "part": 0.12099736713426532
+        },
+        {
+         "cle": "acces",
+         "libelle": "Accès à la ressource",
+         "montant": 0.0,
+         "part": 0.0
+        }
+       ],
+       "total": 13817.325447625752,
+       "par_ha": 295.87420658727524,
+       "par_m3": 0.217524424245692,
+       "fixes": 6377.776807625751,
+       "variables": 7439.548640000001,
+       "part_fixes": 0.46157824332940295,
+       "aide_publique_annuelle": 2190.824538417168,
+       "total_sans_subvention": 16008.14998604292,
+       "capex": {
+        "materiel": 87254.28,
+        "subvention_materiel": 34901.712,
+        "acces": 35000.0,
+        "subvention_acces": 24500.0,
+        "acces_amorti": true
+       },
+       "redevance": {
+        "categorie": 2,
+        "origine": "superficielle",
+        "taux_c_m3": 2.08,
+        "seuil": 7000.0,
+        "incluse_asa": false
+       },
+       "gain": 16070.897632413109,
+       "bilan": 2253.5721847873574,
+       "bilan_par_ha": 48.25636369994342,
+       "bilan_sans_subvention": 62.747646370189614,
+       "seuil_prix": 126.38664542946259,
+       "prix_moyen": 147.0,
+       "seuil_prix_sans_subvention": 146.42604923337856,
+       "seuil_gain_t": 93.99541120833845,
+       "gain_t": 109.32583423410279
+      }
+     },
+     "T2": {
+      "n": 89,
+      "revenu": -32360.601659168082,
+      "ebe": -3860.601659168082,
+      "marge_brute": 42339.39834083191,
+      "volume_preleve": 54924.000000000015,
+      "volume_alloue": 54924.0,
+      "besoin_v95": 154948.89647444256,
+      "valeur_marginale": 0.005534437620564492,
+      "lignes": [
+       {
+        "culture": "mais_grain",
+        "ha": 30.8,
+        "irrigue": true,
+        "apport_mm": 159.95723376623383,
+        "rendement": 6.670633541980715,
+        "y0": 3.8825279999999998,
+        "ymax": 10.556,
+        "marge_brute": -9560.292775328115,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "soja",
+        "ha": 4.3,
+        "irrigue": true,
+        "apport_mm": 0.0,
+        "rendement": 2.0442240000000003,
+        "y0": 2.0442240000000003,
+        "ymax": 3.761,
+        "marge_brute": 1282.6538112000003,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "sorgho",
+        "ha": 4.9,
+        "irrigue": true,
+        "apport_mm": 0.0,
+        "rendement": 5.4053136,
+        "y0": 5.4053136,
+        "ymax": 7.997,
+        "marge_brute": 1226.6590929600002,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "ble",
+        "ha": 45.0,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 7.47824,
+        "y0": 7.47824,
+        "ymax": 7.47824,
+        "marge_brute": 28778.32800000001,
+        "source_courbe": "–"
+       },
+       {
+        "culture": "tournesol",
+        "ha": 22.5,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 2.0641872,
+        "y0": 2.0641872,
+        "ymax": 2.0641872,
+        "marge_brute": 14493.550212000002,
+        "source_courbe": "–"
+       },
+       {
+        "culture": "prairie",
+        "ha": 7.5,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 6.5520000000000005,
+        "y0": 6.5520000000000005,
+        "ymax": 6.5520000000000005,
+        "marge_brute": 6118.500000000001,
+        "source_courbe": "–"
+       }
+      ],
+      "compte": {
+       "irr_ha": 40.0,
+       "volume_preleve": 54924.000000000015,
+       "efficience_materiel": 0.8975,
+       "source": "ASA",
+       "zre": true,
+       "postes": [
+        {
+         "cle": "energie",
+         "libelle": "Énergie",
+         "montant": 0.0,
+         "part": 0.0
+        },
+        {
+         "cle": "redevance",
+         "libelle": "Redevance de prélèvement",
+         "montant": 0.0,
+         "part": 0.0
+        },
+        {
+         "cle": "equipement",
+         "libelle": "Matériel (annuité + maintenance)",
+         "montant": 5532.854608663805,
+         "part": 0.26230793481310216
+        },
+        {
+         "cle": "main_oeuvre",
+         "libelle": "Main-d'œuvre",
+         "montant": 1220.0,
+         "part": 0.0578391631637812
+        },
+        {
+         "cle": "acces",
+         "libelle": "Accès à la ressource",
+         "montant": 14340.120000000003,
+         "part": 0.6798529020231167
+        }
+       ],
+       "total": 21092.974608663808,
+       "par_ha": 527.3243652165952,
+       "par_m3": 0.38403930173810724,
+       "fixes": 12732.854608663805,
+       "variables": 8360.120000000003,
+       "part_fixes": 0.6036538157796798,
+       "aide_publique_annuelle": 1888.5697391092035,
+       "total_sans_subvention": 22981.54434777301,
+       "capex": {
+        "materiel": 76420.0,
+        "subvention_materiel": 30568.0,
+        "acces": 6000.0,
+        "subvention_acces": 4200.0,
+        "acces_amorti": true
+       },
+       "redevance": {
+        "categorie": 2,
+        "origine": "superficielle",
+        "taux_c_m3": 2.08,
+        "seuil": 7000.0,
+        "incluse_asa": true
+       },
+       "gain": 12623.426651871887,
+       "bilan": -8469.547956791921,
+       "bilan_par_ha": -211.73869891979803,
+       "bilan_sans_subvention": -10358.117695901125,
+       "seuil_prix": 245.62801788956347,
+       "prix_moyen": 147.0,
+       "seuil_prix_sans_subvention": 267.6204419203147,
+       "seuil_gain_t": 143.48962318818917,
+       "gain_t": 85.87365069300603
+      }
+     },
+     "T3": {
+      "n": 169,
+      "revenu": -6332.179963760733,
+      "ebe": 17267.820036239267,
+      "marge_brute": 49567.82003623927,
+      "volume_preleve": 31441.999999999993,
+      "volume_alloue": 31442.0,
+      "besoin_v95": 62500.38951115557,
+      "valeur_marginale": 0.15473569019525651,
+      "lignes": [
+       {
+        "culture": "mais_grain",
+        "ha": 14.759999999999998,
+        "irrigue": true,
+        "apport_mm": 187.24605691056908,
+        "rendement": 8.968379616281952,
+        "y0": 5.359536,
+        "ymax": 10.471,
+        "marge_brute": 3342.732021039277,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "soja",
+        "ha": 3.7,
+        "irrigue": true,
+        "apport_mm": 0.0,
+        "rendement": 2.4307920000000003,
+        "y0": 2.4307920000000003,
+        "ymax": 3.783,
+        "marge_brute": 1662.9267864000005,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "sorgho",
+        "ha": 4.54,
+        "irrigue": true,
+        "apport_mm": 0.0,
+        "rendement": 5.607408,
+        "y0": 5.607408,
+        "ymax": 7.967,
+        "marge_brute": 1264.0708924800006,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "ble",
+        "ha": 43.4,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 6.798400000000001,
+        "y0": 6.798400000000001,
+        "ymax": 6.798400000000001,
+        "marge_brute": 23034.289600000007,
+        "source_courbe": "–"
+       },
+       {
+        "culture": "tournesol",
+        "ha": 21.7,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 2.1950496,
+        "y0": 2.1950496,
+        "ymax": 2.1950496,
+        "marge_brute": 15400.920736319997,
+        "source_courbe": "–"
+       },
+       {
+        "culture": "prairie",
+        "ha": 7.2,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 5.6160000000000005,
+        "y0": 5.6160000000000005,
+        "ymax": 5.6160000000000005,
+        "marge_brute": 4862.880000000001,
+        "source_courbe": "–"
+       }
+      ],
+      "compte": {
+       "irr_ha": 23.0,
+       "volume_preleve": 31441.999999999993,
+       "efficience_materiel": 0.8795,
+       "source": "Retenue collinaire",
+       "zre": true,
+       "postes": [
+        {
+         "cle": "energie",
+         "libelle": "Énergie",
+         "montant": 2200.9399999999996,
+         "part": 0.3266837315418875
+        },
+        {
+         "cle": "redevance",
+         "libelle": "Redevance de prélèvement",
+         "montant": 326.99679999999995,
+         "part": 0.04853586868622329
+        },
+        {
+         "cle": "equipement",
+         "libelle": "Matériel (annuité + maintenance)",
+         "montant": 3020.182680174189,
+         "part": 0.44828325528977764
+        },
+        {
+         "cle": "main_oeuvre",
+         "libelle": "Main-d'œuvre",
+         "montant": 1189.1,
+         "part": 0.17649714448211148
+        },
+        {
+         "cle": "acces",
+         "libelle": "Accès à la ressource",
+         "montant": 0.0,
+         "part": 0.0
+        }
+       ],
+       "total": 6737.219480174189,
+       "par_ha": 292.92258609452995,
+       "par_m3": 0.21427452071032982,
+       "fixes": 3020.182680174189,
+       "variables": 3717.0367999999994,
+       "part_fixes": 0.44828325528977764,
+       "aide_publique_annuelle": 1058.1884534494598,
+       "total_sans_subvention": 7795.407933623648,
+       "capex": {
+        "materiel": 40068.3,
+        "subvention_materiel": 16027.320000000002,
+        "acces": 266000.0,
+        "subvention_acces": 186200.0,
+        "acces_amorti": true
+       },
+       "redevance": {
+        "categorie": 1,
+        "origine": "superficielle",
+        "taux_c_m3": 1.04,
+        "seuil": 10000.0,
+        "incluse_asa": false
+       },
+       "gain": 7830.180171119277,
+       "bilan": 1092.9606909450877,
+       "bilan_par_ha": 47.52003004109077,
+       "bilan_sans_subvention": 34.77223749562836,
+       "seuil_prix": 126.48128675742059,
+       "prix_moyen": 147.0,
+       "seuil_prix_sans_subvention": 146.3472028995309,
+       "seuil_gain_t": 45.83142503519856,
+       "gain_t": 53.26653177632161
+      }
+     },
+     "T4": {
+      "n": 24,
+      "revenu": 1817.1110636448138,
+      "ebe": 35017.111063644814,
+      "marge_brute": 68967.1110636448,
+      "volume_preleve": 37730.40000000001,
+      "volume_alloue": 37730.4,
+      "besoin_v95": 77889.32846056874,
+      "valeur_marginale": 0.2602899707218756,
+      "lignes": [
+       {
+        "culture": "mais_grain",
+        "ha": 12.329999999999998,
+        "irrigue": true,
+        "apport_mm": 0.0,
+        "rendement": 5.359536,
+        "y0": 5.359536,
+        "ymax": 10.471,
+        "marge_brute": -1271.81740464,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "mais_fourrage",
+        "ha": 13.7,
+        "irrigue": true,
+        "apport_mm": 240.97883211678834,
+        "rendement": 14.023647392372162,
+        "y0": 7.513272,
+        "ymax": 14.68,
+        "marge_brute": 14574.618671324788,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "sorgho",
+        "ha": 1.37,
+        "irrigue": true,
+        "apport_mm": 0.0,
+        "rendement": 5.607408,
+        "y0": 5.607408,
+        "ymax": 7.967,
+        "marge_brute": 381.44870544000025,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "prairie",
+        "ha": 52.2,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 5.6160000000000005,
+        "y0": 5.6160000000000005,
+        "ymax": 5.6160000000000005,
+        "marge_brute": 35255.880000000005,
+        "source_courbe": "–"
+       },
+       {
+        "culture": "ble",
+        "ha": 26.1,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 6.798400000000001,
+        "y0": 6.798400000000001,
+        "ymax": 6.798400000000001,
+        "marge_brute": 13852.418400000006,
+        "source_courbe": "–"
+       },
+       {
+        "culture": "tournesol",
+        "ha": 8.7,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 2.1950496,
+        "y0": 2.1950496,
+        "ymax": 2.1950496,
+        "marge_brute": 6174.562691519997,
+        "source_courbe": "–"
+       }
+      ],
+      "compte": {
+       "irr_ha": 27.4,
+       "volume_preleve": 37730.40000000001,
+       "efficience_materiel": 0.875,
+       "source": "Pompage sur cours d'eau",
+       "zre": true,
+       "postes": [
+        {
+         "cle": "energie",
+         "libelle": "Énergie",
+         "montant": 2641.128000000001,
+         "part": 0.3093501590904638
+        },
+        {
+         "cle": "redevance",
+         "libelle": "Redevance de prélèvement",
+         "montant": 784.7923200000001,
+         "part": 0.09192119012973779
+        },
+        {
+         "cle": "equipement",
+         "libelle": "Matériel (annuité + maintenance)",
+         "montant": 3549.944595917018,
+         "part": 0.41579807018412634
+        },
+        {
+         "cle": "main_oeuvre",
+         "libelle": "Main-d'œuvre",
+         "montant": 1561.8,
+         "part": 0.18293058059567205
+        },
+        {
+         "cle": "acces",
+         "libelle": "Accès à la ressource",
+         "montant": 0.0,
+         "part": 0.0
+        }
+       ],
+       "total": 8537.66491591702,
+       "par_ha": 311.5936100699642,
+       "par_m3": 0.22628079521863054,
+       "fixes": 3549.944595917018,
+       "variables": 4987.720320000001,
+       "part_fixes": 0.41579807018412634,
+       "aide_publique_annuelle": 1252.3630639446783,
+       "total_sans_subvention": 9790.027979861698,
+       "capex": {
+        "materiel": 46580.0,
+        "subvention_materiel": 18632.0,
+        "acces": 35000.0,
+        "subvention_acces": 24500.0,
+        "acces_amorti": true
+       },
+       "redevance": {
+        "categorie": 2,
+        "origine": "superficielle",
+        "taux_c_m3": 2.08,
+        "seuil": 7000.0,
+        "incluse_asa": false
+       },
+       "gain": 13378.821431324794,
+       "bilan": 4841.156515407774,
+       "bilan_par_ha": 176.68454435794797,
+       "bilan_sans_subvention": 3588.793451463096,
+       "seuil_prix": 95.72216386632353,
+       "prix_moyen": 150.0,
+       "seuil_prix_sans_subvention": 109.76334533779938,
+       "seuil_gain_t": 56.91776610611346,
+       "gain_t": 89.19214287549862
+      }
+     },
+     "T5": {
+      "n": 226,
+      "revenu": 3065.9181164799957,
+      "ebe": 30965.918116479996,
+      "marge_brute": 69065.91811648,
+      "volume_preleve": 0.0,
+      "volume_alloue": 0.0,
+      "besoin_v95": 0.0,
+      "valeur_marginale": 0.0,
+      "lignes": [
+       {
+        "culture": "ble",
+        "ha": 56.3,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 6.798400000000001,
+        "y0": 6.798400000000001,
+        "ymax": 6.798400000000001,
+        "marge_brute": 29880.887200000005,
+        "source_courbe": "–"
+       },
+       {
+        "culture": "tournesol",
+        "ha": 33.8,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 2.1950496,
+        "y0": 2.1950496,
+        "ymax": 2.1950496,
+        "marge_brute": 23988.53091647999,
+        "source_courbe": "–"
+       },
+       {
+        "culture": "prairie",
+        "ha": 22.5,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 5.6160000000000005,
+        "y0": 5.6160000000000005,
+        "ymax": 5.6160000000000005,
+        "marge_brute": 15196.500000000004,
+        "source_courbe": "–"
+       }
+      ],
+      "compte": null
+     },
+     "T6": {
+      "n": 943,
+      "revenu": 15914.559999999998,
+      "ebe": 38914.56,
+      "marge_brute": 48664.560000000005,
+      "volume_preleve": 0.0,
+      "volume_alloue": 0.0,
+      "besoin_v95": 0.0,
+      "valeur_marginale": 0.0,
+      "lignes": [
+       {
+        "culture": "prairie",
+        "ha": 104.7,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 4.212000000000001,
+        "y0": 4.212000000000001,
+        "ymax": 4.212000000000001,
+        "marge_brute": 48664.560000000005,
+        "source_courbe": "–"
+       }
+      ],
+      "compte": null
+     }
+    }
+   },
+   "seche10": {
+    "hydro": {
+     "vp_cible": 15490398.8,
+     "disponible": 15490398.8,
+     "naturel": 15490398.8,
+     "stockage": 0.0,
+     "attribue": 15490398.799999999,
+     "preleve_agri": 15490398.799999999,
+     "depuis_stockage": 0.0,
+     "preleve_milieu_agri": 15490398.799999999,
+     "consomme_agri": 11697519.60246,
+     "restitue_agri": 3792879.197539998,
+     "aep": 103896000.0,
+     "industrie": 37800000.0,
+     "preleve_milieu_total": 157186398.8,
+     "besoin_v95": 29814818.76415865,
+     "economie_aep": 0.0
+    },
+    "types": {
+     "T1": {
+      "n": 69,
+      "revenu": -24664.36293346982,
+      "ebe": 4835.63706653018,
+      "marge_brute": 45235.63706653018,
+      "volume_preleve": 63520.8,
+      "volume_alloue": 63520.8,
+      "besoin_v95": 110634.91853862302,
+      "valeur_marginale": 0.19641524641454,
+      "lignes": [
+       {
+        "culture": "mais_grain",
+        "ha": 37.26,
+        "irrigue": true,
+        "apport_mm": 152.2385249597424,
+        "rendement": 7.671928583899527,
+        "y0": 4.273776,
+        "ymax": 9.136,
+        "marge_brute": 2832.169238306168,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "soja",
+        "ha": 3.0,
+        "irrigue": true,
+        "apport_mm": 0.0,
+        "rendement": 2.168712,
+        "y0": 2.168712,
+        "ymax": 3.429,
+        "marge_brute": 1040.899176,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "sorgho",
+        "ha": 6.4399999999999995,
+        "irrigue": true,
+        "apport_mm": 0.0,
+        "rendement": 4.9223744,
+        "y0": 4.9223744,
+        "ymax": 7.371,
+        "marge_brute": 1179.872667904,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "ble",
+        "ha": 43.4,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 6.798400000000001,
+        "y0": 6.798400000000001,
+        "ymax": 6.798400000000001,
+        "marge_brute": 23034.289600000007,
+        "source_courbe": "–"
+       },
+       {
+        "culture": "tournesol",
+        "ha": 21.7,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 1.9084896,
+        "y0": 1.9084896,
+        "ymax": 1.9084896,
+        "marge_brute": 12285.526384320001,
+        "source_courbe": "–"
+       },
+       {
+        "culture": "prairie",
+        "ha": 7.2,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 5.6160000000000005,
+        "y0": 5.6160000000000005,
+        "ymax": 5.6160000000000005,
+        "marge_brute": 4862.880000000001,
+        "source_courbe": "–"
+       }
+      ],
+      "compte": {
+       "irr_ha": 46.699999999999996,
+       "volume_preleve": 63520.8,
+       "efficience_materiel": 0.893,
+       "source": "Pompage sur cours d'eau",
+       "zre": true,
+       "postes": [
+        {
+         "cle": "energie",
+         "libelle": "Énergie",
+         "montant": 4446.456000000001,
+         "part": 0.32180294347514565
+        },
+        {
+         "cle": "redevance",
+         "libelle": "Redevance de prélèvement",
+         "montant": 1321.2326400000002,
+         "part": 0.09562144606118612
+        },
+        {
+         "cle": "equipement",
+         "libelle": "Matériel (annuité + maintenance)",
+         "montant": 6377.776807625751,
+         "part": 0.46157824332940295
+        },
+        {
+         "cle": "main_oeuvre",
+         "libelle": "Main-d'œuvre",
+         "montant": 1671.86,
+         "part": 0.12099736713426532
+        },
+        {
+         "cle": "acces",
+         "libelle": "Accès à la ressource",
+         "montant": 0.0,
+         "part": 0.0
+        }
+       ],
+       "total": 13817.325447625752,
+       "par_ha": 295.87420658727524,
+       "par_m3": 0.217524424245692,
+       "fixes": 6377.776807625751,
+       "variables": 7439.548640000001,
+       "part_fixes": 0.46157824332940295,
+       "aide_publique_annuelle": 2190.824538417168,
+       "total_sans_subvention": 16008.14998604292,
+       "capex": {
+        "materiel": 87254.28,
+        "subvention_materiel": 34901.712,
+        "acces": 35000.0,
+        "subvention_acces": 24500.0,
+        "acces_amorti": true
+       },
+       "redevance": {
+        "categorie": 2,
+        "origine": "superficielle",
+        "taux_c_m3": 2.08,
+        "seuil": 7000.0,
+        "incluse_asa": false
+       },
+       "gain": 18612.42929558617,
+       "bilan": 4795.103847960419,
+       "bilan_par_ha": 102.67888325397044,
+       "bilan_sans_subvention": 2604.2793095432517,
+       "seuil_prix": 109.12851882707542,
+       "prix_moyen": 147.0,
+       "seuil_prix_sans_subvention": 126.43153725808143,
+       "seuil_gain_t": 93.99541120833845,
+       "gain_t": 126.61516527609639
+      }
+     },
+     "T2": {
+      "n": 89,
+      "revenu": -39906.3551173094,
+      "ebe": -11406.355117309402,
+      "marge_brute": 34793.644882690605,
+      "volume_preleve": 54924.000000000015,
+      "volume_alloue": 54924.0,
+      "besoin_v95": 127398.6837895481,
+      "valeur_marginale": 0.038713526338405746,
+      "lignes": [
+       {
+        "culture": "mais_grain",
+        "ha": 30.8,
+        "irrigue": true,
+        "apport_mm": 159.95723376623383,
+        "rendement": 6.011702754441777,
+        "y0": 2.821104,
+        "ymax": 8.97,
+        "marge_brute": -12543.667808989412,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "soja",
+        "ha": 4.3,
+        "irrigue": true,
+        "apport_mm": 0.0,
+        "rendement": 1.7999280000000002,
+        "y0": 1.7999280000000002,
+        "ymax": 3.334,
+        "marge_brute": 871.9189464000006,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "sorgho",
+        "ha": 4.9,
+        "irrigue": true,
+        "apport_mm": 0.0,
+        "rendement": 4.716484800000001,
+        "y0": 4.716484800000001,
+        "ymax": 7.746,
+        "marge_brute": 757.4977972800007,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "ble",
+        "ha": 45.0,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 7.47824,
+        "y0": 7.47824,
+        "ymax": 7.47824,
+        "marge_brute": 28778.32800000001,
+        "source_courbe": "–"
+       },
+       {
+        "culture": "tournesol",
+        "ha": 22.5,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 1.7375088,
+        "y0": 1.7375088,
+        "ymax": 1.7375088,
+        "marge_brute": 10811.067948,
+        "source_courbe": "–"
+       },
+       {
+        "culture": "prairie",
+        "ha": 7.5,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 6.5520000000000005,
+        "y0": 6.5520000000000005,
+        "ymax": 6.5520000000000005,
+        "marge_brute": 6118.500000000001,
+        "source_courbe": "–"
+       }
+      ],
+      "compte": {
+       "irr_ha": 40.0,
+       "volume_preleve": 54924.000000000015,
+       "efficience_materiel": 0.8975,
+       "source": "ASA",
+       "zre": true,
+       "postes": [
+        {
+         "cle": "energie",
+         "libelle": "Énergie",
+         "montant": 0.0,
+         "part": 0.0
+        },
+        {
+         "cle": "redevance",
+         "libelle": "Redevance de prélèvement",
+         "montant": 0.0,
+         "part": 0.0
+        },
+        {
+         "cle": "equipement",
+         "libelle": "Matériel (annuité + maintenance)",
+         "montant": 5532.854608663805,
+         "part": 0.26230793481310216
+        },
+        {
+         "cle": "main_oeuvre",
+         "libelle": "Main-d'œuvre",
+         "montant": 1220.0,
+         "part": 0.0578391631637812
+        },
+        {
+         "cle": "acces",
+         "libelle": "Accès à la ressource",
+         "montant": 14340.120000000003,
+         "part": 0.6798529020231167
+        }
+       ],
+       "total": 21092.974608663808,
+       "par_ha": 527.3243652165952,
+       "par_m3": 0.38403930173810724,
+       "fixes": 12732.854608663805,
+       "variables": 8360.120000000003,
+       "part_fixes": 0.6036538157796798,
+       "aide_publique_annuelle": 1888.5697391092035,
+       "total_sans_subvention": 22981.54434777301,
+       "capex": {
+        "materiel": 76420.0,
+        "subvention_materiel": 30568.0,
+        "acces": 6000.0,
+        "subvention_acces": 4200.0,
+        "acces_amorti": true
+       },
+       "redevance": {
+        "categorie": 2,
+        "origine": "superficielle",
+        "taux_c_m3": 2.08,
+        "seuil": 7000.0,
+        "incluse_asa": true
+       },
+       "gain": 14445.75492061059,
+       "bilan": -6647.219688053217,
+       "bilan_par_ha": -166.18049220133042,
+       "bilan_sans_subvention": -8535.78942716242,
+       "seuil_prix": 214.64210659213657,
+       "prix_moyen": 147.0,
+       "seuil_prix_sans_subvention": 233.8601919864109,
+       "seuil_gain_t": 143.48962318818917,
+       "gain_t": 98.27044163680674
+      }
+     },
+     "T3": {
+      "n": 169,
+      "revenu": -11660.298976867096,
+      "ebe": 11939.701023132904,
+      "marge_brute": 44239.701023132904,
+      "volume_preleve": 31441.999999999993,
+      "volume_alloue": 31442.0,
+      "besoin_v95": 54523.59875406502,
+      "valeur_marginale": 0.13292159767128797,
+      "lignes": [
+       {
+        "culture": "mais_grain",
+        "ha": 14.759999999999998,
+        "irrigue": true,
+        "apport_mm": 187.24605691056908,
+        "rendement": 8.322546872199597,
+        "y0": 4.273776,
+        "ymax": 9.136,
+        "marge_brute": 1941.45579954891,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "soja",
+        "ha": 3.7,
+        "irrigue": true,
+        "apport_mm": 0.0,
+        "rendement": 2.168712,
+        "y0": 2.168712,
+        "ymax": 3.429,
+        "marge_brute": 1283.7756504000001,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "sorgho",
+        "ha": 4.54,
+        "irrigue": true,
+        "apport_mm": 0.0,
+        "rendement": 4.9223744,
+        "y0": 4.9223744,
+        "ymax": 7.371,
+        "marge_brute": 831.773588864,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "ble",
+        "ha": 43.4,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 6.798400000000001,
+        "y0": 6.798400000000001,
+        "ymax": 6.798400000000001,
+        "marge_brute": 23034.289600000007,
+        "source_courbe": "–"
+       },
+       {
+        "culture": "tournesol",
+        "ha": 21.7,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 1.9084896,
+        "y0": 1.9084896,
+        "ymax": 1.9084896,
+        "marge_brute": 12285.526384320001,
+        "source_courbe": "–"
+       },
+       {
+        "culture": "prairie",
+        "ha": 7.2,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 5.6160000000000005,
+        "y0": 5.6160000000000005,
+        "ymax": 5.6160000000000005,
+        "marge_brute": 4862.880000000001,
+        "source_courbe": "–"
+       }
+      ],
+      "compte": {
+       "irr_ha": 23.0,
+       "volume_preleve": 31441.999999999993,
+       "efficience_materiel": 0.8795,
+       "source": "Retenue collinaire",
+       "zre": true,
+       "postes": [
+        {
+         "cle": "energie",
+         "libelle": "Énergie",
+         "montant": 2200.9399999999996,
+         "part": 0.3266837315418875
+        },
+        {
+         "cle": "redevance",
+         "libelle": "Redevance de prélèvement",
+         "montant": 326.99679999999995,
+         "part": 0.04853586868622329
+        },
+        {
+         "cle": "equipement",
+         "libelle": "Matériel (annuité + maintenance)",
+         "montant": 3020.182680174189,
+         "part": 0.44828325528977764
+        },
+        {
+         "cle": "main_oeuvre",
+         "libelle": "Main-d'œuvre",
+         "montant": 1189.1,
+         "part": 0.17649714448211148
+        },
+        {
+         "cle": "acces",
+         "libelle": "Accès à la ressource",
+         "montant": 0.0,
+         "part": 0.0
+        }
+       ],
+       "total": 6737.219480174189,
+       "par_ha": 292.92258609452995,
+       "par_m3": 0.21427452071032982,
+       "fixes": 3020.182680174189,
+       "variables": 3717.0367999999994,
+       "part_fixes": 0.44828325528977764,
+       "aide_publique_annuelle": 1058.1884534494598,
+       "total_sans_subvention": 7795.407933623648,
+       "capex": {
+        "materiel": 40068.3,
+        "subvention_materiel": 16027.320000000002,
+        "acces": 266000.0,
+        "subvention_acces": 186200.0,
+        "acces_amorti": true
+       },
+       "redevance": {
+        "categorie": 1,
+        "origine": "superficielle",
+        "taux_c_m3": 1.04,
+        "seuil": 10000.0,
+        "incluse_asa": false
+       },
+       "gain": 8784.69913682891,
+       "bilan": 2047.4796566547202,
+       "bilan_par_ha": 89.02085463716175,
+       "bilan_sans_subvention": 989.2912032052609,
+       "seuil_prix": 112.73821085500589,
+       "prix_moyen": 147.0,
+       "seuil_prix_sans_subvention": 130.44555634677445,
+       "seuil_gain_t": 45.83142503519856,
+       "gain_t": 59.759858073666045
+      }
+     },
+     "T4": {
+      "n": 24,
+      "revenu": -3692.474474543589,
+      "ebe": 29507.52552545641,
+      "marge_brute": 63457.52552545642,
+      "volume_preleve": 37730.4,
+      "volume_alloue": 37730.4,
+      "besoin_v95": 67834.93076195402,
+      "valeur_marginale": 0.1928069436725427,
+      "lignes": [
+       {
+        "culture": "mais_grain",
+        "ha": 12.329999999999998,
+        "irrigue": true,
+        "apport_mm": 8.305035685320364,
+        "rendement": 4.459154690977938,
+        "y0": 4.273776,
+        "ymax": 9.136,
+        "marge_brute": -3014.126648621292,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "mais_fourrage",
+        "ha": 13.7,
+        "irrigue": true,
+        "apport_mm": 233.5043,
+        "rendement": 12.808,
+        "y0": 5.991336,
+        "ymax": 12.808,
+        "marge_brute": 12186.822397565713,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "sorgho",
+        "ha": 1.37,
+        "irrigue": true,
+        "apport_mm": 0.0,
+        "rendement": 4.9223744,
+        "y0": 4.9223744,
+        "ymax": 7.371,
+        "marge_brute": 250.99775699199995,
+        "source_courbe": "abaque CropWat provisoire"
+       },
+       {
+        "culture": "prairie",
+        "ha": 52.2,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 5.6160000000000005,
+        "y0": 5.6160000000000005,
+        "ymax": 5.6160000000000005,
+        "marge_brute": 35255.880000000005,
+        "source_courbe": "–"
+       },
+       {
+        "culture": "ble",
+        "ha": 26.1,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 6.798400000000001,
+        "y0": 6.798400000000001,
+        "ymax": 6.798400000000001,
+        "marge_brute": 13852.418400000006,
+        "source_courbe": "–"
+       },
+       {
+        "culture": "tournesol",
+        "ha": 8.7,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 1.9084896,
+        "y0": 1.9084896,
+        "ymax": 1.9084896,
+        "marge_brute": 4925.53361952,
+        "source_courbe": "–"
+       }
+      ],
+      "compte": {
+       "irr_ha": 27.4,
+       "volume_preleve": 37730.4,
+       "efficience_materiel": 0.875,
+       "source": "Pompage sur cours d'eau",
+       "zre": true,
+       "postes": [
+        {
+         "cle": "energie",
+         "libelle": "Énergie",
+         "montant": 2641.128,
+         "part": 0.30935015909046376
+        },
+        {
+         "cle": "redevance",
+         "libelle": "Redevance de prélèvement",
+         "montant": 784.79232,
+         "part": 0.09192119012973779
+        },
+        {
+         "cle": "equipement",
+         "libelle": "Matériel (annuité + maintenance)",
+         "montant": 3549.944595917018,
+         "part": 0.41579807018412646
+        },
+        {
+         "cle": "main_oeuvre",
+         "libelle": "Main-d'œuvre",
+         "montant": 1561.8,
+         "part": 0.1829305805956721
+        },
+        {
+         "cle": "acces",
+         "libelle": "Accès à la ressource",
+         "montant": 0.0,
+         "part": 0.0
+        }
+       ],
+       "total": 8537.664915917017,
+       "par_ha": 311.59361006996414,
+       "par_m3": 0.22628079521863054,
+       "fixes": 3549.944595917018,
+       "variables": 4987.72032,
+       "part_fixes": 0.41579807018412646,
+       "aide_publique_annuelle": 1252.3630639446783,
+       "total_sans_subvention": 9790.027979861696,
+       "capex": {
+        "materiel": 46580.0,
+        "subvention_materiel": 18632.0,
+        "acces": 35000.0,
+        "subvention_acces": 24500.0,
+        "acces_amorti": true
+       },
+       "redevance": {
+        "categorie": 2,
+        "origine": "superficielle",
+        "taux_c_m3": 2.08,
+        "seuil": 7000.0,
+        "incluse_asa": false
+       },
+       "gain": 14344.24525118442,
+       "bilan": 5806.580335267403,
+       "bilan_par_ha": 211.9189903382264,
+       "bilan_sans_subvention": 4554.217271322725,
+       "seuil_prix": 89.23702868900573,
+       "prix_moyen": 149.92832789861154,
+       "seuil_prix_sans_subvention": 102.32692619223641,
+       "seuil_gain_t": 56.94497521302699,
+       "gain_t": 95.67401605975797
+      }
+     },
+     "T5": {
+      "n": 226,
+      "revenu": -1786.631611519988,
+      "ebe": 26113.368388480012,
+      "marge_brute": 64213.368388480005,
+      "volume_preleve": 0.0,
+      "volume_alloue": 0.0,
+      "besoin_v95": 0.0,
+      "valeur_marginale": 0.0,
+      "lignes": [
+       {
+        "culture": "ble",
+        "ha": 56.3,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 6.798400000000001,
+        "y0": 6.798400000000001,
+        "ymax": 6.798400000000001,
+        "marge_brute": 29880.887200000005,
+        "source_courbe": "–"
+       },
+       {
+        "culture": "tournesol",
+        "ha": 33.8,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 1.9084896,
+        "y0": 1.9084896,
+        "ymax": 1.9084896,
+        "marge_brute": 19135.98118848,
+        "source_courbe": "–"
+       },
+       {
+        "culture": "prairie",
+        "ha": 22.5,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 5.6160000000000005,
+        "y0": 5.6160000000000005,
+        "ymax": 5.6160000000000005,
+        "marge_brute": 15196.500000000004,
+        "source_courbe": "–"
+       }
+      ],
+      "compte": null
+     },
+     "T6": {
+      "n": 943,
+      "revenu": 15914.559999999998,
+      "ebe": 38914.56,
+      "marge_brute": 48664.560000000005,
+      "volume_preleve": 0.0,
+      "volume_alloue": 0.0,
+      "besoin_v95": 0.0,
+      "valeur_marginale": 0.0,
+      "lignes": [
+       {
+        "culture": "prairie",
+        "ha": 104.7,
+        "irrigue": false,
+        "apport_mm": 0.0,
+        "rendement": 4.212000000000001,
+        "y0": 4.212000000000001,
+        "ymax": 4.212000000000001,
+        "marge_brute": 48664.560000000005,
+        "source_courbe": "–"
+       }
+      ],
+      "compte": null
+     }
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,524 @@
+code;nom;otex
+65046;Aulon;Ovins, caprins et autres herbivores
+65050;Avajan;Polyculture, polyélevage
+65051;Aventignan;Bovin viande
+65053;Aveux;Bovin viande
+65054;Avezac-Prat-Lahitte;Bovin mixte
+65058;Azet;Bovin viande
+09005;Aleu;Ovins, caprins et autres herbivores
+09007;Allières;Bovin mixte
+09008;Alos;Bovin viande
+09009;Alzen;Polyculture, polyélevage
+09011;Antras;Ovins, caprins et autres herbivores
+09014;Argein;Ovins, caprins et autres herbivores
+09017;Arrien-en-Bethmale;Ovins, caprins et autres herbivores
+09018;Arrout;Ovins, caprins et autres herbivores
+09025;Aucazein;Ovins, caprins et autres herbivores
+09026;Audressein;Ovins, caprins et autres herbivores
+09027;Augirein;Ovins, caprins et autres herbivores
+09029;Aulus-les-Bains;Ovins, caprins et autres herbivores
+09033;Bagert;Ovins, caprins et autres herbivores
+09034;Balacet;Maraîchage, horticulture
+09035;Balaguères;Bovin viande
+09037;Barjac;Polyculture, polyélevage
+09038;La Bastide-de-Besplas;Polyculture, polyélevage
+09041;La Bastide-du-Salat;Ovins, caprins et autres herbivores
+09042;La Bastide-de-Sérou;Bovin mixte
+09044;Baulou;Bovin mixte
+09046;Bédeille;Bovin mixte
+09054;Betchat;Bovin viande
+09055;Bethmale;Ovins, caprins et autres herbivores
+09057;Biert;Ovins, caprins et autres herbivores
+09059;Bonac-Irazein;Ovins, caprins et autres herbivores
+09061;Les Bordes-sur-Arize;Polyculture, polyélevage
+09062;Bordes-Uchentein;Ovins, caprins et autres herbivores
+09065;Boussenac;Polyculture, polyélevage
+09069;Buzan;Bovin viande
+09071;Cadarcet;Bovin viande
+09073;Camarade;Ovins, caprins et autres herbivores
+09075;Campagne-sur-Arize;Polyculture, polyélevage
+09079;Carla-Bayle;Grandes cultures
+09082;Castelnau-Durban;Ovins, caprins et autres herbivores
+09083;Castéras;Polyculture, polyélevage
+09084;Castex;Polyculture, polyélevage
+09085;Castillon-en-Couserans;Porcins, volailles
+09086;Caumont;Ovins, caprins et autres herbivores
+09091;Cazavet;Bovin viande
+09094;Cérizols;Bovin mixte
+09095;Cescau;Bovin mixte
+09097;Clermont;Bovin viande
+09098;Contrazy;Polyculture, polyélevage
+09100;Couflens;Ovins, caprins et autres herbivores
+09105;Daumazan-sur-Arize;Polyculture, polyélevage
+09108;Durban-sur-Arize;Bovin viande
+09110;Encourtiech;Bovin viande
+09111;Engomer;Ovins, caprins et autres herbivores
+09113;Ercé;Ovins, caprins et autres herbivores
+09114;Erp;Polyculture, polyélevage
+09118;Esplas-de-Sérou;Ovins, caprins et autres herbivores
+09119;Eycheil;Bovin viande
+09120;Fabas;Polyculture, polyélevage
+09123;Fornex;Polyculture, polyélevage
+09127;Gabre;Bovin viande
+09128;Gajan;Bovin viande
+09129;Galey;Ovins, caprins et autres herbivores
+09141;Illartein;Bovin viande
+09148;Lacave;Polyculture, polyélevage
+09149;Lacourt;Bovin viande
+09154;Larbont;Sans exploitation
+09158;Lasserre;Ovins, caprins et autres herbivores
+09164;Lescure;Ovins, caprins et autres herbivores
+09167;Lézat-sur-Lèze;Polyculture, polyélevage
+09172;Loubaut;Sans exploitation
+09181;Le Mas-d'Azil;Ovins, caprins et autres herbivores
+09182;Massat;Ovins, caprins et autres herbivores
+09183;Mauvezin-de-Prat;Ovins, caprins et autres herbivores
+09184;Mauvezin-de-Sainte-Croix;Bovin mixte
+09186;Méras;Ovins, caprins et autres herbivores
+09187;Mercenac;Polyculture, polyélevage
+09190;Mérigon;Bovin viande
+09196;Montagagne;Polyculture, polyélevage
+09198;Montardit;Bovin viande
+09201;Montégut-en-Couserans;Bovin viande
+09203;Montels;Bovin viande
+09204;Montesquieu-Avantès;Ovins, caprins et autres herbivores
+09205;Montfa;Polyculture, polyélevage
+09208;Montgauch;Bovin viande
+09209;Montjoie-en-Couserans;Polyculture, polyélevage
+09212;Montseron;Bovin viande
+09214;Moulis;Ovins, caprins et autres herbivores
+09216;Nescus;Bovin viande
+09219;Orgibet;Ovins, caprins et autres herbivores
+09223;Oust;Ovins, caprins et autres herbivores
+09224;Pailhès;Bovin mixte
+09231;Le Port;Polyculture, polyélevage
+09235;Prat-Bonrepaux;Ovins, caprins et autres herbivores
+09246;Rimont;Bovin mixte
+09247;Rivèrenert;Bovin viande
+09253;Sabarat;Bovin mixte
+09257;Sainte-Croix-Volvestre;Polyculture, polyélevage
+09261;Saint-Girons;Bovin viande
+09263;Saint-Jean-du-Castillonnais;Sans exploitation
+09267;Saint-Lary;Ovins, caprins et autres herbivores
+09268;Saint-Lizier;Ovins, caprins et autres herbivores
+09269;Saint-Martin-de-Caralp;Ovins, caprins et autres herbivores
+09279;Salsein;Ovins, caprins et autres herbivores
+09285;Seix;Ovins, caprins et autres herbivores
+09289;Lorp-Sentaraille;Bovin viande
+09290;Sentein;Ovins, caprins et autres herbivores
+09291;Sentenac-d'Oust;Ovins, caprins et autres herbivores
+09292;Sentenac-de-Sérou;Bovin viande
+09294;Sieuras;Polyculture, polyélevage
+09297;Sor;Ovins, caprins et autres herbivores
+09299;Soueix-Rogalle;Polyculture, polyélevage
+09301;Soulan;Bovin mixte
+09304;Suzan;Fruits
+09307;Taurignan-Castet;Bovin viande
+09308;Taurignan-Vieux;Bovin viande
+09310;Thouars-sur-Arize;Bovin lait
+09313;Tourtouse;Bovin mixte
+09322;Ustou;Ovins, caprins et autres herbivores
+09335;Villeneuve;Sans exploitation
+09342;Sainte-Suzanne;Grandes cultures
+65154;Créchets;Sans exploitation
+65064;Bareilles;Ovins, caprins et autres herbivores
+65066;Barrancoueu;Ovins, caprins et autres herbivores
+65069;La Barthe-de-Neste;Polyculture, polyélevage
+31005;Alan;Polyculture, polyélevage
+31007;Ambax;Polyculture, polyélevage
+31009;Antichan-de-Frontignes;Ovins, caprins et autres herbivores
+31010;Antignac;Ovins, caprins et autres herbivores
+31011;Arbas;Ovins, caprins et autres herbivores
+31012;Arbon;Bovin mixte
+31013;Ardiège;Grandes cultures
+31014;Arguenos;Bovin viande
+31015;Argut-Dessous;Bovin viande
+31017;Arlos;Bovin viande
+31018;Arnaud-Guilhem;Bovin mixte
+31019;Artigue;Ovins, caprins et autres herbivores
+31020;Aspet;Bovin viande
+31021;Aspret-Sarrat;Grandes cultures
+31023;Aulon;Polyculture, polyélevage
+31028;Aurignac;Polyculture, polyélevage
+31030;Ausseing;Polyculture, polyélevage
+31031;Ausson;Bovin mixte
+31034;Auzas;Porcins, volailles
+31039;Bachas;Bovin viande
+31040;Bachos;Grandes cultures
+31041;Bagiry;Bovin viande
+31042;Bagnères-de-Luchon;Maraîchage, horticulture
+31045;Barbazan;Ovins, caprins et autres herbivores
+31046;Baren;Sans exploitation
+31047;Bax;Polyculture, polyélevage
+31050;Beauchalot;Polyculture, polyélevage
+31051;Beaufort;Grandes cultures
+31059;Belbèze-en-Comminges;Bovin mixte
+31063;Benque;Polyculture, polyélevage
+31064;Benque-Dessous-et-Dessus;Ovins, caprins et autres herbivores
+31065;Bérat;Grandes cultures
+31067;Bezins-Garraux;Ovins, caprins et autres herbivores
+31068;Billière;Ovins, caprins et autres herbivores
+31069;Blagnac;Grandes cultures
+31071;Bois-de-la-Pierre;Polyculture, polyélevage
+31076;Bordes-de-Rivière;Polyculture, polyélevage
+31081;Bourg-d'Oueil;Ovins, caprins et autres herbivores
+31083;Boussan;Bovin mixte
+31084;Boussens;Grandes cultures
+31085;Boutx;Ovins, caprins et autres herbivores
+31086;Bouzin;Bovin mixte
+31087;Bragayrac;Grandes cultures
+31092;Burgalays;Ovins, caprins et autres herbivores
+31095;Cabanac-Cazaux;Bovin viande
+31101;Cambernard;Grandes cultures
+31103;Canens;Grandes cultures
+31104;Capens;Grandes cultures
+31107;Carbonne;Grandes cultures
+31108;Cardeilhac;Polyculture, polyélevage
+31109;Cassagnabère-Tournas;Polyculture, polyélevage
+31110;Cassagne;Ovins, caprins et autres herbivores
+31111;Castagnac;Grandes cultures
+31112;Castagnède;Bovin viande
+31114;Castelbiague;Bovin mixte
+31115;Castelgaillard;Porcins, volailles
+31119;Castelnau-Picampeau;Polyculture, polyélevage
+31121;Castéra-Vignoles;Bovin mixte
+31122;Casties-Labrande;Polyculture, polyélevage
+31123;Castillon-de-Larboust;Ovins, caprins et autres herbivores
+31124;Castillon-de-Saint-Martory;Bovin mixte
+31125;Cathervielle;Sans exploitation
+31127;Caubous;Sans exploitation
+31129;Cazarilh-Laspènes;Ovins, caprins et autres herbivores
+31131;Cazaunous;Ovins, caprins et autres herbivores
+31132;Cazaux-Layrisse;Ovins, caprins et autres herbivores
+31133;Cazeaux-de-Larboust;Bovin viande
+31134;Cazeneuve-Montaut;Ovins, caprins et autres herbivores
+31135;Cazères;Polyculture, polyélevage
+31138;Charlas;Polyculture, polyélevage
+31139;Chaum;Bovin viande
+31140;Chein-Dessus;Bovin viande
+31141;Ciadoux;Bovin mixte
+31142;Cier-de-Luchon;Ovins, caprins et autres herbivores
+31143;Cier-de-Rivière;Bovin viande
+31144;Cierp-Gaud;Ovins, caprins et autres herbivores
+31146;Cirès;Sans exploitation
+31147;Clarac;Polyculture, polyélevage
+31149;Colomiers;Ovins, caprins et autres herbivores
+31152;Coueilles;Polyculture, polyélevage
+31153;Couladère;Sans exploitation
+31155;Couret;Polyculture, polyélevage
+31157;Cugnaux;Grandes cultures
+31158;Cuguron;Bovin viande
+31159;Le Cuing;Bovin viande
+31167;Encausse-les-Thermes;Bovin mixte
+31168;Eoux;Bovin viande
+31170;Escanecrabe;Ovins, caprins et autres herbivores
+31172;Esparron;Polyculture, polyélevage
+31174;Estadens;Bovin mixte
+31175;Estancarbon;Polyculture, polyélevage
+31176;Esténos;Sans exploitation
+31177;Eup;Grandes cultures
+31178;Fabas;Grandes cultures
+31181;Le Fauga;Maraîchage, horticulture
+31183;Figarol;Polyculture, polyélevage
+31187;Fonsorbes;Grandes cultures
+31189;Forgues;Polyculture, polyélevage
+31190;Fos;Ovins, caprins et autres herbivores
+31191;Fougaron;Ovins, caprins et autres herbivores
+31193;Le Fousseret;Polyculture, polyélevage
+31195;Francazal;Bovin viande
+31196;Francon;Polyculture, polyélevage
+31197;Franquevielle;Polyculture, polyélevage
+31198;Le Fréchet;Bovin viande
+31199;Fronsac;Bovin viande
+31200;Frontignan-de-Comminges;Polyculture, polyélevage
+31203;Frouzins;Polyculture, polyélevage
+31204;Fustignac;Bovin viande
+31207;Galié;Polyculture, polyélevage
+31208;Ganties;Bovin mixte
+31213;Garin;Ovins, caprins et autres herbivores
+31217;Génos;Polyculture, polyélevage
+31219;Gensac-sur-Garonne;Grandes cultures
+31221;Gouaux-de-Larboust;Ovins, caprins et autres herbivores
+31222;Gouaux-de-Luchon;Ovins, caprins et autres herbivores
+31223;Goudex;Porcins, volailles
+31224;Gourdan-Polignan;Bovin mixte
+31225;Goutevernisse;Polyculture, polyélevage
+31226;Gouzens;Ovins, caprins et autres herbivores
+31229;Gratens;Polyculture, polyélevage
+31235;Guran;Ovins, caprins et autres herbivores
+31236;Herran;Bovin viande
+31237;His;Bovin viande
+31238;Huos;Maraîchage, horticulture
+31241;Izaut-de-l'Hôtel;Bovin mixte
+31242;Jurvielle;Bovin viande
+31244;Juzet-de-Luchon;Bovin viande
+31245;Juzet-d'Izaut;Bovin viande
+31246;Labarthe-Inard;Polyculture, polyélevage
+31247;Labarthe-Rivière;Bovin mixte
+31250;Labastide-Clermont;Polyculture, polyélevage
+31251;Labastide-Paumès;Grandes cultures
+31253;Labastidette;Grandes cultures
+31255;Labroquère;Ovins, caprins et autres herbivores
+31258;Lacaugne;Polyculture, polyélevage
+31260;Laffite-Toupière;Ovins, caprins et autres herbivores
+31261;Lafitte-Vigordane;Polyculture, polyélevage
+31266;Lahage;Grandes cultures
+31267;Lahitère;Bovin viande
+31268;Lalouret-Laffiteau;Bovin mixte
+31269;Lamasquère;Grandes cultures
+31270;Landorthe;Ovins, caprins et autres herbivores
+31272;Lapeyrère;Polyculture, polyélevage
+31274;Larcan;Polyculture, polyélevage
+31278;Latoue;Polyculture, polyélevage
+31279;Latour;Bovin viande
+31280;Latrape;Grandes cultures
+31283;Lautignac;Grandes cultures
+31286;Lavelanet-de-Comminges;Polyculture, polyélevage
+31287;Lavernose-Lacasse;Grandes cultures
+31290;Lège;Ovins, caprins et autres herbivores
+31292;Lescuns;Bovin viande
+31294;Lespiteau;Bovin viande
+31295;Lespugue;Polyculture, polyélevage
+31296;Lestelle-de-Saint-Martory;Bovin mixte
+31299;Lherm;Polyculture, polyélevage
+31300;Lieoux;Bovin viande
+31301;Lilhac;Ovins, caprins et autres herbivores
+31302;Lodes;Polyculture, polyélevage
+31303;Longages;Grandes cultures
+31305;Loudet;Bovin mixte
+31306;Lourde;Polyculture, polyélevage
+31308;Luscan;Bovin viande
+31309;Lussan-Adeilhac;Polyculture, polyélevage
+31312;Mailholas;Bovin viande
+31313;Malvezie;Ovins, caprins et autres herbivores
+31314;Mancioux;Grandes cultures
+31315;Mane;Polyculture, polyélevage
+31316;Marignac;Ovins, caprins et autres herbivores
+31317;Marignac-Lasclares;Polyculture, polyélevage
+31318;Marignac-Laspeyres;Bovin viande
+31320;Marquefave;Grandes cultures
+31321;Marsoulas;Grandes cultures
+31323;Martres-de-Rivière;Polyculture, polyélevage
+31324;Martres-Tolosane;Polyculture, polyélevage
+31327;Mauran;Sans exploitation
+31334;Mauzac;Grandes cultures
+31335;Mayrègne;Ovins, caprins et autres herbivores
+31336;Mazères-sur-Salat;Ovins, caprins et autres herbivores
+31337;Melles;Ovins, caprins et autres herbivores
+31342;Milhas;Ovins, caprins et autres herbivores
+31344;Miramont-de-Comminges;Bovin mixte
+31348;Moncaup;Ovins, caprins et autres herbivores
+31349;Mondavezan;Grandes cultures
+31357;Montastruc-de-Salies;Bovin viande
+31359;Montastruc-Savès;Polyculture, polyélevage
+31360;Montauban-de-Luchon;Ovins, caprins et autres herbivores
+31361;Montaut;Grandes cultures
+31362;Montberaud;Bovin viande
+31365;Montbrun-Bocage;Bovin mixte
+31367;Montclar-de-Comminges;Polyculture, polyélevage
+31369;Mont-de-Galié;Sans exploitation
+31370;Montégut-Bourjac;Grandes cultures
+31372;Montespan;Polyculture, polyélevage
+31375;Montesquieu-Volvestre;Polyculture, polyélevage
+31376;Montgaillard-de-Salies;Bovin mixte
+31378;Montgaillard-sur-Save;Polyculture, polyélevage
+31379;Montgazin;Grandes cultures
+31382;Montgras;Grandes cultures
+31386;Montoulieu-Saint-Bernard;Ovins, caprins et autres herbivores
+31387;Montoussin;Polyculture, polyélevage
+31390;Montréjeau;Bovin viande
+31391;Montsaunès;Bovin mixte
+31394;Moustajon;Bovin viande
+31395;Muret;Grandes cultures
+31399;Noé;Polyculture, polyélevage
+31404;Oô;Ovins, caprins et autres herbivores
+31405;Ore;Ovins, caprins et autres herbivores
+31406;Palaminy;Grandes cultures
+31408;Payssous;Bovin viande
+31414;Peyrissas;Bovin mixte
+31415;Peyrouzet;Grandes cultures
+31416;Peyssies;Polyculture, polyélevage
+31419;Le Pin-Murelet;Polyculture, polyélevage
+31422;Plagne;Bovin viande
+31423;Plagnole;Polyculture, polyélevage
+31424;Plaisance-du-Touch;Polyculture, polyélevage
+31425;Le Plan;Grandes cultures
+31426;Pointis-de-Rivière;Polyculture, polyélevage
+31427;Pointis-Inard;Polyculture, polyélevage
+31428;Polastron;Bovin viande
+31430;Ponlat-Taillebourg;Bovin mixte
+31431;Portet-d'Aspet;Bovin viande
+31432;Portet-de-Luchon;Ovins, caprins et autres herbivores
+31433;Portet-sur-Garonne;Grandes cultures
+31434;Poubeau;Bovin viande
+31435;Poucharramet;Grandes cultures
+31436;Pouy-de-Touges;Polyculture, polyélevage
+31440;Proupiary;Polyculture, polyélevage
+31447;Razecueillé;Ovins, caprins et autres herbivores
+31449;Régades;Bovin viande
+31452;Rieucazé;Bovin viande
+31454;Rieumes;Grandes cultures
+31455;Rieux-Volvestre;Polyculture, polyélevage
+31456;Riolas;Grandes cultures
+31457;Roquefort-sur-Garonne;Polyculture, polyélevage
+31458;Roques;Polyculture, polyélevage
+31461;Rouède;Bovin mixte
+31464;Sabonnères;Grandes cultures
+31465;Saccourvielle;Ovins, caprins et autres herbivores
+31466;Saiguède;Polyculture, polyélevage
+31468;Saint-André;Bovin mixte
+31469;Saint-Araille;Polyculture, polyélevage
+31470;Saint-Aventin;Ovins, caprins et autres herbivores
+31471;Saint-Béat-Lez;Ovins, caprins et autres herbivores
+31472;Saint-Bertrand-de-Comminges;Bovin viande
+31474;Saint-Christaud;Polyculture, polyélevage
+31475;Saint-Clar-de-Rivière;Grandes cultures
+31476;Saint-Élix-le-Château;Polyculture, polyélevage
+31477;Saint-Élix-Séglan;Polyculture, polyélevage
+31481;Sainte-Foy-de-Peyrolières;Grandes cultures
+31482;Saint-Frajou;Bovin viande
+31483;Saint-Gaudens;Polyculture, polyélevage
+31486;Saint-Hilaire;Grandes cultures
+31487;Saint-Ignan;Bovin mixte
+31492;Saint-Julien-sur-Garonne;Polyculture, polyélevage
+31493;Saint-Lary-Boujean;Grandes cultures
+31499;Saint-Lys;Grandes cultures
+31500;Saint-Mamet;Sans exploitation
+31502;Saint-Marcet;Polyculture, polyélevage
+31503;Saint-Martory;Polyculture, polyélevage
+31504;Saint-Médard;Bovin mixte
+31505;Saint-Michel;Polyculture, polyélevage
+31508;Saint-Paul-d'Oueil;Ovins, caprins et autres herbivores
+31509;Saint-Pé-d'Ardet;Bovin viande
+31513;Saint-Plancard;Bovin viande
+31518;Saint-Thomas;Grandes cultures
+31520;Sajas;Polyculture, polyélevage
+31521;Saleich;Bovin mixte
+31522;Salerm;Ovins, caprins et autres herbivores
+31523;Salies-du-Salat;Bovin viande
+31524;Salles-et-Pratviel;Polyculture, polyélevage
+31525;Salles-sur-Garonne;Polyculture, polyélevage
+31528;Saman;Polyculture, polyélevage
+31529;Samouillan;Bovin viande
+31530;Sana;Bovin viande
+31532;Sarremezan;Bovin viande
+31535;Sauveterre-de-Comminges;Bovin mixte
+31536;Saux-et-Pomarède;Porcins, volailles
+31537;Savarthès;Polyculture, polyélevage
+31538;Savères;Grandes cultures
+31542;Seilhan;Bovin viande
+31543;Sénarens;Grandes cultures
+31544;Sengouagnet;Polyculture, polyélevage
+31545;Sepx;Polyculture, polyélevage
+31547;Seysses;Polyculture, polyélevage
+31548;Signac;Sans exploitation
+31549;Sode;Ovins, caprins et autres herbivores
+31550;Soueich;Bovin viande
+31552;Terrebasse;Polyculture, polyélevage
+31554;Touille;Polyculture, polyélevage
+31555;Toulouse;Polyculture, polyélevage
+31556;Les Tourreilles;Polyculture, polyélevage
+31557;Tournefeuille;Grandes cultures
+31559;Trébons-de-Luchon;Sans exploitation
+31562;Urau;Bovin mixte
+31564;Valcabrère;Polyculture, polyélevage
+31565;Valentine;Grandes cultures
+31575;Vieille-Toulouse;Exploitations non classées
+31585;Villeneuve-de-Rivière;Polyculture, polyélevage
+31586;Villeneuve-Lécussan;Bovin mixte
+31588;Villeneuve-Tolosane;Maraîchage, horticulture
+31590;Binos;Ovins, caprins et autres herbivores
+31591;Escoulis;Bovin mixte
+31593;Cazac;Polyculture, polyélevage
+65157;Ens;Ovins, caprins et autres herbivores
+65158;Esbareich;Ovins, caprins et autres herbivores
+65075;Bazus-Aure;Ovins, caprins et autres herbivores
+32289;Montpezat;Polyculture, polyélevage
+65076;Bazus-Neste;Bovin mixte
+65087;Bertren;Polyculture, polyélevage
+65092;Beyrède-Jumet-Camous;Ovins, caprins et autres herbivores
+65093;Bize;Ovins, caprins et autres herbivores
+65094;Bizous;Grandes cultures
+65099;Bordères-Louron;Polyculture, polyélevage
+65106;Bourisp;Bovin viande
+65109;Bramevaque;Ovins, caprins et autres herbivores
+65116;Cadéac;Ovins, caprins et autres herbivores
+65117;Cadeilhan-Trachère;Ovins, caprins et autres herbivores
+65124;Camparan;Ovins, caprins et autres herbivores
+65159;Escala;Polyculture, polyélevage
+65139;Cazarilh;Bovin viande
+65140;Cazaux-Debat;Ovins, caprins et autres herbivores
+65141;Cazaux-Fréchet-Anéran-Camors;Ovins, caprins et autres herbivores
+65003;Adervielle-Pouchergues;Bovin mixte
+65006;Ancizan;Ovins, caprins et autres herbivores
+65009;Anères;Polyculture, polyélevage
+65012;Anla;Ovins, caprins et autres herbivores
+65014;Antichan;Ovins, caprins et autres herbivores
+65023;Ardengost;Ovins, caprins et autres herbivores
+65031;Arreau;Ovins, caprins et autres herbivores
+65039;Aspin-Aure;Bovin viande
+65165;Esparros;Ovins, caprins et autres herbivores
+65171;Estarvielle;Bovin viande
+65172;Estensan;Bovin mixte
+65175;Ferrère;Ovins, caprins et autres herbivores
+65180;Fréchet-Aure;Ovins, caprins et autres herbivores
+65186;Gaudent;Ovins, caprins et autres herbivores
+65190;Gazave;Ovins, caprins et autres herbivores
+65193;Gembrie;Sans exploitation
+65194;Générest;Ovins, caprins et autres herbivores
+65195;Génos;Ovins, caprins et autres herbivores
+65199;Germ;Ovins, caprins et autres herbivores
+65205;Gouaux;Ovins, caprins et autres herbivores
+65208;Grailhen;Sans exploitation
+65209;Grézian;Ovins, caprins et autres herbivores
+65211;Guchan;Ovins, caprins et autres herbivores
+65212;Guchen;Sans exploitation
+65217;Hautaget;Bovin viande
+65218;Hèches;Bovin viande
+65228;Ilhet;Ovins, caprins et autres herbivores
+65229;Ilheu;Bovin viande
+65230;Izaourt;Fruits
+65231;Izaux;Polyculture, polyélevage
+65234;Jézeau;Ovins, caprins et autres herbivores
+65239;Labastide;Bovin viande
+65255;Lançon;Ovins, caprins et autres herbivores
+65277;Lombrès;Bovin viande
+65279;Lortet;Ovins, caprins et autres herbivores
+65282;Loudenvielle;Ovins, caprins et autres herbivores
+65283;Loudervielle;Polyculture, polyélevage
+65287;Loures-Barousse;Sans exploitation
+65305;Mauléon-Barousse;Sans exploitation
+65307;Mazères-de-Neste;Bovin viande
+65309;Mazouau;Polyculture, polyélevage
+65317;Mont;Ovins, caprins et autres herbivores
+65319;Montégut;Ovins, caprins et autres herbivores
+65322;Montoussé;Bovin mixte
+65323;Montsérié;Bovin viande
+65327;Nestier;Bovin mixte
+65329;Nistos;Bovin viande
+65347;Ourde;Bovin viande
+65354;Pailhac;Ovins, caprins et autres herbivores
+65363;Pinas;Bovin mixte
+65379;Ris;Ovins, caprins et autres herbivores
+65382;Sacoué;Ovins, caprins et autres herbivores
+65384;Sailhan;Ovins, caprins et autres herbivores
+65385;Saint-Arroman;Polyculture, polyélevage
+65388;Saint-Lary-Soulan;Ovins, caprins et autres herbivores
+65389;Saint-Laurent-de-Neste;Polyculture, polyélevage
+65391;Sainte-Marie;Sans exploitation
+65394;Saint-Paul;Polyculture, polyélevage
+65398;Saléchan;Ovins, caprins et autres herbivores
+65402;Samuran;Ovins, caprins et autres herbivores
+65407;Sarp;Ovins, caprins et autres herbivores
+65408;Sarrancolin;Porcins, volailles
+65416;Seich;Bovin viande
+65427;Siradan;Sans exploitation
+65431;Sost;Bovin mixte
+65441;Thèbe;Ovins, caprins et autres herbivores
+65444;Tibiran-Jaunac;Bovin viande
+65453;Troubat;Ovins, caprins et autres herbivores
+65455;Tuzaguet;Bovin mixte
+65465;Vielle-Aure;Bovin viande
+65466;Vielle-Louron;Ovins, caprins et autres herbivores
+65471;Vignec;Ovins, caprins et autres herbivores
+65482;Cantaous;Bovin viande

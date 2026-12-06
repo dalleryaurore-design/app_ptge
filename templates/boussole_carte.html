@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block titre %}ANALYSE – Carte du territoire{% endblock %}
+{% block entete %}<link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">{% endblock %}
+{% block contenu %}
+<div class="fr-container fr-mt-4w">
+  {{ m.fil([('ANALYSE', url_for('projet')), ('Carte du territoire', None)]) }}
+  <h1 class="fr-h3">Carte du territoire : {{ conf.nom }}</h1>
+  <div class="fr-alert fr-alert--info fr-alert--sm fr-mb-2w"><p>Contrairement aux autres écrans (données fictives), cette carte montre le <strong>périmètre réel</strong>, reconstruit à partir des référentiels du Sandre. Il reste à le valider avec la carte officielle du PTGE. Les indicateurs (cultures du RPG, besoins en eau, prélèvements, résultats des scénarios) seront ajoutés couche par couche.</p></div>
+
+  <div class="fr-select-group fr-mb-2w" style="max-width:36rem">
+    <label class="fr-label" for="indicateur">Indicateur affiché par commune</label>
+    <select class="fr-select" id="indicateur">
+      <option value="">Aucun (périmètre et sous-bassins)</option>
+      {% if rpg_fichier %}
+      <option value="sau_part">Part de la commune déclarée à la PAC (RPG {{ rpg_sb.meta.annee }})</option>
+      <option value="ete_ha">Maïs, soja et sorgho : surface (ha, RPG {{ rpg_sb.meta.annee }})</option>
+      <option value="ete_part">Maïs, soja et sorgho : part de la surface PAC (RPG {{ rpg_sb.meta.annee }})</option>
+      <option value="prairies_part">Prairies et estives : part de la surface PAC (RPG {{ rpg_sb.meta.annee }})</option>
+      {% endif %}
+      {% if irr %}
+      <option value="part_irr">Part de la SAU irriguée (recensement agricole 2020)</option>
+      <option value="irr_ha">Surface irriguée estimée (ha)</option>
+      {% endif %}
+      {% if bes %}
+      <option value="besoin_mis">Besoin net du maïs, année médiane (mm, {{ bes.meta.source_court }})</option>
+      <option value="besoin_mis_p80">Besoin net du maïs, année sèche 1 sur 5 (mm, {{ bes.meta.source_court }})</option>
+      <option value="rdt_sec_mis">Rendement relatif du maïs sans irrigation, année médiane (%, {{ bes.meta.source_court }})</option>
+      <option value="volume_p80">Volume net théorique, année sèche 1 sur 5 (milliers de m³, {{ bes.meta.source_court }})</option>
+      {% endif %}
+    </select>
+    {% if not rpg_fichier %}<p class="fr-hint-text">Le RPG n'est pas encore chargé : lancer <code>python outils/recuperer_rpg.py {{ conf.id }}</code>.</p>{% endif %}
+  </div>
+
+  <div class="fr-grid-row fr-grid-row--gutters">
+    <div class="fr-col-12 fr-col-lg-8"><div class="panneau fr-p-0">
+      <div id="carte-territoire" class="carte-territoire" role="region" aria-label="Carte du périmètre du PTGE"></div>
+    </div></div>
+    <div class="fr-col-12 fr-col-lg-4"><div class="panneau">
+      <h2 class="fr-h6">Le périmètre</h2>
+      <ul class="fr-text--sm">
+        <li><strong>{{ per.strict.nom }}</strong> : {{ per.strict.surface_km2|n }} km², {{ nb.strict }} communes (dont {{ nb.strict50 }} à plus de la moitié dans le bassin).</li>
+        <li><strong>{{ per.elargi.nom }}</strong> : {{ per.elargi.surface_km2|n }} km², {{ nb.elargi }} communes.</li>
+      </ul>
+      <p class="fr-text--xs">{{ conf.description }}</p>
+      <h2 class="fr-h6 fr-mt-2w">Sous-bassins</h2>
+      <p class="fr-text--xs">Échelle de ventilation des résultats demandée par le guide INRAE.</p>
+      <div class="fr-table tableau-compact fr-mb-0"><table><caption class="fr-sr-only">Sous-bassins</caption>
+        <thead><tr><th>Code</th><th>Sous-bassin</th><th class="num">km²</th>{% if rpg_sb %}<th class="num">Surface PAC (ha)</th><th class="num">Maïs, soja, sorgho (ha)</th>{% endif %}{% if irr %}<th class="num">Irrigué estimé (ha)</th>{% endif %}{% if bes %}<th class="num">Volume net médian (Mm³)</th><th class="num">Volume net 1 an sur 5 (Mm³)</th>{% endif %}</tr></thead>
+        <tbody>{% for s in sbs %}{% set r = rpg_sb.donnees.get(s.code) if rpg_sb else None %}<tr data-sb="{{ s.code }}"><td><span class="pastille" data-sb="{{ s.code }}"></span>{{ s.code }}</td><td>{{ s.nom }}</td><td class="num">{{ s.surface_km2|n }}</td>
+          {% if rpg_sb %}<td class="num">{{ r.sau_rpg_ha|n if r else '–' }}</td><td class="num">{{ (r.cultures_ete_ha.values()|sum)|n if r else '–' }}</td>{% endif %}
+          {% if irr %}{% set q = irr.sous_bassins.get(s.code) %}<td class="num">{% if q %}{{ q.irr_ha_est|n }}{% if q.communes_secret %} <span class="fr-text--xs" title="dont {{ (q.irr_ha_est - q.irr_ha_observe)|n }} ha imputés pour {{ q.communes_secret }} communes sous secret statistique">({{ q.communes_secret }} sous secret)</span>{% endif %}{% else %}–{% endif %}</td>{% endif %}
+          {% if bes %}{% set v = bes.sous_bassins.get(s.code) %}<td class="num">{{ (v.volume_m3.mediane/1e6)|n(2) if v else '–' }}</td><td class="num">{{ (v.volume_m3.p80/1e6)|n(2) if v else '–' }}</td>{% endif %}</tr>{% endfor %}
+        {% if bes and bes.perimetre.volume_m3 %}<tr><td></td><td><strong>Périmètre élargi</strong></td><td></td>{% if rpg_sb %}<td></td><td></td>{% endif %}{% if irr %}<td></td>{% endif %}
+          <td class="num"><strong>{{ (bes.perimetre.volume_m3.mediane/1e6)|n(1) }}</strong></td><td class="num"><strong>{{ (bes.perimetre.volume_m3.p80/1e6)|n(1) }}</strong></td></tr>{% endif %}</tbody>
+      </table></div>
+      {% if rpg_sb %}<p class="fr-text--xs fr-mt-1w">{{ rpg_sb.meta.avertissement }}</p>{% endif %}
+      {% if irr %}<p class="fr-text--xs">Irrigué estimé : {{ irr.meta.methode.observe }} ; communes sous secret : {{ irr.meta.methode.impute_sous_bassin }}. {{ irr.meta.avertissement }}
+        Source : <a href="{{ irr.meta.source.page }}" target="_blank" rel="noopener">{{ irr.meta.source.jeu }}</a> ({{ irr.meta.source.producteur }}, d'après Agreste).</p>{% endif %}
+      {% if bes %}<p class="fr-text--xs">Volumes : {{ bes.meta.source }}, années {{ bes.meta.annees[0] }}–{{ bes.meta.annees[1] }} ({{ bes.meta.n_annees }} an{{ 's' if bes.meta.n_annees > 1 }}). {{ bes.meta.definition }}
+        Assolement irrigué : maïs, soja et sorgho dans les proportions du RPG de chaque commune.{% if bes.meta.n_annees < 10 %} <strong>Trop peu d'années pour des fréquences fiables : calcul d'essai.</strong>{% endif %}</p>{% endif %}
+      <p class="fr-text--xs fr-mt-2w">Sources : {{ conf.sources|join(' ; ') }}. Fond : Plan IGN (Géoplateforme).</p>
+    </div></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}"></script>
+<script>
+window.CARTE_TERRITOIRE = {
+  perimetre: "{{ url_for('perimetre_geojson', fichier=conf.id ~ '.geojson') }}",
+  communes: "{{ url_for('perimetre_geojson', fichier=conf.id ~ '_communes.geojson') }}",
+  rpg: {% if rpg_fichier %}"{{ url_for('perimetre_geojson', fichier=rpg_fichier) }}"{% else %}null{% endif %},
+  irrigation: {% if irr_fichier %}"{{ url_for('perimetre_geojson', fichier=irr_fichier) }}"{% else %}null{% endif %},
+  besoins: {% if bes_fichier %}"{{ url_for('perimetre_geojson', fichier=bes_fichier) }}"{% else %}null{% endif %}
+};
+</script>
+<script src="{{ url_for('static', filename='js/carte-territoire.js') }}"></script>
+{% endblock %}

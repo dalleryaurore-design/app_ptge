@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block titre %}ANALYSE – Hypothèses{% endblock %}
+{% block contenu %}
+<div class="fr-container fr-mt-4w">
+  {{ m.fil([('ANALYSE', url_for('projet')), ('Hypothèses et référence', None)]) }}
+  <h1 class="fr-h3">Hypothèses et scénario de référence</h1>
+
+  <div class="fr-grid-row fr-grid-row--gutters">
+    <div class="fr-col-12 fr-col-lg-5">
+      <form method="post" action="{{ url_for('maj_reference') }}" class="panneau">
+        <h2 class="fr-h5">Scénario de référence (sans PTGE)</h2>
+        <p class="fr-text--sm">Ce qui se passerait sans nouveau programme d'actions : changement climatique, marchés, baisse réglementaire du volume prélevable, adaptation spontanée des exploitations.</p>
+        {% for cle, lib, opts in [
+          ('climat', 'Trajectoire climatique', data.trajectoires_climat),
+          ('marche', 'Prix agricoles', data.marches),
+          ('intrants', 'Énergie et intrants', data.intrants),
+          ('adaptation', 'Adaptation spontanée des assolements', data.adaptations),
+          ('structures', 'Évolution du nombre d\'exploitations', data.structures)] %}
+        <div class="fr-select-group"><label class="fr-label" for="ref-{{ cle }}">{{ lib }}</label>
+          <select class="fr-select" id="ref-{{ cle }}" name="{{ cle }}">{% for o in opts %}<option value="{{ o.id }}" {% if o.id == e.reference[cle] %}selected{% endif %}>{{ o.libelle }}</option>{% endfor %}</select></div>
+        {% endfor %}
+        <div class="fr-select-group"><label class="fr-label" for="ref-horizon">Horizon</label>
+          <select class="fr-select" id="ref-horizon" name="horizon">{% for h in data.horizons if h != '2025' %}<option value="{{ h }}" {% if h == e.reference.horizon %}selected{% endif %}>{{ h }}</option>{% endfor %}</select></div>
+        <div class="fr-select-group"><label class="fr-label" for="ref-regle">Règle de répartition appliquée par défaut</label>
+          <select class="fr-select" id="ref-regle" name="regle">{% for r in data.regles_repartition if r.mvp %}<option value="{{ r.id }}" {% if r.id == e.reference.regle %}selected{% endif %}>{{ r.libelle }}</option>{% endfor %}</select></div>
+        <button class="fr-btn">Recalculer la référence</button>
+      </form>
+    </div>
+    <div class="fr-col-12 fr-col-lg-7"><div class="panneau">
+      <h2 class="fr-h5">La référence selon la trajectoire climatique</h2>
+      {{ m.graphe(g_traj, 'Valeur ajoutée selon la trajectoire climatique') }}
+      <p class="fr-text--xs fr-mt-1w fr-mb-0">Référence sans PTGE, moyenne des années. Trait plein : trajectoire retenue. Les scénarios sont toujours comparés à une référence calculée avec les <strong>mêmes</strong> hypothèses de climat et de prix.</p>
+    </div></div>
+  </div>
+
+  <h2 class="fr-h5 fr-mt-4w">Bibliothèque d'hypothèses</h2>
+  <p class="fr-text--sm">Chaque valeur indique son statut, sa source, son échelle, sa méthode, sa confiance et sa plage plausible. Vous pouvez saisir une valeur locale : elle remplace la valeur par défaut et prend le statut choisi.</p>
+  <div class="fr-table tableau-compact"><table><caption>Hypothèses</caption>
+    <thead><tr><th>Hypothèse</th><th class="num">Valeur</th><th>Statut</th><th class="expert-only">Source</th><th class="expert-only">Échelle · méthode</th><th>Confiance</th><th class="num">Plage</th><th>Registre</th><th>Modifier</th></tr></thead>
+    <tbody>{% for h in hyp %}
+    {% set st = e.statuts_valeurs.get(h.cle, h.statut) %}
+    {% set v = e.valeurs.get(h.cle, h.valeur) %}
+    <tr id="h-{{ h.cle|replace('.', '-') }}"><td><strong>{{ h.libelle }}</strong><br><span class="fr-text--xs">{{ h.categorie }}</span></td>
+      <td class="num">{{ v }} {{ h.unite }}{% if h.cle in e.valeurs %}<br><span class="fr-text--xs">défaut {{ h.valeur }}</span>{% endif %}</td>
+      <td>{{ m.statut(st) }}</td>
+      <td class="expert-only fr-text--xs">{{ e.get('sources_valeurs', {}).get(h.cle) or h.source }} ({{ h.annee }})</td>
+      <td class="expert-only fr-text--xs">{{ h.echelle }} · {{ h.methode }}</td>
+      <td class="fr-text--xs">{{ CONFIANCE[h.confiance] }}</td>
+      <td class="num fr-text--xs">{{ h.min if h.min is not none else '' }} – {{ h.max if h.max is not none else '' }}</td>
+      <td>{{ m.etat_hyp(e.hypotheses_registre.get(h.cle, {}).get('etat')) }}</td>
+      <td>{% if h.valeur is number %}
+        <form method="post" action="{{ url_for('maj_hypothese') }}" style="display:flex;gap:.25rem;flex-wrap:wrap">
+          <input type="hidden" name="cle" value="{{ h.cle }}">
+          <input class="fr-input" name="valeur" value="{{ v }}" style="width:6rem" aria-label="Valeur">
+          <select class="fr-select" name="statut" style="width:9rem" aria-label="Statut">{% for k in ['locale', 'observee', 'regionale', 'estimation'] %}<option value="{{ k }}">{{ STATUTS[k].libelle }}</option>{% endfor %}</select>
+          <button class="fr-btn fr-btn--sm fr-btn--secondary">OK</button>
+          {% if h.cle in e.valeurs %}<button class="fr-btn fr-btn--sm fr-btn--tertiary" name="retablir" value="1">Défaut</button>{% endif %}
+        </form>{% else %}<span class="fr-text--xs">voir détail</span>{% endif %}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+
+  <h2 class="fr-h5 fr-mt-4w">Courbes rendement-volume <span class="fr-badge fr-badge--sm fr-badge--no-icon badge-statut statut-estimation">Estimation</span></h2>
+  <p class="fr-text--sm">Rendement en fonction du volume apporté, Y(V) = Y0 + (Ymax − Y0)(1 − e<sup>−kV</sup>), avec k = ln 20 / V95. À remplacer par les abaques OPTIRRIG du territoire (fichiers <code>donnees/abaques/*.csv</code>) : le moteur les lit automatiquement s'ils sont présents.</p>
+  <div class="fr-table tableau-compact"><table><caption>Courbes</caption>
+    <thead><tr><th>Culture</th><th class="num">Prix</th><th class="num">Charges op. (€/ha)</th>{% for s in ['superficiel','moyen','profond'] %}<th class="num">Sol {{ s }} : Y0 / Ymax / V95</th>{% endfor %}</tr></thead>
+    <tbody>{% for cid, c in cultures.items() %}<tr><td>{{ c.libelle }} ({{ c.unite }})</td><td class="num">{{ c.prix|n }} €</td><td class="num">{{ c.charges_ope|n }}</td>
+      {% for s in ['superficiel','moyen','profond'] %}<td class="num">{% if c.courbes.get(s) %}{{ c.courbes[s][0] }} / {{ c.courbes[s][1] }} / {{ c.courbes[s][2] }} mm{% else %}–{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+{% endblock %}

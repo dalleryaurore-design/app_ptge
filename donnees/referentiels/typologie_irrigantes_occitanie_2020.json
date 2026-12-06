@@ -1,0 +1,59 @@
+{
+ "source": "DRAAF Occitanie (2024). Typologie des exploitations irrigantes – Recensement agricole 2020. Agreste L'Essentiel Occitanie n° 1, janvier 2024, p. 3 (chiffres clés par type). https://draaf.occitanie.agriculture.gouv.fr/IMG/pdf/essentiel_typoirri_0124_reg76-occitanie_v24c.pdf",
+ "champ": "Exploitations irrigantes d'Occitanie, RA 2020 ; SAU et SAU irriguée en ha, PBS en k€, ETP hors prestataires",
+ "types": {
+  "mais": {
+   "libelle": "Spécialisées maïs (100 % de la PBS irriguée en maïs grain)",
+   "n": 1636,
+   "sau_ha": 156017,
+   "sau_irriguee_ha": 37561,
+   "pbs_keur": 231533,
+   "pbs_irriguee_keur": 50091,
+   "etp": 2346
+  },
+  "mais_soja": {
+   "libelle": "Maïs grain et soja",
+   "n": 937,
+   "sau_ha": 111544,
+   "sau_irriguee_ha": 43778,
+   "pbs_keur": 147042,
+   "pbs_irriguee_keur": 52197,
+   "etp": 1503
+  },
+  "mais_autres_gc": {
+   "libelle": "Maïs grain et autres grandes cultures",
+   "n": 655,
+   "sau_ha": 75329,
+   "sau_irriguee_ha": 26188,
+   "pbs_keur": 90971,
+   "pbs_irriguee_keur": 30297,
+   "etp": 1131
+  },
+  "mais_fourrages": {
+   "libelle": "Maïs grain et fourrages",
+   "n": 244,
+   "sau_ha": 27904,
+   "sau_irriguee_ha": 6669,
+   "pbs_keur": 45662,
+   "pbs_irriguee_keur": 5138,
+   "etp": 468,
+   "a_verifier": "Ligne lue dans le tableau de la p. 3 par recoupement avec les pages 4 à 9 (le PDF ne donne pas de fiche pour ce type) : à confirmer auprès de la DRAAF."
+  },
+  "fourrages": {
+   "libelle": "Spécialisées fourrages",
+   "n": 771,
+   "sau_ha": 78840,
+   "sau_irriguee_ha": 9316,
+   "pbs_keur": 134838,
+   "etp": 1581
+  }
+ },
+ "total": {
+  "n": 13107,
+  "sau_ha": 735540,
+  "sau_irriguee_ha": 227991,
+  "pbs_keur": 2308554,
+  "pbs_irriguee_keur": 1277496,
+  "etp": 31418
+ }
+}

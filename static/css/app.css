@@ -1,0 +1,70 @@
+/* TERRITEAU – compléments au Système de design de l'État */
+.bandeau-demo { background: #FEECC2; color: #3B2B00; font-size: .875rem; padding: .35rem 0; }
+.fr-header__tools .espace-actif { background: var(--background-action-high-blue-france); color: #fff; }
+.mode-switch { margin-left: auto; display: flex; align-items: center; padding: 0 .5rem; }
+body:not(.mode-expert) .expert-only { display: none !important; }
+body.mode-expert .simple-only { display: none !important; }
+
+.tuile-kpi { background: #fff; border: 1px solid var(--border-default-grey); border-top: 4px solid var(--border-action-high-blue-france); padding: 1rem 1.25rem; height: 100%; }
+.tuile-kpi .valeur { font-size: 2rem; font-weight: 700; line-height: 1.1; color: var(--text-title-blue-france); }
+.tuile-kpi .unite { font-size: .875rem; color: var(--text-mention-grey); }
+.tuile-kpi .comparaison { font-size: .875rem; margin-top: .4rem; }
+.tuile-kpi .libelle { font-weight: 700; margin-bottom: .25rem; }
+
+.carte-scenario { background: #fff; border: 1px solid var(--border-default-grey); border-left: 6px solid var(--c, #000091); padding: 1rem; height: 100%; display: flex; flex-direction: column; }
+.carte-scenario h3 { font-size: 1.15rem; margin-bottom: .25rem; }
+.carte-scenario .desc { font-size: .85rem; color: var(--text-mention-grey); min-height: 2.6em; }
+.carte-scenario table { width: 100%; font-size: .85rem; margin-top: .5rem; }
+.carte-scenario td { padding: .2rem 0; border-bottom: 1px solid #eee; vertical-align: top; }
+.carte-scenario td.v { text-align: right; white-space: nowrap; }
+
+.delta { font-weight: 700; white-space: nowrap; }
+.delta-bon { color: #18753C; } .delta-mauvais { color: #CE0500; } .delta-nul { color: #666; }
+
+
+.demarche { display: flex; gap: .25rem; margin: 1rem 0; }
+.demarche .etape { flex: 1; padding: .6rem .8rem; background: #F6F6F6; border-bottom: 4px solid #ddd; font-size: .85rem; }
+.demarche .etape.faite { border-color: #18753C; } .demarche .etape.courante { border-color: #000091; background: #E3E3FD; font-weight: 700; }
+
+.colonne-statut { background: #fff; border: 1px solid var(--border-default-grey); padding: 1rem; height: 100%; }
+.colonne-statut h3 { font-size: 1rem; display: flex; align-items: center; gap: .4rem; }
+.colonne-statut ul { padding-left: 1.1rem; font-size: .875rem; margin-bottom: 0; }
+.pastille { display: inline-block; min-width: 1.6rem; text-align: center; border-radius: 1rem; padding: 0 .45rem; font-size: .8rem; font-weight: 700; color: #fff; background: #000091; }
+.pastille.verte { background: #18753C; } .pastille.orange { background: #B34000; } .pastille.grise { background: #666; }
+
+.graphe { position: relative; width: 100%; background: #fff; }
+.panneau { background: #fff; border: 1px solid var(--border-default-grey); padding: 1.25rem; }
+.panneau-gris { background: #F6F6F6; padding: 1.25rem; }
+.btn-expl { vertical-align: middle; }
+.badge-statut.statut-observee, .badge-statut.statut-locale { background: #B8FEC9; color: #18753C; }
+.badge-statut.statut-regionale, .badge-statut.statut-nationale { background: #E8EDFF; color: #0063CB; }
+.badge-statut.statut-estimation { background: #FEECC2; color: #716043; }
+.badge-statut.statut-manquante { background: #FFE9E9; color: #CE0500; }
+.tableau-compact table { font-size: .85rem; }
+.tableau-compact td, .tableau-compact th { padding: .35rem .5rem !important; }
+.num { text-align: right; white-space: nowrap; }
+.curseur { margin-bottom: 1rem; }
+.curseur label { display: flex; justify-content: space-between; font-weight: 500; }
+.curseur output { font-weight: 700; color: #000091; }
+.curseur input[type=range] { width: 100%; }
+.zoom-nav .fr-tag { margin: 0 .25rem .25rem 0; }
+.etiquette-fictif { font-size: .75rem; color: #716043; }
+.liste-deroule li { margin-bottom: .3rem; }
+.recalcul { transition: opacity .2s; } .recalcul.en-cours { opacity: .4; }
+@media print {
+  .fr-header, .fr-footer, .bandeau-demo, .no-print, .btn-expl { display: none !important; }
+  .page-rapport { font-size: 10.5pt; } .saut { page-break-before: always; }
+  canvas { max-width: 100% !important; }
+}
+.print-only { display: none; }
+@media print { .print-only { display: block; } }
+.fr-table caption { position:absolute !important; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; }
+
+/* Carte du territoire */
+.carte-territoire { height: 620px; width: 100%; }
+.pastille { display: inline-block; width: .8rem; height: .8rem; border-radius: 2px; margin-right: .35rem; vertical-align: middle; }
+
+.legende-carte { background: #fff; padding: .5rem .75rem; font-size: .75rem; line-height: 1.5; box-shadow: 0 1px 4px rgba(0,0,0,.3); max-width: 15rem; }
+.legende-carte i { display: inline-block; width: 1rem; height: .8rem; margin-right: .4rem; vertical-align: middle; }
+.legende-carte .src { color: #666; }
+

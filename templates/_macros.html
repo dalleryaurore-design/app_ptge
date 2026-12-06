@@ -1,0 +1,34 @@
+{% macro expl(cle) -%}
+<button type="button" class="btn-expl fr-btn fr-btn--tertiary-no-outline fr-btn--sm fr-icon-question-line" data-expl="{{ cle }}"
+        aria-controls="modale-expl" data-fr-opened="false" title="Comprendre ce chiffre">Comprendre ce chiffre</button>
+{%- endmacro %}
+
+{% macro statut(st) -%}
+{% set s = STATUTS.get(st, {'libelle': st, 'badge': 'info'}) %}
+<span class="fr-badge fr-badge--sm fr-badge--no-icon badge-statut statut-{{ st }}">{{ s.libelle }}</span>
+{%- endmacro %}
+
+{% macro etat_hyp(code) -%}
+{% if code %}{% set x = ETATS_HYP.get(code, (code, 'info')) %}<span class="fr-badge fr-badge--sm fr-badge--{{ x[1] }}">{{ x[0] }}</span>{% endif %}
+{%- endmacro %}
+
+{% macro delta(v, sens=1, dec=1, unite='') -%}
+{% set r = v|round(dec) %}{% set bon = (r * sens) > 0 %}
+<span class="delta {% if r == 0 %}delta-nul{% elif bon %}delta-bon{% else %}delta-mauvais{% endif %}">{{ r|fleche }}{{ (r if r != 0 else 0)|n(dec, True) }}{% if unite %} {{ unite }}{% endif %}</span>
+{%- endmacro %}
+
+{% macro graphe(cfg, label) -%}
+<div class="graphe"><canvas data-graph="{{ cfg }}" role="img" aria-label="{{ label }}"></canvas></div>
+{%- endmacro %}
+
+{% macro scenario_badge(s) -%}
+{% if s.origine == 'agora' %}<span class="fr-badge fr-badge--sm fr-badge--new">Variante de séance{% if s.statut == 'exploratoire' %} · exploratoire{% elif s.statut == 'verifie' %} · vérifiée{% endif %}</span>
+{% elif s.statut == 'valide' %}<span class="fr-badge fr-badge--sm fr-badge--success">Validé</span>
+{% else %}<span class="fr-badge fr-badge--sm fr-badge--info">Proposé</span>{% endif %}
+{%- endmacro %}
+
+{% macro fil(items) -%}
+<nav role="navigation" class="fr-breadcrumb fr-mt-0 fr-mb-2w" aria-label="vous êtes ici :"><div class="fr-collapse" id="fil"><ol class="fr-breadcrumb__list">
+{% for lib, href in items %}<li>{% if href %}<a class="fr-breadcrumb__link" href="{{ href }}">{{ lib }}</a>{% else %}<a class="fr-breadcrumb__link" aria-current="page">{{ lib }}</a>{% endif %}</li>{% endfor %}
+</ol></div></nav>
+{%- endmacro %}

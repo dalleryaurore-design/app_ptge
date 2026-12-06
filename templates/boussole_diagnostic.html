@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block titre %}ANALYSE – Diagnostic{% endblock %}
+{% block contenu %}
+<div class="fr-container fr-mt-4w">
+  {{ m.fil([('ANALYSE', url_for('projet')), ('Diagnostic', None)]) }}
+  <h1 class="fr-h3">Diagnostic : qui dépend de l'eau, et à quel point ?</h1>
+  <p class="fr-text--sm">Situation actuelle, année médiane (sauf mention). Données fictives.</p>
+
+  <div class="fr-grid-row fr-grid-row--gutters">
+    {% for lib, v, u, ex in [
+      ("Besoin théorique d'irrigation (V95)", h.besoin_v95/1e6, 'Mm³', 'preleve'),
+      ("Volume prélevé par l'agriculture", h.preleve_agri/1e6, 'Mm³', 'preleve'),
+      ("Volume consommé (non restitué)", h.consomme_agri/1e6, 'Mm³', 'preleve'),
+      ("Prélèvements totaux à l'étiage", h.preleve_milieu_total/1e6, 'Mm³', 'preleve')] %}
+    <div class="fr-col-12 fr-col-sm-6 fr-col-lg-3"><div class="tuile-kpi"><p class="libelle">{{ lib }} {{ m.expl(ex) }}</p><p class="valeur fr-mb-0">{{ v|n(1) }} <span class="unite">{{ u }}</span></p></div></div>
+    {% endfor %}
+  </div>
+
+  <div class="fr-grid-row fr-grid-row--gutters fr-mt-2w">
+    <div class="fr-col-12 fr-col-lg-7"><div class="panneau">
+      <h2 class="fr-h6">Dépendance des exploitations à l'irrigation</h2>
+      {{ m.graphe(g_dep, "Dépendance à l'irrigation par type") }}
+    </div></div>
+    <div class="fr-col-12 fr-col-lg-5"><div class="panneau">
+      <h2 class="fr-h6">Situations critiques</h2>
+      <p class="fr-text--xs">Repérées automatiquement selon cinq critères ; à confirmer en atelier.</p>
+      {% for c in critiques %}
+      <p class="fr-mb-1v"><strong>{{ c.court }}</strong> ({{ c.n }} exploitations)</p>
+      <ul class="fr-text--sm">{% for x in c.motifs %}<li>{{ x }}</li>{% endfor %}</ul>
+      {% endfor %}
+    </div></div>
+  </div>
+
+  <h2 class="fr-h5 fr-mt-4w">Exploitations types</h2>
+  <div class="fr-table tableau-compact"><table><caption>Exploitations</caption>
+    <thead><tr><th>Type</th><th class="num">Nombre</th><th class="num">Part du produit irrigué</th><th class="num">Part de la VA du territoire</th><th class="num">Revenu année médiane (€)</th><th class="num">Revenu année sèche 1/10 (€)</th><th class="num">Seuil (€)</th><th class="num">Valeur du dernier m³ {{ m.expl('valeur_marginale') }}</th></tr></thead>
+    <tbody>{% for d in dep %}<tr><td>{{ d.nom }}</td><td class="num">{{ d.n }}</td><td class="num">{{ d.part_irrigue|n }} %</td><td class="num">{{ d.part_va|n(1) }} %</td>
+      <td class="num">{{ d.revenu|n }}</td><td class="num" {% if d.revenu_sec10 < d.seuil %}style="color:#CE0500;font-weight:700"{% endif %}>{{ d.revenu_sec10|n }}</td><td class="num">{{ d.seuil|n }}</td><td class="num">{{ d.vm|n(2) }} €</td></tr>{% endfor %}</tbody>
+  </table></div>
+
+  <h2 class="fr-h5 fr-mt-3w">Filières</h2>
+  <div class="fr-table tableau-compact"><table><caption>Filières</caption>
+    <thead><tr><th>Filière</th><th class="num">Volume collecté</th><th class="num">Valeur ajoutée (M€)</th><th class="num">Emplois</th><th>Seuil de viabilité</th></tr></thead>
+    <tbody>{% for k, f in fil.items() %}<tr><td>{{ f.libelle }}</td><td class="num">{{ f.volume|n }} {{ f.unite }}</td><td class="num">{{ f.va|mill(2) }}</td><td class="num">{{ f.emplois|n(1) }}</td>
+      <td>{{ (f.seuil_part*100)|n }} % du volume actuel {{ m.statut(f.statut_seuil) }}<br><span class="fr-text--xs">{{ f.source_seuil }}</span></td></tr>{% endfor %}</tbody>
+  </table></div>
+
+  <h2 class="fr-h5 fr-mt-3w">Sous-bassins</h2>
+  <div class="fr-table tableau-compact"><table><caption>Sous-bassins</caption>
+    <thead><tr><th>Sous-bassin</th><th class="num">Exploitations</th><th class="num">VA agricole (M€)</th><th class="num">Prélèvements agricoles (Mm³)</th><th class="num">Emplois agricoles</th></tr></thead>
+    <tbody>{% for k, s in act_sbs.items() %}<tr><td>{{ s.nom }}</td><td class="num">{{ s.exploitations|n }}</td><td class="num">{{ s.va|mill(2) }}</td><td class="num">{{ s.preleve|mill(2) }}</td><td class="num">{{ s.emplois|n }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+{% endblock %}

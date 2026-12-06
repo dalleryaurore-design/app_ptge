@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block titre %}ANALYSE – Typologie{% endblock %}
+{% block contenu %}
+<div class="fr-container fr-mt-4w">
+  {{ m.fil([('ANALYSE', url_for('projet')), ('Typologie', None)]) }}
+  <h1 class="fr-h3">Exploitations types</h1>
+  <p>Chaque type représente un groupe d'exploitations aux fonctionnements proches. Construits à partir du RPG, du recensement agricole et du RICA, puis validés en atelier. <span class="fr-badge fr-badge--sm fr-badge--success">Typologie validée – atelier du 14 avril 2026 (fictif)</span></p>
+  <p class="fr-text--xs">Les données individuelles ne sont jamais affichées : les types agrègent au moins 10 exploitations.</p>
+
+  <div class="fr-grid-row fr-grid-row--gutters">
+    {% for t in types %}
+    {% set r = act[t.id] %}
+    <div class="fr-col-12 fr-col-md-6">
+      <div class="panneau" style="height:100%">
+        <div class="fr-grid-row fr-grid-row--middle"><h2 class="fr-h6 fr-col fr-mb-0">{{ t.id }} · {{ t.nom }}</h2><span class="fr-badge fr-badge--sm">{{ t.nombre }} exploitations</span></div>
+        <p class="fr-text--sm fr-mt-1w"><em>{{ t.recit }}</em></p>
+        <p class="fr-text--sm fr-mb-1v"><strong>Sol</strong> {{ t.sol }} · <strong>accès à l'eau</strong> {{ t.acces }} · <strong>efficience</strong> {{ (t.efficience*100)|n }} % · <strong>sous-bassins</strong> {% for k, v in t.sous_bassins.items() %}{{ k }} {{ (v*100)|n }} %{% if not loop.last %}, {% endif %}{% endfor %}</p>
+        <p class="fr-text--sm fr-mb-1v"><strong>Assolement</strong> : {% for c, ha in t.irrigue.items() %}{{ cultures[c].libelle }} irrigué {{ ha }} ha ; {% endfor %}{% for c, ha in t.pluvial.items() %}{{ cultures[c].libelle }} {{ ha }} ha{% if not loop.last %} ; {% endif %}{% endfor %}</p>
+        <p class="fr-text--sm fr-mb-1v"><strong>Volume attribué</strong> {{ t.v_attribue|n }} m³ (consommé à {{ (t.taux_conso_hist*100)|n }} %) · <strong>UTA</strong> {{ t.uta|n(1) }}</p>
+        <div class="fr-table tableau-compact fr-mb-0 fr-mt-1w"><table><caption>Résultats actuels</caption>
+          <thead><tr><th class="num">Produit</th><th class="num">EBE</th><th class="num">Revenu</th><th class="num">Seuil</th><th class="num">Prélevé (m³)</th></tr></thead>
+          <tbody><tr><td class="num">{{ r.produit|n }}</td><td class="num">{{ r.ebe|n }}</td><td class="num">{{ r.revenu|n }}</td><td class="num">{{ r.seuil_revenu|n }}</td><td class="num">{{ r.volume_preleve|n }}</td></tr></tbody></table></div>
+        <p class="fr-text--xs fr-mb-0">Situation actuelle, année médiane, en € par exploitation.</p>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

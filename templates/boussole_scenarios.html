@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block titre %}ANALYSE – Leviers et scénarios{% endblock %}
+{% block contenu %}
+<div class="fr-container fr-mt-4w">
+  {{ m.fil([('ANALYSE', url_for('projet')), ('Leviers et scénarios', None)]) }}
+  <h1 class="fr-h3">Leviers et scénarios</h1>
+  <p>Un scénario combine des leviers, chacun avec un taux d'adoption, un taux d'aide et une durée de déploiement. Les variantes construites en séance dans AG-EAU-RA arrivent ici avec le statut « exploratoire » : le bureau d'études les vérifie avant de les présenter comme résultats.</p>
+
+  {% for s in scenarios %}
+  {% set ev = calc.ev.get(s.id) %}
+  <section class="fr-accordion fr-mb-1w">
+    <h2 class="fr-accordion__title"><button class="fr-accordion__btn" aria-expanded="{{ 'true' if edit == s.id else 'false' }}" aria-controls="sc-{{ s.id }}">
+      <span style="color:{{ couleur(s.id, loop.index0) }}">■</span>&nbsp;{{ s.id }} · {{ s.nom }}&nbsp;{{ m.scenario_badge(s) }}
+      {% if ev %}<span class="fr-text--sm fr-ml-2w">VAN {{ ev.van_eco|mill(1) }} M€ · coût public {{ ev.cout_public|mill(1) }} M€</span>{% endif %}</button></h2>
+    <div class="fr-collapse" id="sc-{{ s.id }}">
+      <form method="post" action="{{ url_for('maj_scenario') }}">
+        <input type="hidden" name="id" value="{{ s.id }}">
+        <div class="fr-grid-row fr-grid-row--gutters">
+          <div class="fr-col-12 fr-col-md-4"><div class="fr-input-group"><label class="fr-label" for="nom-{{ s.id }}">Nom</label><input class="fr-input" id="nom-{{ s.id }}" name="nom" value="{{ s.nom }}"></div></div>
+          <div class="fr-col-12 fr-col-md-6"><div class="fr-input-group"><label class="fr-label" for="desc-{{ s.id }}">Description</label><input class="fr-input" id="desc-{{ s.id }}" name="description" value="{{ s.description }}"></div></div>
+          <div class="fr-col-12 fr-col-md-2"><div class="fr-input-group"><label class="fr-label" for="vp-{{ s.id }}">Ajustement du volume prélevable (%)</label><input class="fr-input" type="number" step="1" id="vp-{{ s.id }}" name="ajustement_vp_pct" value="{{ s.ajustement_vp_pct or 0 }}"></div></div>
+        </div>
+        {% if s.id == 'S0' %}<p class="fr-text--sm">La référence ne comporte aucun levier ; ses hypothèses se règlent dans <a href="{{ url_for('hypotheses') }}">Hypothèses et référence</a>.</p>
+        {% else %}
+        <div class="fr-table tableau-compact"><table><caption>Leviers</caption>
+          <thead><tr><th>Levier</th><th>Paramètres</th><th class="expert-only">Effets</th><th>Statut</th></tr></thead>
+          <tbody>{% for l in leviers %}{% set p = s.leviers.get(l.id) %}
+          <tr><td><div class="fr-checkbox-group fr-checkbox-group--sm"><input type="checkbox" id="on-{{ s.id }}-{{ l.id }}" name="on_{{ l.id }}" value="1" {% if p is not none %}checked{% endif %}>
+              <label class="fr-label" for="on-{{ s.id }}-{{ l.id }}"><strong>{{ l.libelle }}</strong><span class="fr-hint-text">{{ l.famille }}</span></label></div></td>
+            <td><div style="display:flex;flex-wrap:wrap;gap:.4rem">{% for k, v0 in l.parametres.items() %}
+              {% set v = (p or {}).get(k, v0) %}
+              {% if v0 is sameas true or v0 is sameas false %}
+              <div class="fr-checkbox-group fr-checkbox-group--sm"><input type="checkbox" id="{{ s.id }}-{{ l.id }}-{{ k }}" name="{{ l.id }}__{{ k }}" value="1" {% if v %}checked{% endif %}><label class="fr-label fr-text--xs" for="{{ s.id }}-{{ l.id }}-{{ k }}">{{ k|replace('_', ' ') }}</label></div>
+              {% else %}
+              <label class="fr-text--xs">{{ {'adoption':'adoption %','aide':'aide %','deploiement':'déploiement (ans)','volume_mm3':'volume (Mm³)','tarif_m3':'tarif (€/m³)','substitution':'substitution %','surcout_m3':'surcoût (€/m³)'}.get(k, k) }}<br>
+                <input class="fr-input" style="width:6.5rem;padding:.25rem .5rem" name="{{ l.id }}__{{ k }}" value="{{ (v*100)|round(0)|int if k in ['adoption','aide','substitution'] else v }}"></label>
+              {% endif %}{% endfor %}</div></td>
+            <td class="expert-only fr-text--xs">{{ l.hydro }}<br>{{ l.eco }}<br><em>Financeurs : {{ l.financeurs }} · conditions : {{ l.conditions }}</em></td>
+            <td>{{ m.statut(l.statut) }}</td></tr>
+          {% endfor %}</tbody>
+        </table></div>
+        {% endif %}
+        <ul class="fr-btns-group fr-btns-group--inline-md">
+          <li><button class="fr-btn">Enregistrer et recalculer</button></li>
+          {% if s.origine == 'agora' and s.statut == 'exploratoire' %}<li><button class="fr-btn fr-btn--secondary fr-icon-check-line fr-btn--icon-left" name="verifier" value="1">Marquer comme vérifiée</button></li>{% endif %}
+          {% if s.id != 'S0' %}<li><button class="fr-btn fr-btn--tertiary fr-icon-delete-line fr-btn--icon-left" name="supprimer" value="1" onclick="return confirm('Supprimer ce scénario ?')">Supprimer</button></li>{% endif %}
+        </ul>
+      </form>
+    </div>
+  </section>
+  {% endfor %}
+
+  <form method="post" action="{{ url_for('maj_scenario') }}" class="panneau-gris fr-mt-3w fr-grid-row fr-grid-row--bottom" style="gap:.75rem">
+    <div class="fr-input-group fr-col fr-mb-0"><label class="fr-label" for="nouveau">Nouveau scénario</label><input class="fr-input" id="nouveau" name="nom" placeholder="Nom du scénario" required></div>
+    <button class="fr-btn fr-icon-add-line fr-btn--icon-left">Créer</button>
+  </form>
+
+  <h2 class="fr-h5 fr-mt-5w">Catalogue des leviers</h2>
+  <div class="fr-grid-row fr-grid-row--gutters">
+    {% for l in leviers %}
+    <div class="fr-col-12 fr-col-md-6 fr-col-lg-4"><div class="panneau" style="height:100%">
+      <p class="fr-text--xs fr-mb-1v">{{ l.famille }}</p>
+      <h3 class="fr-h6 fr-mb-1w">{{ l.libelle }}</h3>
+      <p class="fr-text--sm fr-mb-1v"><strong>Eau.</strong> {{ l.hydro }}</p>
+      <p class="fr-text--sm fr-mb-1v"><strong>Agronomie.</strong> {{ l.agro }}</p>
+      <p class="fr-text--sm fr-mb-1v"><strong>Économie.</strong> {{ l.eco }}</p>
+      <p class="fr-text--xs fr-mb-1v">Financeurs : {{ l.financeurs }} · Conditions : {{ l.conditions }}{% if l.synergies %} · Synergies : {{ l.synergies }}{% endif %}</p>
+      <p class="fr-mb-0">{{ m.statut(l.statut) }} <span class="fr-text--xs">{{ l.source }}</span></p>
+    </div></div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
