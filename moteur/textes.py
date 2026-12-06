@@ -77,7 +77,7 @@ EXPLICATIONS = {
     },
 }
 
-# Types d'ateliers (AG-EAU-RA, préparer une séance)
+# Types d'ateliers (AGORA, préparer une séance)
 ATELIERS = [
     {"id": "diagnostic", "titre": "Partager le diagnostic et les enjeux", "etape": 1, "duree": "2 h 30",
      "objectif": "Partager une même lecture du territoire et valider la liste des enjeux.",

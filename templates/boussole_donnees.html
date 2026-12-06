@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block titre %}ANALYSE – Données et territoire{% endblock %}
+{% block contenu %}
+<div class="fr-container fr-mt-4w">
+  {{ m.fil([('ANALYSE', url_for('projet')), ('Données et territoire', None)]) }}
+  <h1 class="fr-h3">Données et territoire · {{ REF.nom }}</h1>
+  <p>Référentiel unique du PTGE : toutes les pages d'AGORA et d'ANALYSE affichent ces éléments. Les corrections faites ici sont enregistrées
+     dans le registre du PTGE {% if GRIST %}<strong>dans Grist</strong>{% else %}(fichier local : Grist n'est pas configuré sur ce poste){% endif %}.</p>
+  {% if message %}<div class="fr-alert fr-alert--{{ 'error' if erreurs else 'success' }} fr-alert--sm fr-mb-3w"><p>{{ message }}</p>
+    {% if erreurs %}<ul class="fr-text--sm">{% for x in erreurs %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}</div>{% endif %}
+
+  {% if GRIST_PTGE %}
+  <div class="panneau fr-mb-3w">
+    <h2 class="fr-h5">Données reprises du référentiel national ({{ GRIST_PTGE.code }})</h2>
+    {% set pv = GRIST_PTGE.provenance %}
+    <ul class="fr-text--sm">
+      <li>Fiche : nom, structure porteuse, étape — Grist.</li>
+      {% if pv.volume_prelevable %}<li>Volume prélevable (irrigation, étiage) : {{ REF.volume_prelevable_mm3 }} Mm³ — Grist, {{ pv.volume_prelevable.donnee or '' }}, statut « {{ pv.volume_prelevable.statut }} »{% if pv.volume_prelevable.annee %}, {{ pv.volume_prelevable.annee }}{% endif %}.</li>{% endif %}
+      {% if pv.typologie %}<li>Typologie : {{ pv.typologie.n }} types — Grist, {{ pv.typologie.statut }}.</li>{% endif %}
+      <li>Hypothèses : {{ pv.values()|selectattr('origine', 'equalto', 'Grist (valeur locale)')|list|length }} valeurs locales dans Grist (hypothèses et leviers) ; les autres sont des références par défaut, signalées dans « Scénario de référence ».</li>
+    </ul>
+    {% if GRIST_PTGE.manques %}
+    <h3 class="fr-h6 fr-mb-1w">Données manquantes : références par défaut utilisées ({{ GRIST_PTGE.manques|length }})</h3>
+    <p class="fr-text--xs">Ces valeurs ne viennent pas du territoire. Complétez-les dans TERRITEAU (elles sont alors enregistrées dans Grist) ou par les formulaires du référentiel.</p>
+    <ul class="fr-text--sm">{% for x in GRIST_PTGE.manques %}<li>{{ x }}</li>{% endfor %}</ul>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <div class="fr-grid-row fr-grid-row--gutters">
+    <div class="fr-col-12 fr-col-lg-7">
+      <div class="panneau">
+        <h2 class="fr-h5">Référentiel</h2>
+        <div class="fr-table tableau-compact fr-mb-0"><table><caption>Référentiel du PTGE</caption><tbody>
+          <tr><th>Périmètre</th><td>{{ REF.perimetre }}{% if REF.surface_km2 %} · {{ REF.surface_km2|n }} km²{% endif %}{% if REF.departements %} · départements {{ REF.departements|join(', ') }}{% endif %}</td></tr>
+          <tr><th>Sous-bassins de calcul</th><td><strong>{{ REF.n_sous_bassins }}</strong>{% if REF.n_unites_hydro %}, regroupant {{ REF.n_unites_hydro }} unités hydrographiques{% endif %} :
+            <ul class="fr-mb-0">{% for s in REF.sous_bassins %}<li>{{ s.nom }}{% if s.codes %} <span class="fr-text--xs">({{ s.codes|join(', ') }})</span>{% endif %}</li>{% endfor %}</ul></td></tr>
+          <tr><th>Communes</th><td>{% if REF.communes %}{{ REF.communes.elargi }} (périmètre élargi), {{ REF.communes.strict }} (strict){% else %}<em>à importer</em>{% endif %}</td></tr>
+          <tr><th>Masses d'eau</th><td>{% if REF.masses_eau %}{{ REF.n_masses_eau }} : {{ REF.masses_eau|join(', ') }}{% else %}<em>à renseigner</em>{% endif %}</td></tr>
+          <tr><th>OUGC</th><td>{{ REF.n_ougc }} : {{ REF.ougc|join(' ; ') }}</td></tr>
+          <tr><th>Exploitations types</th><td><strong>{{ REF.n_types }}</strong> types, {{ REF.n_exploitations|n }} exploitations · {{ m.validation(REF.statut_typologie) }} {{ REF.date_typologie }}</td></tr>
+          <tr><th>Filières</th><td>{{ REF.n_filieres }} : {{ REF.filieres|map(attribute='libelle')|join(' ; ') }}</td></tr>
+          <tr><th>Indicateurs</th><td>{{ REF.indicateurs|length }} critères : {{ REF.indicateurs|map(attribute='libelle')|join(' ; ') }}</td></tr>
+          <tr><th>Leviers</th><td>{{ REF.n_leviers }} · <a href="{{ url_for('leviers') }}">fiches et données</a></td></tr>
+        </tbody></table></div>
+      </div>
+    </div>
+    <div class="fr-col-12 fr-col-lg-5">
+      <form method="post" action="{{ url_for('maj_referentiel') }}" class="panneau">
+        <h2 class="fr-h5">Configurer le PTGE</h2>
+        {% for k, lib, v in [('structure_porteuse', 'Structure porteuse', REF.structure_porteuse), ('ougc', 'OUGC (séparés par ;)', REF.ougc|join(' ; ')),
+                             ('masses_eau', "Masses d'eau (codes séparés par ;)", REF.masses_eau|join(' ; ')), ('date_typologie', 'Date de validation de la typologie', REF.date_typologie)] %}
+        <div class="fr-input-group"><label class="fr-label" for="r-{{ k }}">{{ lib }}</label><input class="fr-input" id="r-{{ k }}" name="{{ k }}" value="{{ v }}"></div>
+        {% endfor %}
+        <div class="fr-select-group"><label class="fr-label" for="r-st">Statut de la typologie</label>
+          <select class="fr-select" id="r-st" name="statut_typologie">{% for k in ['propose', 'en_cours', 'valide'] %}<option value="{{ k }}" {% if REF.statut_typologie == k %}selected{% endif %}>{{ VALIDATION[k][0] }}</option>{% endfor %}</select></div>
+        <button class="fr-btn fr-btn--secondary">Enregistrer</button>
+      </form>
+    </div>
+  </div>
+
+  <h2 class="fr-h5 fr-mt-4w">Importer des données</h2>
+  <div class="fr-grid-row fr-grid-row--gutters">
+    <div class="fr-col-12 fr-col-md-7">
+      <form method="post" action="{{ url_for('importer') }}" enctype="multipart/form-data" class="panneau">
+        <p class="fr-text--sm">Fichier CSV (séparateur « ; ») avec les colonnes <code>cle;valeur;statut;source</code>. Une ligne par donnée :</p>
+        <ul class="fr-text--sm">
+          <li>une hypothèse : <code>prix.mais_grain;185;locale;Cotation coopérative 2025</code> (clés dans <a href="{{ url_for('hypotheses') }}">Scénario de référence</a>) ;</li>
+          <li>un levier : <code>levier.retenue.couts.capex_m3;7,2;locale;Devis 2025</code>.</li>
+        </ul>
+        <div class="fr-upload-group"><label class="fr-label" for="fichier">Fichier CSV<span class="fr-hint-text">Exporté de Grist, d'Excel ou du modèle ci-dessous.</span></label>
+          <input class="fr-upload" type="file" id="fichier" name="fichier" accept=".csv,text/csv" required></div>
+        <ul class="fr-btns-group fr-btns-group--inline-md fr-mt-2w">
+          <li><button class="fr-btn fr-icon-upload-line fr-btn--icon-left">Importer et recalculer</button></li>
+          <li><a class="fr-btn fr-btn--tertiary fr-icon-download-line fr-btn--icon-left" href="{{ url_for('modele_import') }}">Modèle prérempli (valeurs actuelles)</a></li>
+        </ul>
+      </form>
+    </div>
+    <div class="fr-col-12 fr-col-md-5"><div class="panneau-gris">
+      <h3 class="fr-h6">Grist</h3>
+      {% if GRIST %}<p class="fr-text--sm">Connecté. Le registre de ce PTGE (hypothèses saisies, leviers, scénarios, séances, avancement) est lu et écrit dans le document Grist ; une modification faite dans Grist apparaît ici en moins de 20 secondes.</p>
+      {% else %}<p class="fr-text--sm">Non configuré sur ce poste (variables <code>GRIST_API_KEY</code> et <code>GRIST_DOC_ID</code>). Les saisies sont gardées dans un fichier local.</p>{% endif %}
+      <p class="fr-text--xs fr-mb-0">Sources du périmètre : {{ REF.sources|join(' ; ') or 'à documenter' }}</p>
+    </div></div>
+  </div>
+
+  <h2 class="fr-h5 fr-mt-4w">Explorer</h2>
+  <div class="fr-grid-row fr-grid-row--gutters">
+    {% for cible, titre, desc in [('carte', 'Carte du territoire', 'Périmètre, unités hydrographiques, communes, RPG, irrigation.'), ('typologie', 'Typologie', 'Exploitations types, assolements, résultats actuels.'), ('diagnostic', 'Diagnostic', "Dépendance à l'eau, exploitations et filières critiques.")] %}
+    <div class="fr-col-12 fr-col-md-4"><div class="fr-tile fr-enlarge-link fr-tile--horizontal"><div class="fr-tile__body"><div class="fr-tile__content">
+      <h3 class="fr-tile__title"><a href="{{ url_for(cible) }}">{{ titre }}</a></h3><p class="fr-tile__detail">{{ desc }}</p></div></div></div></div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

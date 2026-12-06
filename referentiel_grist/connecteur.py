@@ -1,0 +1,403 @@
+# -*- coding: utf-8 -*-
+"""
+Connecteur TERRITEAU ↔ référentiel Grist « TERRITEAU – PTGE » (côté serveur uniquement)
+====================================================================================
+L'application lit et écrit le référentiel avec le **compte technique** (clé ``GRIST_API_KEY`` dans l'environnement,
+jamais dans le navigateur). Ce compte a tous les droits dans Grist : c'est donc **ce module** qui applique les droits de
+la personne connectée, lus dans ``Utilisateurs`` et ``Droits_PTGE`` — les mêmes que ceux des règles d'accès Grist.
+
+1. ``identifier``  : contrôle du code personnel (empreinte PBKDF2 dans ``Utilisateurs.Empreinte_code``) ;
+2. ``droits``      : lecture / modification / validation par PTGE ;
+3. ``charger``     : fiche, sous-bassins, volumes, types, assolements, filières, hypothèses, leviers, scénarios ;
+4. ``preremplir``  : jeu de données du moteur + valeurs de Grist, avec la provenance de chaque valeur et la liste des
+                     données manquantes (références par défaut clairement signalées, jamais substituées en silence) ;
+5. ``ecrire_hypothese`` / ``ecrire_levier`` : écriture avec historique (une valeur validée n'est jamais modifiée :
+                     nouvelle version qui la remplace), journal (avant/après, auteur, date, source, statut) et
+                     **détection des conflits** (la valeur lue à l'ouverture doit être encore celle de Grist).
+"""
+from __future__ import annotations
+
+import copy
+import datetime as dt
+import hashlib
+import hmac
+import json
+import os
+import secrets
+import sys
+from typing import Any, Dict, List, Optional, Tuple
+
+ICI = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if ICI not in sys.path:
+    sys.path.insert(0, ICI)
+
+ROLES_ADMIN = ("SGPE", "Technique")
+EN_VIGUEUR_EXCLUS = ("obsolète", "rejeté")
+ITERATIONS = 200_000
+STATUT_MOTEUR = {"observée": "observee", "locale": "locale", "régionale": "regionale", "nationale": "nationale",
+                 "estimation": "estimation", "manquante": "manquante"}
+
+
+class Refus(PermissionError):
+    pass
+
+
+def maintenant() -> float:
+    return dt.datetime.now(dt.timezone.utc).timestamp()
+
+
+def aujourdhui() -> int:
+    """Date du jour au format des colonnes Date de Grist (secondes depuis 1970, minuit UTC)."""
+    return int(dt.datetime.combine(dt.date.today(), dt.time(), dt.timezone.utc).timestamp())
+
+
+# ---------------------------------------------------------------------------------------------
+# 1. Identification : code personnel (seule son empreinte est conservée)
+# ---------------------------------------------------------------------------------------------
+def empreinte(code: str, sel: Optional[str] = None) -> str:
+    sel = sel or secrets.token_hex(16)
+    h = hashlib.pbkdf2_hmac("sha256", code.encode("utf-8"), bytes.fromhex(sel), ITERATIONS).hex()
+    return f"pbkdf2${ITERATIONS}${sel}${h}"
+
+
+def code_valide(code: str, emp: str) -> bool:
+    try:
+        _, it, sel, h = (emp or "").split("$")
+        calc = hashlib.pbkdf2_hmac("sha256", code.encode("utf-8"), bytes.fromhex(sel), int(it)).hex()
+    except (ValueError, TypeError):
+        return False
+    return hmac.compare_digest(calc, h)
+
+
+def nouveau_code() -> str:
+    """Code personnel lisible (4 groupes de 4 caractères, sans caractères ambigus)."""
+    alpha = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+    return "-".join("".join(secrets.choice(alpha) for _ in range(4)) for _ in range(4))
+
+
+def utilisateur(g, email: str) -> Optional[Dict[str, Any]]:
+    email = (email or "").strip().lower()
+    for u in g.lire("Utilisateurs"):
+        if (u.get("Email") or "").strip().lower() == email:
+            return u
+    return None
+
+
+def identifier(g, email: str, code: str) -> Dict[str, Any]:
+    """Renvoie l'utilisateur si l'e-mail est connu, le compte actif et le code exact ; sinon Refus (message neutre)."""
+    u = utilisateur(g, email)
+    if not u or not u.get("Actif") or not code_valide((code or "").strip().upper(), u.get("Empreinte_code") or ""):
+        raise Refus("E-mail ou code personnel incorrect, ou compte inactif.")
+    return u
+
+
+# ---------------------------------------------------------------------------------------------
+# 2. Droits
+# ---------------------------------------------------------------------------------------------
+def droits(g, u: Dict[str, Any], ptge_id: int) -> Dict[str, bool]:
+    if u.get("Role_global") in ROLES_ADMIN:
+        return {"lire": True, "modifier": True, "valider": True, "admin": True}
+    d = {"lire": False, "modifier": False, "valider": False, "admin": False}
+    if not u.get("Actif"):
+        return d
+    for r in g.lire("Droits_PTGE", {"Utilisateur": [u["id"]], "PTGE": [ptge_id]}):
+        if r.get("Statut") != "actif":
+            continue
+        d["lire"] |= bool(r.get("Peut_lire"))
+        d["modifier"] |= bool(r.get("Peut_modifier"))
+        d["valider"] |= bool(r.get("Peut_valider"))
+    d["lire"] |= d["modifier"] or d["valider"]
+    return d
+
+
+def fiche(g, code: str) -> Dict[str, Any]:
+    """Fiche PTGE par son code national stable (jamais par son nom)."""
+    r = g.lire("PTGE", {"Code": [code]})
+    if not r:
+        raise LookupError(f"PTGE {code} inconnu du référentiel.")
+    return r[0]
+
+
+# ---------------------------------------------------------------------------------------------
+# 3. Chargement
+# ---------------------------------------------------------------------------------------------
+def en_vigueur(lignes: List[Dict[str, Any]], cle) -> Dict[Any, Dict[str, Any]]:
+    """Par clé métier, la version la plus récente qui n'est ni obsolète ni rejetée."""
+    out: Dict[Any, Dict[str, Any]] = {}
+    for r in lignes:
+        if r.get("Statut_validation") in EN_VIGUEUR_EXCLUS:
+            continue
+        k = cle(r)
+        if k not in out or (r.get("Version") or 0, r["id"]) > (out[k].get("Version") or 0, out[k]["id"]):
+            out[k] = r
+    return out
+
+
+def charger(g, code: str) -> Dict[str, Any]:
+    p = fiche(g, code)
+    P = p["id"]
+    f = {"PTGE": [P]}
+    lev = {r["id"]: r for r in g.lire("Leviers")}
+    return {
+        "fiche": p,
+        "sous_bassins": g.lire("Sous_bassins", f),
+        "volumes": g.lire("Volumes", f),
+        "types": g.lire("Types_exploitation", f),
+        "filieres": g.lire("Filieres", f),
+        "hypotheses": g.lire("Hypotheses", f),
+        "hypotheses_ref": g.lire("Hypotheses_ref"),
+        "leviers_valeurs": [dict(r, _levier=lev.get(r.get("Levier"), {}).get("Code")) for r in g.lire("Leviers_valeurs", f)],
+        "scenarios": g.lire("Scenarios", f),
+    }
+
+
+def jeton(r: Optional[Dict[str, Any]], champ: str = "Valeur_numerique") -> str:
+    """Empreinte de l'état d'une ligne au moment de la lecture : sert à détecter une modification concurrente."""
+    if not r:
+        return "absente"
+    base = [r.get("id"), r.get(champ), r.get("Statut_validation"), r.get("Version")]
+    return hashlib.sha256(json.dumps(base, default=str).encode()).hexdigest()[:16]
+
+
+# ---------------------------------------------------------------------------------------------
+# 4. Préremplissage
+# ---------------------------------------------------------------------------------------------
+def gabarit(fiche_ptge: Dict[str, Any]) -> Tuple[Dict[str, Any], str]:
+    """Jeu de données du moteur : celui du PTGE s'il existe, sinon le gabarit fictif (signalé comme tel)."""
+    from moteur import scenario as S
+    jeu = fiche_ptge.get("Jeu_donnees_TERRITEAU") or ""
+    if jeu in S.TERRITOIRES and jeu != "demo":
+        return S.charger_donnees(jeu), jeu
+    return S.charger_donnees("demo"), "demo"
+
+
+def preremplir(dossier: Dict[str, Any]) -> Dict[str, Any]:
+    """Données du moteur pour ce PTGE. Ajoute ``_grist`` : provenance, jetons de conflit, données manquantes."""
+    p = dossier["fiche"]
+    base, jeu = gabarit(p)
+    d = copy.deepcopy(base)
+    gabarit_fictif = jeu == "demo"
+    d["id"] = jeu if not gabarit_fictif else p["Code"]
+    t = d["territoire"]
+    prov: Dict[str, Dict[str, Any]] = {}
+    manques: List[str] = []
+
+    # Fiche
+    t["nom"] = p.get("Nom") or t["nom"]
+    if p.get("Structure_porteuse"):
+        t["structure_porteuse"] = p["Structure_porteuse"]
+    if p.get("Etape"):
+        t["etape_ptge"] = int(p["Etape"])
+    if p.get("Surface_km2"):
+        t["surface_km2"] = p["Surface_km2"]
+
+    # Volume prélevable (irrigation, étiage) : valeur en vigueur dans Grist
+    vols = en_vigueur([v for v in dossier["volumes"] if v.get("Usage") == "irrigation" and v.get("Nature") == "prélevable"
+                       and v.get("Periode") == "étiage" and v.get("Volume_m3") is not None],
+                      lambda r: (r.get("Sous_bassin") or 0, r.get("Annee") or 0))
+    if vols:
+        dern = max(vols.values(), key=lambda r: (r.get("Annee") or 0))
+        total = sum(v["Volume_m3"] for v in vols.values() if (v.get("Annee") or 0) == (dern.get("Annee") or 0))
+        t["volume_prelevable_actuel_mm3"] = round(total / 1e6, 4)
+        prov["volume_prelevable"] = {"origine": "Grist", "statut": dern.get("Statut_validation"), "donnee": dern.get("Statut_donnee"),
+                                     "annee": dern.get("Annee"), "source": dern.get("Source_detail") or ""}
+    else:
+        manques.append("Volume prélevable (irrigation, étiage) : absent de Grist – valeur du jeu de données utilisée")
+
+    # Typologie : paramètres complets du moteur conservés dans Grist ; le nombre d'exploitations et l'efficience saisis
+    # dans Grist priment
+    types = en_vigueur(dossier["types"], lambda r: r.get("Code"))
+    if types and not gabarit_fictif:
+        par_code = {x["id"]: x for x in d["types"]}
+        for code, r in types.items():
+            ty = par_code.get(code)
+            if ty is None and r.get("Parametres_TERRITEAU"):
+                try:
+                    ty = json.loads(r["Parametres_TERRITEAU"])
+                    d["types"].append(ty)
+                except ValueError:
+                    continue
+            if ty is None:
+                continue
+            for champ, cle in (("Nombre_exploitations", "nombre"), ("Efficience", "efficience"), ("Nom", "nom")):
+                if r.get(champ) not in (None, ""):
+                    ty[cle] = r[champ]
+            ty["statut"] = r.get("Statut_validation") or ty.get("statut")
+        prov["typologie"] = {"origine": "Grist", "statut": "validé" if all(r.get("Statut_validation") == "validé" for r in types.values()) else "proposé",
+                             "n": len(types)}
+    elif not types:
+        manques.append("Typologie des exploitations : absente de Grist" + (" – gabarit FICTIF utilisé" if gabarit_fictif else " – jeu de données utilisé"))
+    if gabarit_fictif:
+        manques.insert(0, "Aucun jeu de données TERRITEAU pour ce PTGE : typologie, assolements, cultures et filières viennent du "
+                          "territoire FICTIF de démonstration. Les résultats ne décrivent pas ce territoire.")
+        if dossier["sous_bassins"]:
+            manques.append(f"Sous-bassins dans Grist ({len(dossier['sous_bassins'])}) non utilisés pour le calcul : pas de typologie associée")
+
+    # Hypothèses : valeur locale de Grist > valeur nationale du catalogue > valeur du jeu de données
+    # La valeur locale n'écrase pas la valeur par défaut dans les données : elle va dans ``_grist.valeurs``, que
+    # l'application reporte dans le registre (valeurs saisies) ; l'écran montre ainsi la valeur locale ET la référence.
+    loc = en_vigueur(dossier["hypotheses"], lambda r: r.get("Cle"))
+    nat = {r.get("Code"): r for r in dossier["hypotheses_ref"]}
+    jetons: Dict[str, str] = {}
+    valeurs: Dict[str, Dict[str, Any]] = {}
+    for h in d["hypotheses"]:
+        k = h["cle"]
+        r = loc.get(k)
+        jetons["hyp:" + k] = jeton(r)
+        if r and r.get("Valeur_numerique") is not None and isinstance(h.get("valeur"), (int, float)):
+            valeurs[k] = {"valeur": r["Valeur_numerique"], "statut": STATUT_MOTEUR.get(r.get("Statut_donnee") or "", "locale"),
+                          "source": r.get("Source_detail") or ""}
+            prov["hyp:" + k] = {"origine": "Grist (valeur locale)", "statut": r.get("Statut_validation"), "version": r.get("Version"),
+                                "auteur": r.get("Auteur") or ""}
+        elif r and r.get("Valeur_texte") and not isinstance(h.get("valeur"), (int, float)):
+            try:
+                h["valeur"] = json.loads(r["Valeur_texte"])
+                prov["hyp:" + k] = {"origine": "Grist (valeur locale)", "statut": r.get("Statut_validation"), "version": r.get("Version")}
+            except ValueError:
+                pass
+        elif nat.get(k, {}).get("Valeur_defaut") is not None and isinstance(h.get("valeur"), (int, float)):
+            h["valeur"] = nat[k]["Valeur_defaut"]
+            prov["hyp:" + k] = {"origine": "Grist (référence nationale)", "statut": "référence par défaut"}
+        else:
+            prov["hyp:" + k] = {"origine": "jeu de données TERRITEAU" if not gabarit_fictif else "gabarit FICTIF",
+                                "statut": "référence par défaut"}
+            if isinstance(h.get("valeur"), (int, float)):
+                manques.append(f"Hypothèse « {h.get('libelle', k)} » : pas de valeur locale – référence par défaut")
+
+    # Leviers : valeurs locales (coûts, effets, paramètres)
+    lv = en_vigueur(dossier["leviers_valeurs"], lambda r: (r.get("_levier"), r.get("Bloc"), r.get("Cle_parametre")))
+    par_id = {l["id"]: l for l in d["leviers"]}
+    leviers_locaux: Dict[str, Dict[str, Any]] = {}
+    for (lid, bloc, k), r in lv.items():
+        jetons[f"lev:{lid}.{bloc}.{k}"] = jeton(r)
+        if lid not in par_id or bloc not in ("couts", "effet", "parametres") or r.get("Valeur_numerique") is None:
+            continue
+        x = leviers_locaux.setdefault(lid, {})
+        x.setdefault(bloc, {})[k] = r["Valeur_numerique"]
+        x["statut"] = STATUT_MOTEUR.get(r.get("Statut_donnee") or "", "locale")
+        x["source"] = r.get("Source_detail") or ""
+        prov[f"lev:{lid}.{bloc}.{k}"] = {"origine": "Grist (valeur locale)", "statut": r.get("Statut_validation"), "version": r.get("Version")}
+
+    # Scénarios : définition complète enregistrée dans Grist (la référence S0 n'est jamais remplacée par une variante)
+    for r in dossier["scenarios"]:
+        if not r.get("Definition_complete"):
+            continue
+        try:
+            sc = json.loads(r["Definition_complete"])
+        except ValueError:
+            continue
+        sc["id"] = r.get("Code") or sc.get("id")
+        sc["statut_grist"] = r.get("Statut_validation")
+        i = next((n for n, x in enumerate(d["scenarios"]) if x["id"] == sc["id"]), None)
+        if i is None:
+            d["scenarios"].append(sc)
+        elif sc["id"] != "S0" or r.get("Statut_validation") == "validé":
+            d["scenarios"][i] = sc
+
+    d.setdefault("abaques", jeu)
+    d["_grist"] = {"code": p["Code"], "ptge_id": p["id"], "nom": p.get("Nom"), "jeu": jeu, "gabarit_fictif": gabarit_fictif,
+                   "provenance": prov, "manques": manques, "jetons": jetons, "valeurs": valeurs, "leviers_locaux": leviers_locaux,
+                   "charge_le": maintenant()}
+    return d
+
+
+def aligner(e: Dict[str, Any], d: Dict[str, Any]) -> Dict[str, Any]:
+    """Reporte dans le registre les valeurs locales de Grist (Grist fait foi pour ce PTGE)."""
+    gr = d.get("_grist")
+    if not gr:
+        return e
+    for k, v in gr.get("valeurs", {}).items():
+        e.setdefault("valeurs", {})[k] = v["valeur"]
+        e.setdefault("statuts_valeurs", {})[k] = v["statut"]
+        e.setdefault("sources_valeurs", {})[k] = v["source"]
+    for lid, x in gr.get("leviers_locaux", {}).items():
+        y = e.setdefault("leviers_locaux", {}).setdefault(lid, {})
+        for bloc in ("couts", "effet", "parametres"):
+            if x.get(bloc):
+                y.setdefault(bloc, {}).update(x[bloc])
+        y["statut"], y["source"] = x.get("statut", "locale"), x.get("source", "")
+    return e
+
+
+# ---------------------------------------------------------------------------------------------
+# 5. Écriture avec historique et contrôle des conflits
+# ---------------------------------------------------------------------------------------------
+def _journaliser(g, ptge_id, table, ident, avant, apres, auteur, source, st_avant, st_apres, action, origine="ANALYSE"):
+    g.ajouter("Journal", [{"PTGE": ptge_id, "Date": maintenant(), "Auteur": auteur, "Action": action, "Table_concernee": table,
+                           "Identifiant_enregistrement": ident, "Ancienne_valeur": "" if avant is None else str(avant),
+                           "Nouvelle_valeur": "" if apres is None else str(apres), "Source": source or "",
+                           "Statut_avant": st_avant or "", "Statut_apres": st_apres or "", "Origine": origine}])
+
+
+def _synchro(g, ptge_id, objet, ident, statut, erreur=""):
+    try:
+        g.ajouter("Synchronisations", [{"PTGE": ptge_id, "Date": maintenant(), "Sens": "TERRITEAU vers Grist", "Type_objet": objet,
+                                        "Identifiant_objet": ident, "Statut": statut, "Erreur": erreur, "Nombre_enregistrements": 1}])
+    except Exception:   # le journal des synchronisations ne doit pas faire échouer l'enregistrement lui-même
+        pass
+
+
+def _ecrire(g, table: str, ptge_id: int, cle_ligne: Dict[str, Any], ident: str, valeur: float, statut_donnee: str,
+            source: str, auteur: str, jeton_attendu: Optional[str], d: Dict[str, bool], extra: Optional[Dict[str, Any]] = None,
+            unite: str = "") -> Dict[str, Any]:
+    if not d.get("modifier"):
+        raise Refus("Vous n'avez pas le droit de modifier les données de ce PTGE.")
+    lignes = g.lire(table, {"PTGE": [ptge_id], **{k: [v] for k, v in cle_ligne.items()}})
+    act = en_vigueur(lignes, lambda r: 0).get(0)
+    if jeton_attendu is not None and jeton(act) != jeton_attendu:
+        _synchro(g, ptge_id, table, ident, "conflit", "valeur modifiée par ailleurs depuis l'ouverture")
+        return {"statut": "conflit", "actuelle": act.get("Valeur_numerique") if act else None,
+                "auteur": (act or {}).get("Auteur") or "", "statut_validation": (act or {}).get("Statut_validation"),
+                "jeton": jeton(act)}
+    champs = {"Valeur_numerique": float(valeur), "Statut_donnee": statut_donnee or "locale", "Source_detail": source or "",
+              "Auteur": auteur, "Date_maj": maintenant(), **(extra or {})}
+    if unite:
+        champs["Unite"] = unite
+    avant = act.get("Valeur_numerique") if act else None
+    st_avant = act.get("Statut_validation") if act else None
+    if act is None:
+        nouvelle = {"PTGE": ptge_id, **cle_ligne, **champs, "Version": 1, "Statut_validation": "proposé", "Date_collecte": aujourdhui()}
+        rid = g.ajouter(table, [nouvelle])[0]
+        action, version, st_apres = "Création d'une valeur locale", 1, "proposé"
+    elif st_avant == "validé":
+        # une valeur validée n'est jamais modifiée : nouvelle version qui la remplace, l'ancienne reste dans l'historique
+        version = (act.get("Version") or 1) + 1
+        nouvelle = {"PTGE": ptge_id, **cle_ligne, **champs, "Version": version, "Remplace": act["id"], "Statut_validation": "proposé",
+                    "Date_collecte": aujourdhui()}
+        rid = g.ajouter(table, [nouvelle])[0]
+        action, st_apres = f"Nouvelle version {version} proposée (remplace la version validée {act.get('Version') or 1})", "proposé"
+    else:
+        rid, version = act["id"], (act.get("Version") or 1)
+        st_apres = st_avant if st_avant in ("proposé", "en cours") else "proposé"
+        g.modifier(table, [{"id": rid, **champs, "Statut_validation": st_apres}])
+        action = "Modification d'une valeur non validée"
+    _journaliser(g, ptge_id, table, ident, avant, valeur, auteur, source, st_avant, st_apres, action)
+    _synchro(g, ptge_id, table, ident, "ok")
+    nouv = {"id": rid, "Valeur_numerique": float(valeur), "Statut_validation": st_apres, "Version": version}
+    return {"statut": "ok", "id": rid, "version": version, "statut_validation": st_apres, "jeton": jeton(nouv), "action": action}
+
+
+def ecrire_hypothese(g, ptge_id: int, cle: str, valeur: float, statut_donnee: str, source: str, auteur: str,
+                     jeton_attendu: Optional[str], d: Dict[str, bool], unite: str = "") -> Dict[str, Any]:
+    ref = g.lire("Hypotheses_ref", {"Code": [cle]})
+    extra = {"Hypothese_ref": ref[0]["id"]} if ref else {}
+    return _ecrire(g, "Hypotheses", ptge_id, {"Cle": cle}, cle, valeur, statut_donnee, source, auteur, jeton_attendu, d, extra, unite)
+
+
+def ecrire_levier(g, ptge_id: int, levier: str, bloc: str, cle: str, valeur: float, statut_donnee: str, source: str, auteur: str,
+                  jeton_attendu: Optional[str], d: Dict[str, bool]) -> Dict[str, Any]:
+    lev = g.lire("Leviers", {"Code": [levier]})
+    if not lev:
+        raise LookupError(f"Levier {levier} absent du catalogue national.")
+    return _ecrire(g, "Leviers_valeurs", ptge_id, {"Levier": lev[0]["id"], "Bloc": bloc, "Cle_parametre": cle},
+                   f"{levier}.{bloc}.{cle}", valeur, statut_donnee, source, auteur, jeton_attendu, d)
+
+
+def tracer_ouverture(g, ptge_id: int, auteur: str, n_manques: int) -> None:
+    try:
+        g.ajouter("Synchronisations", [{"PTGE": ptge_id, "Date": maintenant(), "Sens": "Grist vers TERRITEAU", "Type_objet": "ouverture du PTGE",
+                                        "Statut": "ok", "Erreur": f"{n_manques} données manquantes signalées" if n_manques else "",
+                                        "Identifiant_objet": auteur}])
+        g.modifier("PTGE", [{"id": ptge_id, "Date_derniere_synchronisation": maintenant(), "Statut_synchronisation": "ok"}])
+    except Exception:
+        pass

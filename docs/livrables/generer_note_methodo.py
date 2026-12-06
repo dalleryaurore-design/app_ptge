@@ -156,7 +156,7 @@ def sections_garonne_amont(d):
               "0,13 €/m³) ; l'ouvrage est supposé amorti pour les irrigants installés (à valider) ;",
               "charges **fixes** et **variables**, coût total **avec et sans subvention**, **gain** = supplément de "
               "rendement × prix, **bilan**, **prix d'équilibre** et gain de rendement minimal."])
-    para(d, "Ce compte s'affiche dans AG-EAU-RA (Séance → Comprendre → par type → détail d'une exploitation). C'est une "
+    para(d, "Ce compte s'affiche dans AGORA (Séance → Comprendre → par type → détail d'une exploitation). C'est une "
             "lecture : l'énergie, la redevance et l'ASA sont déjà dans la marge brute du moteur, l'amortissement dans "
             "les charges de structure et les annuités du RICA ; il n'est pas ajouté une seconde fois au revenu.",
             italique=True)
@@ -218,7 +218,7 @@ def main():
         "Les résultats sont présentés **séparément**, sans note globale : par acteur, par sous-bassin, par type "
         "d'exploitation et par filière, avec une **analyse multicritère** où chaque collège applique ses propres poids.",
         "Deux espaces : **ANALYSE** pour le bureau d'études (données, hypothèses, scénarios, analyses, rapport) et "
-        "**AG-EAU-RA** pour l'animateur (préparation des ateliers, séance, variantes en direct, registre, compte rendu).",
+        "**AGORA** pour l'animateur (préparation des ateliers, séance, variantes en direct, registre, compte rendu).",
         "Le moteur tourne aujourd'hui sur un **territoire de démonstration fictif** (« Val de Lise »). Le territoire "
         "test réel, **Garonne Amont**, est en cours d'intégration : périmètre, RPG, irrigation RA 2020 et besoins CropWat "
         "sont faits ; la typologie et le raccordement au moteur restent à faire.",
@@ -324,7 +324,7 @@ def main():
             "JSON historisé.")
     tableau(d, ["Élément", "Rôle"], [
         ["**ANALYSE** (analyse)", "Espace du bureau d'études et des experts : projet, carte du territoire, diagnostic, typologie, hypothèses et référence, leviers et scénarios, analyses, rapport et export Excel."],
-        ["**AG-EAU-RA** (concertation)", "Espace de l'animateur : état de la démarche, préparation d'un atelier, séance, répartition de l'eau, registre des propositions et engagements, compte rendu."],
+        ["**AGORA** (concertation)", "Espace de l'animateur : état de la démarche, préparation d'un atelier, séance, répartition de l'eau, registre des propositions et engagements, compte rendu."],
         ["`moteur/scenario.py`", "Cœur du calcul : contexte, préparation des types, offre en eau, simulation par année type, agrégation, évaluation (VAN, coût public, coût-efficacité), sensibilité."],
         ["`moteur/exploitation.py`", "Modèle d'exploitation type : allocation de l'eau par tranches de 10 mm, compte de résultat."],
         ["`moteur/courbes.py`", "Courbes rendement-volume : abaques OPTIRRIG ou courbe à trois points."],
@@ -469,7 +469,7 @@ def main():
         ["Seuil de revenu par UTA familiale", "15 000 €", "Un peu moins d'un SMIC net annuel"],
         ["Prix (maïs grain, soja, sorgho, blé…)", "190, 420, 175, 215 €/t…", "FranceAgriMer, démonstration ; sorgho = 92 % du maïs"],
     ], [7, 3.3, 6.3])
-    para(d, "Dans AG-EAU-RA, un participant peut **contester** une hypothèse. L'animateur voit immédiatement si les "
+    para(d, "Dans AGORA, un participant peut **contester** une hypothèse. L'animateur voit immédiatement si les "
             "conclusions changent avec la valeur proposée (« Les conclusions changent-elles avec cette valeur ? »). "
             "La contestation est enregistrée dans le registre et le journal.")
 
@@ -569,11 +569,11 @@ def main():
         ["Diagnostic", "Dépendance des exploitations à l'irrigation, situations critiques, exploitations types, filières, sous-bassins."],
         ["Typologie", "Fiches des exploitations types : assolement, résultats actuels."],
         ["Hypothèses et référence", "Choix des composantes de la référence ; référence selon la trajectoire climatique ; bibliothèque d'hypothèses modifiable (avec retour au défaut) ; courbes rendement-volume."],
-        ["Leviers et scénarios", "Composer, modifier, supprimer un scénario ; vérifier une variante issue d'AG-EAU-RA ; catalogue des leviers."],
+        ["Leviers et scénarios", "Composer, modifier, supprimer un scénario ; vérifier une variante issue d'AGORA ; catalogue des leviers."],
         ["Analyses", "Exploitations, filières, intérêt collectif et intérêt des irrigants, qui paie qui gagne, récupération des coûts des retenues, coût-efficacité de chaque levier, classements par collège, répartition entre types, sensibilité."],
         ["Rapport", "Synthèse ou rapport détaillé imprimable (8 parties) ; export Excel avec formules."],
     ], [4, 12.6])
-    h(d, "7.2 AG-EAU-RA : l'espace de l'animateur", 2)
+    h(d, "7.2 AGORA : l'espace de l'animateur", 2)
     tableau(d, ["Fonction", "Ce que l'animateur peut faire"], [
         ["Accueil", "Voir où en est la démarche (4 étapes PTGE), le territoire en quatre chiffres, accéder aux actions."],
         ["Préparer un atelier", "Choisir un des 8 ateliers types (diagnostic, référence, scénarios, effets, répartition, actions, financement, suivi). L'outil propose un déroulé, des questions à poser, ce qu'il faut préparer, et récupère automatiquement les résultats utiles ; choisir les scénarios à afficher ; créer la séance."],
@@ -647,7 +647,7 @@ def main():
         ["Besoins et abaque", "Package R CropWat 0.3.0 (INRAE, FAO-56/33), provisoire ; OPTIRRIG à venir", "cropwat/*, abaques/garonne_amont/cropwat_garonne_amont.csv (cropwat_abaque.R, abaque_construire.py)", "Hypothèses › courbes ; détail d'un type"],
         ["Prix, rendements, coûts d'irrigation", "Référentiel app_cout_irrigation_v3 (FranceAgriMer, Agreste, Chambres d'agriculture 2025, Arvalis, Serra-Wittling 2017, AEAG 2025, CGEDD 2020…)", "referentiels/irrigation_v3.json (extraire_referentiel_v3.py)", "Hypothèses ; compte de l'irrigation"],
         ["Typologie et territoire", "Assemblage des données ci-dessus", "typologie/garonne_amont_typologie.json ; territoire_garonne_amont.json", "Toute l'appli"],
-        ["Résultats de référence", "Moteur ANALYSE", "resultats/garonne_amont_reference.json (resultats_territoire.py)", "AG-EAU-RA ; ANALYSE › Analyses"],
+        ["Résultats de référence", "Moteur ANALYSE", "resultats/garonne_amont_reference.json (resultats_territoire.py)", "AGORA ; ANALYSE › Analyses"],
         ["Étude 2020 (comparaison seulement)", "Eaucéa, Cadrage socio-économique du PTGA, nov. 2020", "docs/garonne_amont/comparaison_etude_2020.md (fiches_garonne_amont.py)", "–"],
         ["Fond de carte", "IGN, Plan IGN (WMTS)", "–", "Carte"],
         ["Méthode économique", "Guide INRAE (Loubier et al.)", "moteur/", "ACB, VAN, FNTA, annexe 6"],

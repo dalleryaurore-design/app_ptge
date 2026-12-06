@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-Couche de service : calcule tout ce qu'affichent ANALYSE et AG-EAU-RA à partir de l'état du projet,
+Couche de service : calcule tout ce qu'affichent ANALYSE et AGORA à partir de l'état du projet,
 avec un cache (les mêmes hypothèses donnent toujours les mêmes résultats).
 """
 from __future__ import annotations
@@ -43,7 +43,7 @@ def ctx_de(data, etat):
 
 def calculer(data, etat) -> Dict[str, Any]:
     """Situation actuelle, référence, scénarios, évaluations et analyse multicritère."""
-    cle = _cle("tout", etat.get("valeurs"), etat.get("reference"), etat.get("scenarios"))
+    cle = _cle("tout", data.get("id"), data.get("_surcharges"), etat.get("valeurs"), etat.get("reference"), etat.get("scenarios"))
 
     def f():
         ctx = ctx_de(data, etat)
@@ -249,7 +249,7 @@ def detail_type(calc, sid, tid, annee="mediane"):
 # ---------------------------------------------------------------------------------------------
 def comparer_regles(data, etat, sid="S0", annee_id="seche5", volume_mm3: Optional[float] = None,
                     regles: Optional[List[Dict[str, Any]]] = None) -> Dict[str, Any]:
-    cle = _cle("rep", etat.get("valeurs"), etat.get("reference"), etat.get("scenarios"), sid, annee_id, volume_mm3, regles)
+    cle = _cle("rep", data.get("id"), data.get("_surcharges"), etat.get("valeurs"), etat.get("reference"), etat.get("scenarios"), sid, annee_id, volume_mm3, regles)
 
     def f():
         ctx = ctx_de(data, etat)
@@ -314,7 +314,7 @@ def comparer_regles(data, etat, sid="S0", annee_id="seche5", volume_mm3: Optiona
 # Variante en séance
 # ---------------------------------------------------------------------------------------------
 def variante(data, etat, base_id: str, reglages: Dict[str, Any]) -> Dict[str, Any]:
-    """Scénario dérivé d'un scénario existant par quelques réglages simples (curseurs d'AG-EAU-RA)."""
+    """Scénario dérivé d'un scénario existant par quelques réglages simples (curseurs d'AGORA)."""
     base = next((s for s in etat["scenarios"] if s["id"] == base_id), etat["scenarios"][0])
     sc = json.loads(json.dumps(base))
     lev = sc.setdefault("leviers", {})

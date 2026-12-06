@@ -5,7 +5,7 @@
 <div class="fr-container fr-mt-4w">
   {{ m.fil([('ANALYSE', url_for('projet')), ('Typologie', None)]) }}
   <h1 class="fr-h3">Exploitations types</h1>
-  <p>Chaque type représente un groupe d'exploitations aux fonctionnements proches. Construits à partir du RPG, du recensement agricole et du RICA, puis validés en atelier. <span class="fr-badge fr-badge--sm fr-badge--success">Typologie validée – atelier du 14 avril 2026 (fictif)</span></p>
+  <p>Chaque type représente un groupe d'exploitations aux fonctionnements proches. Construits à partir du RPG, du recensement agricole et du RICA, puis validés en atelier. Typologie de {{ REF.n_types }} types : {{ m.validation(REF.statut_typologie) }}{% if REF.date_typologie %} ({{ REF.date_typologie }}){% endif %}</p>
   <p class="fr-text--xs">Les données individuelles ne sont jamais affichées : les types agrègent au moins 10 exploitations.</p>
 
   <div class="fr-grid-row fr-grid-row--gutters">

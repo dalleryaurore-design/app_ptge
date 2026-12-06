@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block titre %}TERRITEAU{% endblock %} – PTGE {{ TERRITOIRE.nom }}</title>
+  <title>{% block titre %}TERRITEAU{% endblock %} – PTGE {{ REF.nom }}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='dsfr/dsfr/dsfr.min.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='dsfr/utility/icons/icons.min.css') }}">
-  <link rel="icon" href="{{ url_for('static', filename='favicon/favicon.svg') }}" type="image/svg+xml">
+  <link rel="icon" href="{{ url_for('static', filename='img/territeau_favicon.png') }}" type="image/png">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
   {% block entete %}{% endblock %}
 </head>
@@ -18,24 +18,47 @@
   <div class="fr-header__body"><div class="fr-container"><div class="fr-header__body-row">
     <div class="fr-header__brand fr-enlarge-link">
       <div class="fr-header__brand-top">
-        <div class="fr-header__logo"><p class="fr-logo">République<br>Française</p></div>
+        <div class="fr-header__operator"><a href="{{ url_for('accueil') }}" title="Accueil TERRITEAU">
+          <img class="logo-territeau" src="{{ url_for('static', filename='img/territeau_symbole.png') }}" alt="TERRITEAU"></a></div>
         <div class="fr-header__navbar"><button class="fr-btn--menu fr-btn" data-fr-opened="false" aria-controls="modal-menu" aria-haspopup="menu" id="bouton-menu" title="Menu">Menu</button></div>
       </div>
       <div class="fr-header__service">
-        <a href="{{ url_for('accueil') }}" title="Accueil – AG-EAU-RA"><p class="fr-header__service-title">TERRITEAU <span class="fr-badge fr-badge--sm fr-badge--warning fr-ml-1v">Prototype</span></p></a>
-        <p class="fr-header__service-tagline">PTGE {{ TERRITOIRE.nom }} – analyse socio-économique et concertation</p>
+        <a href="{{ url_for('accueil') }}" title="Accueil"><p class="fr-header__service-title">TERRITEAU <span class="fr-badge fr-badge--sm fr-badge--warning fr-ml-1v">Prototype</span></p></a>
+        <p class="fr-header__service-tagline">Outil d'aide à l'analyse socio-économique et à la concertation des PTGE</p>
       </div>
     </div>
-    <div class="fr-header__tools"><div class="fr-header__tools-links"><ul class="fr-btns-group">
-      <li><a class="fr-btn fr-icon-team-line {% if espace == 'agora' %}espace-actif{% endif %}" href="{{ url_for('accueil') }}">AG-EAU-RA · concertation</a></li>
-      <li><a class="fr-btn fr-icon-compass-3-line {% if espace == 'boussole' %}espace-actif{% endif %}" href="{{ url_for('projet') }}">ANALYSE · analyse</a></li>
+    <div class="fr-header__tools"><div class="fr-header__tools-links">
+      <form method="get" action="{{ request.path }}" class="choix-ptge">
+        <label class="fr-label fr-text--xs" for="choix-ptge">PTGE consulté</label>
+        <select class="fr-select fr-select--sm" id="choix-ptge" name="ptge" onchange="this.form.submit()">
+          <optgroup label="Calculables dans TERRITEAU">
+          {% for p in PTGES if p.calculable %}<option value="{{ p.id }}" {% if p.donnees == TERRITOIRE_ID %}selected{% endif %}>{{ p.nom }}</option>{% endfor %}
+          </optgroup>
+          {% for bassin, liste in PTGES|rejectattr('calculable')|groupby('bassin') %}
+          <optgroup label="{{ bassin }} – recensés, données à importer">
+          {% for p in liste %}<option value="{{ p.id }}" disabled>{{ p.nom }}</option>{% endfor %}
+          </optgroup>{% endfor %}
+        </select>
+        <noscript><button class="fr-btn fr-btn--sm">Ouvrir</button></noscript>
+      </form>
+      <ul class="fr-btns-group">
+      <li><a class="fr-btn fr-icon-team-line {% if espace == 'agora' %}espace-actif{% endif %}" href="{{ url_for('accueil') }}">AGORA</a></li>
+      <li><a class="fr-btn fr-icon-compass-3-line {% if espace == 'boussole' %}espace-actif{% endif %}" href="{{ url_for('projet') }}">ANALYSE</a></li>
     </ul></div></div>
   </div></div></div>
   <div class="fr-header__menu fr-modal" id="modal-menu" aria-labelledby="bouton-menu"><div class="fr-container">
     <button class="fr-btn--close fr-btn" aria-controls="modal-menu" title="Fermer">Fermer</button>
     <nav class="fr-nav" id="navigation" role="navigation" aria-label="Menu principal"><ul class="fr-nav__list">
       {% if espace == 'boussole' %}
-        {% for cible, lib in [('projet','Projet'),('carte','Carte du territoire'),('diagnostic','Diagnostic'),('typologie','Typologie'),('hypotheses','Hypothèses et référence'),('scenarios','Leviers et scénarios'),('analyses','Analyses'),('rapport','Rapport et exports')] %}
+        {% set sous_donnees = ['donnees', 'carte', 'typologie', 'diagnostic'] %}
+        <li class="fr-nav__item"><a class="fr-nav__link" href="{{ url_for('projet') }}" {% if page == 'projet' %}aria-current="page"{% endif %}>Projet</a></li>
+        <li class="fr-nav__item">
+          <button class="fr-nav__btn" aria-expanded="false" aria-controls="menu-donnees" {% if page in sous_donnees %}aria-current="true"{% endif %}>1. Données et territoire</button>
+          <div class="fr-collapse fr-menu" id="menu-donnees"><ul class="fr-menu__list">
+            {% for cible, lib in [('donnees','Importer et configurer'),('carte','Carte du territoire'),('typologie','Typologie'),('diagnostic','Diagnostic')] %}
+            <li><a class="fr-nav__link" href="{{ url_for(cible) }}" {% if page == cible %}aria-current="page"{% endif %}>{{ lib }}</a></li>{% endfor %}
+          </ul></div></li>
+        {% for cible, lib in [('hypotheses','2. Scénario de référence'),('leviers','3. Leviers'),('scenarios','4. Scénarios'),('analyses','5. Analyses'),('rapport','6. Rapports et exports')] %}
         <li class="fr-nav__item"><a class="fr-nav__link" href="{{ url_for(cible) }}" {% if page == cible %}aria-current="page"{% endif %}>{{ lib }}</a></li>
         {% endfor %}
         <li class="fr-nav__item mode-switch"><div class="fr-toggle fr-toggle--label-left">
@@ -52,16 +75,25 @@
 <div class="bandeau-demo"><div class="fr-container"><span class="fr-icon-info-fill fr-icon--sm" aria-hidden="true"></span>
   {% if TERRITOIRE_ID == 'demo' %}Démonstration : le territoire du {{ TERRITOIRE.nom }} et toutes les valeurs sont <strong>fictifs</strong>. Les résultats sont calculés par le moteur de l'application.
   {% else %}<strong>Document de travail</strong> – {{ TERRITOIRE.avertissement }}{% endif %}
-  {% if PROTEGE %}<span class="fr-ml-2w">{% if CONNECTE %}Modification autorisée · <a href="{{ url_for('deconnexion') }}">se déconnecter</a>{% else %}Lecture seule · <a href="{{ url_for('connexion', suite=request.path) }}">se connecter pour modifier</a>{% endif %}</span>{% endif %}
+  {% if GRIST_PTGE %}<span class="fr-ml-2w">Référentiel national : <strong>{{ GRIST_PTGE.code }}</strong> ouvert depuis Grist
+    ({% if LIEN_GRIST.droits.modifier %}modification{% else %}lecture seule{% endif %}{% if UTILISATEUR %}, {{ UTILISATEUR.nom }}{% endif %})
+    · <a href="{{ url_for('ouvrir_ptge', code=GRIST_PTGE.code) }}">actualiser depuis Grist</a>
+    · <a href="{{ url_for('quitter_ptge') }}">quitter</a> · <a href="{{ url_for('deconnexion_referentiel') }}">se déconnecter</a></span>
+  {% elif PROTEGE %}<span class="fr-ml-2w">{% if CONNECTE %}Modification autorisée · <a href="{{ url_for('deconnexion') }}">se déconnecter</a>{% else %}Lecture seule · <a href="{{ url_for('connexion', suite=request.path) }}">se connecter pour modifier</a>{% endif %}</span>{% endif %}
 </div></div>
 
 <main id="contenu" role="main" tabindex="-1" class="fr-pb-6w">
   {% if erreur %}<div class="fr-container fr-mt-4w"><div class="fr-alert fr-alert--error"><p>{{ erreur }}</p></div></div>{% endif %}
+  {% if ALERTE_GRIST %}<div class="fr-container fr-mt-2w"><div class="fr-alert fr-alert--warning fr-alert--sm"><p>{{ ALERTE_GRIST }}</p></div></div>{% endif %}
+  {% if GRIST_PTGE and GRIST_PTGE.gabarit_fictif %}<div class="fr-container fr-mt-2w"><div class="fr-alert fr-alert--warning fr-alert--sm"><p>
+    <strong>{{ GRIST_PTGE.nom }}</strong> n'a pas encore de jeu de données TERRITEAU : la typologie, les cultures et les filières viennent du
+    territoire <strong>fictif</strong> de démonstration. Les résultats ne décrivent pas ce territoire. Voir « Données et territoire » pour la liste des données à compléter.</p></div></div>{% endif %}
   {% block contenu %}{% endblock %}
 </main>
 
 <footer class="fr-footer" role="contentinfo"><div class="fr-container"><div class="fr-footer__body">
-  <div class="fr-footer__brand fr-enlarge-link"><a href="{{ url_for('accueil') }}" title="Accueil"><p class="fr-logo">République<br>Française</p></a></div>
+  <div class="fr-footer__brand fr-enlarge-link"><a href="{{ url_for('accueil') }}" title="Accueil TERRITEAU">
+    <img class="logo-territeau logo-pied" src="{{ url_for('static', filename='img/territeau_symbole.png') }}" alt="TERRITEAU"></a></div>
   <div class="fr-footer__content"><p class="fr-footer__content-desc">Prototype TERRITEAU – SGPE, en lien avec l'INRAE (UMR G-EAU). Le moteur réutilise les conventions de calcul de l'application d'analyse financière de l'irrigation (app_cout_irrigation_v3) et prépare l'intégration des abaques OPTIRRIG.</p></div>
 </div></div></footer>
 

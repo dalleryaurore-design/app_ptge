@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 {% import "_macros.html" as m with context %}
-{% block titre %}ANALYSE – Leviers et scénarios{% endblock %}
+{% block titre %}ANALYSE – Scénarios{% endblock %}
 {% block contenu %}
 <div class="fr-container fr-mt-4w">
-  {{ m.fil([('ANALYSE', url_for('projet')), ('Leviers et scénarios', None)]) }}
-  <h1 class="fr-h3">Leviers et scénarios</h1>
-  <p>Un scénario combine des leviers, chacun avec un taux d'adoption, un taux d'aide et une durée de déploiement. Les variantes construites en séance dans AG-EAU-RA arrivent ici avec le statut « exploratoire » : le bureau d'études les vérifie avant de les présenter comme résultats.</p>
+  {{ m.fil([('ANALYSE', url_for('projet')), ('Scénarios', None)]) }}
+  <h1 class="fr-h3">Composer les scénarios</h1>
+  <p>Un scénario combine des leviers, chacun avec un taux d'adoption, un taux d'aide et une durée de déploiement. Les variantes construites en séance dans AGORA arrivent ici avec le statut « exploratoire » : le bureau d'études les vérifie avant de les présenter comme résultats.</p>
 
   {% for s in scenarios %}
   {% set ev = calc.ev.get(s.id) %}
@@ -56,19 +56,6 @@
     <button class="fr-btn fr-icon-add-line fr-btn--icon-left">Créer</button>
   </form>
 
-  <h2 class="fr-h5 fr-mt-5w">Catalogue des leviers</h2>
-  <div class="fr-grid-row fr-grid-row--gutters">
-    {% for l in leviers %}
-    <div class="fr-col-12 fr-col-md-6 fr-col-lg-4"><div class="panneau" style="height:100%">
-      <p class="fr-text--xs fr-mb-1v">{{ l.famille }}</p>
-      <h3 class="fr-h6 fr-mb-1w">{{ l.libelle }}</h3>
-      <p class="fr-text--sm fr-mb-1v"><strong>Eau.</strong> {{ l.hydro }}</p>
-      <p class="fr-text--sm fr-mb-1v"><strong>Agronomie.</strong> {{ l.agro }}</p>
-      <p class="fr-text--sm fr-mb-1v"><strong>Économie.</strong> {{ l.eco }}</p>
-      <p class="fr-text--xs fr-mb-1v">Financeurs : {{ l.financeurs }} · Conditions : {{ l.conditions }}{% if l.synergies %} · Synergies : {{ l.synergies }}{% endif %}</p>
-      <p class="fr-mb-0">{{ m.statut(l.statut) }} <span class="fr-text--xs">{{ l.source }}</span></p>
-    </div></div>
-    {% endfor %}
-  </div>
+  <p class="fr-mt-3w"><a class="fr-link fr-icon-arrow-right-line fr-link--icon-right" href="{{ url_for('leviers') }}">Fiches des leviers et saisie de leurs données économiques</a></p>
 </div>
 {% endblock %}

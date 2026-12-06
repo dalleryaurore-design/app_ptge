@@ -3,23 +3,63 @@
 {% block titre %}Tableau de bord{% endblock %}
 {% block contenu %}
 <div class="fr-container fr-mt-4w">
-  <div class="fr-grid-row fr-grid-row--gutters fr-grid-row--middle">
-    <div class="fr-col-12 fr-col-md-8">
-      <h1 class="fr-h2 fr-mb-1w">PTGE {{ TERRITOIRE.nom }}</h1>
-      <p class="fr-text--lg fr-mb-0">{{ TERRITOIRE.structure_porteuse }}{% if TERRITOIRE.surface_km2 %} · {{ TERRITOIRE.surface_km2|n }} km²{% endif %} · {{ TERRITOIRE.sous_bassins|length }} sous-bassins</p>
-    </div>
+  <div class="fr-grid-row fr-grid-row--gutters fr-grid-row--middle fr-mb-2w">
+    <div class="fr-col-12 fr-col-md-8"><h1 class="fr-h2 fr-mb-0">PTGE {{ REF.nom }}</h1></div>
     <div class="fr-col-12 fr-col-md-4 fr-grid-row fr-grid-row--right">
-      <a class="fr-btn fr-btn--lg fr-icon-calendar-event-line fr-btn--icon-left" href="{{ url_for('preparer') }}">Préparer un atelier</a>
+      <a class="fr-btn fr-icon-calendar-event-line fr-btn--icon-left" href="{{ url_for('preparer') }}">Préparer un atelier</a>
     </div>
   </div>
 
-  <h2 class="fr-h5 fr-mt-3w fr-mb-1w">Où en est la démarche ?</h2>
-  <div class="demarche" role="list">
-    {% for num, lib in etapes %}
-    <div class="etape {% if num < TERRITOIRE.etape_ptge %}faite{% elif num == TERRITOIRE.etape_ptge %}courante{% endif %}" role="listitem">
-      <span class="fr-text--xs">Étape {{ num }}{% if num < TERRITOIRE.etape_ptge %} · faite{% elif num == TERRITOIRE.etape_ptge %} · en cours{% endif %}</span><br>{{ lib }}
+  <div class="fr-grid-row fr-grid-row--gutters">
+    {# Fiche de synthèse : tout vient du référentiel unique (REF) #}
+    <div class="fr-col-12 fr-col-lg-6">
+      <div class="panneau fiche-ptge">
+        <h2 class="fr-h5">Fiche de synthèse</h2>
+        <div class="fr-table tableau-compact fr-mb-0"><table><caption>Fiche du PTGE</caption><tbody>
+          <tr><th>Structure porteuse</th><td>{{ REF.structure_porteuse or '–' }}</td></tr>
+          <tr><th>Couverture</th><td>{% if REF.surface_km2 %}{{ REF.surface_km2|n }} km²{% else %}surface à renseigner{% endif %}{% if REF.departements %} · départements {{ REF.departements|join(', ') }}{% endif %}{% if REF.n_communes %} · {{ REF.n_communes|n }} communes{% endif %}</td></tr>
+          <tr><th>Périmètre</th><td class="fr-text--sm">{{ REF.perimetre }}</td></tr>
+          <tr><th>Sous-bassins</th><td>{{ REF.n_sous_bassins }} : {{ REF.sous_bassins|map(attribute='nom')|join(' ; ') }}</td></tr>
+          <tr><th>Gestion collective</th><td>{{ REF.ougc|join(' ; ') or '–' }}</td></tr>
+          <tr><th>Volume prélevable</th><td>{% if REF.volume_prelevable_mm3 %}{{ REF.volume_prelevable_mm3|n(1) }} Mm³{% endif %}{% if REF.reduction_pct %} · baisse réglementaire de {{ REF.reduction_pct|n(1) }} %{% endif %}</td></tr>
+          <tr><th>Agriculture</th><td>{{ REF.n_exploitations|n }} exploitations en {{ REF.n_types }} types {{ m.validation(REF.statut_typologie) }} · {{ REF.n_filieres }} filière{{ 's' if REF.n_filieres > 1 }}</td></tr>
+          <tr><th>Scénarios</th><td>{{ cartes|length }} · {{ REF.n_leviers }} leviers au catalogue</td></tr>
+        </tbody></table></div>
+        <a class="fr-link fr-text--sm" href="{{ url_for('donnees') }}">Voir et corriger le référentiel</a>
+      </div>
     </div>
-    {% endfor %}
+
+    {# Avancement : étapes dépliables, arbitrages restants, chantiers et livrables #}
+    <div class="fr-col-12 fr-col-lg-6">
+      <div class="panneau">
+        <h2 class="fr-h5">Avancement de la démarche</h2>
+        <div class="fr-accordions-group">
+        {% for et in avance %}
+        <section class="fr-accordion" id="etape-{{ et.num }}">
+          <h3 class="fr-accordion__title"><button class="fr-accordion__btn" aria-expanded="{{ 'true' if et.statut == 'en_cours' else 'false' }}" aria-controls="av-{{ et.num }}">
+            <span class="etape-num etape-{{ et.statut }}">{{ et.num }}</span>&nbsp;{{ et.titre }}&nbsp;{{ m.validation(et.statut) }}
+            {% if et.arbitrages %}<span class="fr-text--xs fr-ml-1w">{{ et.arbitrages|length }} arbitrage{{ 's' if et.arbitrages|length > 1 }} restant{{ 's' if et.arbitrages|length > 1 }}</span>{% endif %}</button></h3>
+          <div class="fr-collapse" id="av-{{ et.num }}">
+            {% if et.arbitrages %}<p class="fr-text--sm fr-mb-1v"><strong>Arbitrages restants</strong></p>
+            <ul class="fr-text--sm">{% for a in et.arbitrages[:8] %}<li>{{ a }}</li>{% endfor %}{% if et.arbitrages|length > 8 %}<li><em>et {{ et.arbitrages|length - 8 }} autres</em></li>{% endif %}</ul>{% endif %}
+            <p class="fr-text--sm fr-mb-1v"><strong>Chantiers</strong></p>
+            <ul class="liste-suivi fr-text--sm">{% for c in et.chantiers %}<li>{{ m.validation(c.statut) }} {{ c.libelle }}
+              {% if c.statut != 'valide' %}<form method="post" action="{{ url_for('maj_etape') }}" class="inline"><input type="hidden" name="etape" value="{{ et.num }}"><input type="hidden" name="chantier" value="{{ c.libelle }}"><input type="hidden" name="etat" value="fait"><button class="fr-btn fr-btn--tertiary-no-outline fr-btn--sm">marquer fait</button></form>{% endif %}</li>{% endfor %}</ul>
+            <p class="fr-text--sm fr-mb-1v"><strong>Livrables</strong></p>
+            <ul class="liste-suivi fr-text--sm">{% for l in et.livrables %}<li>{{ m.validation(l.statut) }} {% if l.lien %}<a href="{{ l.lien }}" target="_blank" rel="noopener">{{ l.libelle }}</a>{% else %}{{ l.libelle }}{% endif %}
+              {% if l.statut != 'valide' %}<form method="post" action="{{ url_for('maj_etape') }}" class="inline"><input type="hidden" name="etape" value="{{ et.num }}"><input type="hidden" name="livrable" value="{{ l.libelle }}"><input type="hidden" name="etat" value="fait"><input class="fr-input fr-input--sm" name="lien" placeholder="lien du document (facultatif)"><button class="fr-btn fr-btn--tertiary-no-outline fr-btn--sm">déposé</button></form>{% endif %}</li>{% endfor %}</ul>
+            <form method="post" action="{{ url_for('maj_etape') }}" class="fr-mt-1w">
+              <input type="hidden" name="etape" value="{{ et.num }}">
+              <select class="fr-select fr-select--sm" name="statut" aria-label="Statut de l'étape" style="display:inline-block;width:auto">
+                {% for k in ['a_venir', 'en_cours', 'valide'] %}<option value="{{ k }}" {% if et.statut == k %}selected{% endif %}>{{ VALIDATION[k][0] }}</option>{% endfor %}</select>
+              <button class="fr-btn fr-btn--secondary fr-btn--sm">Changer le statut</button>
+            </form>
+          </div>
+        </section>
+        {% endfor %}
+        </div>
+      </div>
+    </div>
   </div>
 
   <div class="fr-grid-row fr-grid-row--gutters">
@@ -83,8 +123,8 @@
   <div class="fr-callout fr-mt-5w">
     <p class="fr-callout__text fr-text--md">Les scénarios ne prédisent pas l'avenir : ils servent à tester collectivement des hypothèses. L'outil ne propose pas de solution optimale et ne fixe pas les droits à l'eau ; il donne des éléments objectifs pour négocier.</p>
   </div>
-  <form method="post" action="{{ url_for('reinitialiser') }}" class="fr-mt-2w no-print" onsubmit="return confirm('Revenir au projet de démonstration initial ? Les saisies seront effacées.');">
+  {% if REF.fictif %}<form method="post" action="{{ url_for('reinitialiser') }}" class="fr-mt-2w no-print" onsubmit="return confirm('Revenir au projet de démonstration initial ? Les saisies seront effacées.');">
     <button class="fr-btn fr-btn--tertiary fr-btn--sm fr-icon-refresh-line fr-btn--icon-left">Réinitialiser la démonstration</button>
-  </form>
+  </form>{% endif %}
 </div>
 {% endblock %}

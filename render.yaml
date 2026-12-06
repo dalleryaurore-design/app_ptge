@@ -22,5 +22,7 @@ services:
         sync: false
       - key: GRIST_DOC_ID          # identifiant du document « TERRITEAU – registres des projets »
         sync: false
+      - key: GRIST_REF_DOC_ID      # identifiant du référentiel national « TERRITEAU – PTGE » (ouverture /ptge/<code>)
+        sync: false
       - key: GRIST_SERVEUR
         value: https://docs.getgrist.com

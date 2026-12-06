@@ -2,7 +2,7 @@
 
 Outil d'aide à la décision pour les projets de territoire pour la gestion de l'eau (PTGE).
 
-- **AG-EAU-RA** (concertation) est le point d'entrée de l'animateur. Il couvre le tableau de bord de la démarche, la préparation des ateliers (8 types), la séance (comparer, comprendre, sujets en discussion, variante en direct), la répartition de l'eau, le registre et le compte rendu.
+- **AGORA** (concertation) est le point d'entrée de l'animateur. Il couvre le tableau de bord de la démarche, la préparation des ateliers (8 types), la séance (comparer, comprendre, sujets en discussion, variante en direct), la répartition de l'eau, le registre et le compte rendu.
 - **ANALYSE** (analyse) est l'espace du bureau d'études, en mode simplifié ou expert. Il couvre le projet, le diagnostic, la typologie, les hypothèses et la référence, les leviers et scénarios, les analyses et le rapport.
 
 > **Territoires** : **Garonne Amont** (données publiques assemblées, document de travail : typologie à valider, courbes rendement-volume provisoires CropWat en attendant OPTIRRIG) est chargé par défaut. Le « Val de Lise » est un territoire **fictif** de démonstration (`TERRITEAU_TERRITOIRE=demo`).
@@ -29,7 +29,7 @@ Aucune clé ni mot de passe ne doit être écrit dans le dépôt. Les données d
 
 | Dossier ou fichier | Rôle |
 |---|---|
-| `app.py` | Application Flask : routes AG-EAU-RA et ANALYSE, API de recalcul, export |
+| `app.py` | Application Flask : routes AGORA et ANALYSE, API de recalcul, export |
 | `moteur/courbes.py` | Courbes rendement-volume : abaques OPTIRRIG, ou à défaut courbe à 3 points (Y0, Ymax, V95). Réutilisable dans app_cout_irrigation_v3 |
 | `moteur/exploitation.py` | Exploitation type : allocation de l'eau par tranches de 10 mm, comptes (marge, EBE, revenu, VA) |
 | `moteur/repartition.py` | Règles de répartition, plancher, réallocation, indicateurs d'équité |

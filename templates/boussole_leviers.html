@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block titre %}ANALYSE – Leviers{% endblock %}
+{% block contenu %}
+<div class="fr-container fr-mt-4w">
+  {{ m.fil([('ANALYSE', url_for('projet')), ('Leviers', None)]) }}
+  <h1 class="fr-h3">Leviers du PTGE {{ REF.nom }}</h1>
+  <p>{{ REF.n_leviers }} leviers. Chaque fiche peut être complétée par une donnée locale (coût, effet, paramètre par défaut) avec sa source.
+     La saisie est enregistrée {% if GRIST_PTGE %}dans le référentiel national Grist (table Leviers_valeurs, avec historique){% else %}dans le registre du PTGE{% if GRIST %} (Grist){% endif %}{% endif %} et utilisée par tous les calculs ; la valeur d'origine reste visible.</p>
+  {% if message %}<div class="fr-alert fr-alert--{{ 'warning' if 'onflit' in message or 'Non enregistré' in message else 'info' }} fr-alert--sm fr-mb-3w"><p>{{ message }}</p></div>{% endif %}
+
+  {% for l in leviers %}
+  {% set loc = locaux.get(l.id, {}) %}
+  <section class="fr-accordion fr-mb-1w">
+    <h2 class="fr-accordion__title"><button class="fr-accordion__btn" aria-expanded="{{ 'true' if ouvert == l.id else 'false' }}" aria-controls="lv-{{ l.id }}">
+      {{ l.libelle }}&nbsp;<span class="fr-text--xs fr-ml-1w">{{ l.famille }}</span>&nbsp;{{ m.statut(l.statut) }}
+      {% if loc %}<span class="fr-badge fr-badge--sm fr-badge--new fr-ml-1w">donnée locale</span>{% endif %}</button></h2>
+    <div class="fr-collapse" id="lv-{{ l.id }}">
+      <div class="fr-grid-row fr-grid-row--gutters">
+        <div class="fr-col-12 fr-col-md-5">
+          <p class="fr-text--sm fr-mb-1v"><strong>Eau.</strong> {{ l.hydro }}</p>
+          <p class="fr-text--sm fr-mb-1v"><strong>Agronomie.</strong> {{ l.agro }}</p>
+          <p class="fr-text--sm fr-mb-1v"><strong>Économie.</strong> {{ l.eco }}</p>
+          <p class="fr-text--xs fr-mb-1v">Financeurs : {{ l.financeurs }} · Conditions : {{ l.conditions }}{% if l.synergies %} · Synergies : {{ l.synergies }}{% endif %}</p>
+          <p class="fr-text--xs">Source : {{ l.source }}{% if l.a_valider %} · <em>{{ l.a_valider }}</em>{% endif %}</p>
+        </div>
+        <div class="fr-col-12 fr-col-md-7">
+          <form method="post" action="{{ url_for('maj_levier') }}" class="panneau-gris">
+            <input type="hidden" name="id" value="{{ l.id }}">
+            {% if GRIST_PTGE %}{% set jl = {} %}{% for cj, jv in GRIST_PTGE.jetons.items() if cj.startswith('lev:' + l.id + '.') %}{% set _ = jl.update({cj: jv}) %}{% endfor %}
+            <input type="hidden" name="jetons" value="{{ jl|tojs }}">{% endif %}
+            <div class="fr-table tableau-compact fr-mb-1w"><table><caption>Données du levier</caption>
+              <thead><tr><th>Donnée</th><th>Valeur d'origine</th><th>Valeur locale</th></tr></thead>
+              <tbody>
+              {% for bloc, titre in [('couts', 'Coût'), ('effet', 'Effet'), ('parametres', 'Paramètre par défaut')] %}
+              {% for k, v0 in (origine[l.id][bloc] or {}).items() %}{% if v0 is not sameas true and v0 is not sameas false %}
+              <tr><td>{{ titre }} · {{ LIBELLES.get(k, k|replace('_', ' ')) }}</td><td class="num">{{ v0 }}</td>
+                <td><input class="fr-input" style="width:8rem;padding:.25rem .5rem" name="{{ bloc }}__{{ k }}" value="{{ (loc.get(bloc) or {}).get(k, '') }}" placeholder="{{ v0 }}"></td></tr>
+              {% endif %}{% endfor %}{% endfor %}
+              </tbody></table></div>
+            <div class="fr-grid-row fr-grid-row--gutters">
+              <div class="fr-col-12 fr-col-md-4"><div class="fr-select-group"><label class="fr-label" for="st-{{ l.id }}">Statut de la donnée</label>
+                <select class="fr-select" id="st-{{ l.id }}" name="statut">{% for st, s in STATUTS.items() %}<option value="{{ st }}" {% if (loc.statut or 'locale') == st %}selected{% endif %}>{{ s.libelle }}</option>{% endfor %}</select></div></div>
+              <div class="fr-col-12 fr-col-md-8"><div class="fr-input-group"><label class="fr-label" for="src-{{ l.id }}">Source (étude, devis, enquête…)</label>
+                <input class="fr-input" id="src-{{ l.id }}" name="source" value="{{ loc.source or '' }}" required></div></div>
+            </div>
+            <ul class="fr-btns-group fr-btns-group--inline-md fr-btns-group--sm">
+              <li><button class="fr-btn">Enregistrer et recalculer</button></li>
+              {% if loc %}<li><button class="fr-btn fr-btn--tertiary fr-icon-refresh-line fr-btn--icon-left" name="retablir" value="1">Revenir aux valeurs d'origine</button></li>{% endif %}
+            </ul>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}

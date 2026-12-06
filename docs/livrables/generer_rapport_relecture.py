@@ -79,7 +79,7 @@ def main():
     page_titre(d, "SGPE · document de travail pour relecture par les pairs",
                "TERRITEAU", "Description détaillée de l'application : écrans, fonctions, données et calculs",
                [f"Version du {DATE} · territoire test : PTGE Garonne Amont",
-                "Modules : ANALYSE (analyse socio-économique) et AG-EAU-RA (concertation)",
+                "Modules : ANALYSE (analyse socio-économique) et AGORA (concertation)",
                 "Méthode : guide INRAE d'analyse économique et financière des PTGE (Loubier, Garin, Hassenforder, Lejars)",
                 "Code source : github.com/dalleryaurore-design/app_ptge",
                 "Prototype : les données de Garonne Amont sont assemblées à partir de sources publiques ; la typologie, "
@@ -132,13 +132,13 @@ def main():
         ["**ANALYSE**", "Animateur du PTGE, bureau d'études, services de l'État",
          "Construire et documenter l'analyse : territoire, typologie, hypothèses, scénarios, analyses détaillées, rapport.",
          "Projet · Carte · Diagnostic · Typologie · Hypothèses et référence · Leviers et scénarios · Analyses (5 onglets) · Rapport et exports"],
-        ["**AG-EAU-RA**", "Participants des ateliers de concertation (comité de territoire, collèges)",
+        ["**AGORA**", "Participants des ateliers de concertation (comité de territoire, collèges)",
          "Présenter les résultats simplement, tester des variantes en séance, tracer les contestations, propositions et engagements.",
          "Tableau de bord · Préparer un atelier · Séance (4 onglets) · Répartition de l'eau · Registre · Compte rendu"],
     ], [2.6, 3.6, 5.0, 5.4], taille=9)
     para(d, "Les deux modules lisent les mêmes données et appellent le même moteur de calcul. Une valeur modifiée dans "
-            "ANALYSE (par exemple un prix) change immédiatement les résultats présentés dans AG-EAU-RA ; une variante "
-            "construite en séance dans AG-EAU-RA apparaît dans ANALYSE comme scénario « exploratoire », à vérifier par "
+            "ANALYSE (par exemple un prix) change immédiatement les résultats présentés dans AGORA ; une variante "
+            "construite en séance dans AGORA apparaît dans ANALYSE comme scénario « exploratoire », à vérifier par "
             "le bureau d'études.")
     h(d, "1.3 Fonctionnement technique", 2)
     tableau(d, ["Élément", "Choix", "Fichiers"], [
@@ -595,11 +595,11 @@ def main():
     saut(d)
 
     # -----------------------------------------------------------------------------------------
-    h(d, "6. Les écrans du module AG-EAU-RA")
-    para(d, "AG-EAU-RA présente les mêmes résultats à un public non spécialiste : peu d'indicateurs, toujours en écart à "
+    h(d, "6. Les écrans du module AGORA")
+    para(d, "AGORA présente les mêmes résultats à un public non spécialiste : peu d'indicateurs, toujours en écart à "
             "la référence, avec une explication à trois niveaux (point d'interrogation à côté de chaque indicateur : "
             "comprendre, calcul, limites).")
-    fiche_ecran(d, "6.1 Tableau de bord", "/", "a01_accueil", "AG-EAU-RA › Tableau de bord",
+    fiche_ecran(d, "6.1 Tableau de bord", "/", "a01_accueil", "AGORA › Tableau de bord",
                 "Voir où en est la démarche et ce qui reste à discuter.",
                 ["Les quatre étapes du PTGE et l'étape en cours.",
                  "Déjà validé, reste à discuter (hypothèses à examiner ou contestées, enjeux), scénarios disponibles, engagements.",
@@ -607,14 +607,14 @@ def main():
                  "Que voulez-vous faire ? Accès aux types d'ateliers."],
                 None, "Registre du projet ; résultats de la situation actuelle et de S0 (moyenne des années).",
                 "Aucun calcul propre.", "`app.py: accueil()`, `etape_demarche()`, `templates/agora_accueil.html`")
-    fiche_ecran(d, "6.2 Préparer un atelier", "/ageaura/preparer", "a02_preparer", "AG-EAU-RA › Préparer un atelier",
+    fiche_ecran(d, "6.2 Préparer un atelier", "/agora/preparer", "a02_preparer", "AGORA › Préparer un atelier",
                 "Aider l'animateur à préparer une séance.",
                 ["Huit types d'ateliers : diagnostic et enjeux, scénario de référence, comparaison des scénarios, effets économiques et financiers, règles de répartition, choix des actions, financements, suivi des engagements.",
                  "Pour chacun : objectif, déroulé proposé, questions à poser, ce qu'il faut préparer, ce qui est récupéré automatiquement, scénarios montrés.",
                  "Liste des séances passées et en cours."],
                 ["Créer une séance (titre, date, scénarios montrés) : elle s'ouvre sur l'onglet adapté."],
                 "Types d'ateliers (`moteur/textes.py`) ; registre.", "Aucun.", "`app.py: preparer()`, `creer_seance()`, `templates/agora_preparer.html`")
-    fiche_ecran(d, "6.3 Séance – Comparer les scénarios", "/ageaura/seance/<n>?onglet=comparer", "a03_seance_comparer",
+    fiche_ecran(d, "6.3 Séance – Comparer les scénarios", "/agora/seance/<n>?onglet=comparer", "a03_seance_comparer",
                 "Séance › Comparer les scénarios",
                 "Comparer d'un coup d'œil les scénarios retenus pour la séance.",
                 ["Une carte par scénario : six indicateurs (VA, revenu, emplois, prélèvements à l'étiage, exploitations sous le seuil, coût public) avec l'écart à la référence (vert favorable, rouge défavorable), VAN économique, coût par m³ gagné, mention « non dominé ».",
@@ -623,7 +623,7 @@ def main():
                 ["Tester une variante : six curseurs, résultat recalculé en direct, enregistrement comme scénario exploratoire."],
                 "Résultats des scénarios ; registre.", "Cartes (`service.cartes`) ; variantes (4.12).",
                 "`app.py: seance()`, `api_variante()`, `enregistrer_variante()`, `templates/agora_seance.html`")
-    fiche_ecran(d, "6.4 Séance – Comprendre les effets", "/ageaura/seance/<n>?onglet=comprendre", "a04_seance_comprendre_bassin",
+    fiche_ecran(d, "6.4 Séance – Comprendre les effets", "/agora/seance/<n>?onglet=comprendre", "a04_seance_comprendre_bassin",
                 "Séance › Comprendre les effets – bassin et acteurs (scénario S1)",
                 "Expliquer d'où viennent les écarts, en zoomant du bassin à l'exploitation.",
                 ["**Bassin et acteurs** : cascade de l'écart de VA agricole (production par culture, atelier, charges, eau, leviers, structure) ; tableau « qui gagne, qui paie ».",
@@ -636,7 +636,7 @@ def main():
                 "`app.py: seance()`, `service.zoom_*`, `service.detail_type`, `financier.compte_type`")
     capture(d, "a05_seance_comprendre_sb", "Séance › Comprendre les effets – sous-bassins")
     capture(d, "a06_seance_comprendre_type", "Séance › Comprendre les effets – exploitations types et détail du type T2")
-    fiche_ecran(d, "6.5 Séance – Sujets en discussion", "/ageaura/seance/<n>?onglet=sujets", "a07_seance_sujets",
+    fiche_ecran(d, "6.5 Séance – Sujets en discussion", "/agora/seance/<n>?onglet=sujets", "a07_seance_sujets",
                 "Séance › Sujets en discussion",
                 "Tracer les désaccords sur les hypothèses et les décisions prises.",
                 ["Hypothèses par état (à examiner, contestée, validée), avec valeur, source et confiance.",
@@ -646,7 +646,7 @@ def main():
                  "Tester l'effet d'une controverse : le classement des scénarios change-t-il ?"],
                 "Hypothèses ; registre.", "Recalcul complet avec la valeur contestée (4.12).",
                 "`app.py: contester()`, `statut_hypothese()`, `effet_controverse()`")
-    fiche_ecran(d, "6.6 Répartition de l'eau", "/ageaura/repartition", "a08_repartition", "AG-EAU-RA › Répartition de l'eau",
+    fiche_ecran(d, "6.6 Répartition de l'eau", "/agora/repartition", "a08_repartition", "AGORA › Répartition de l'eau",
                 "Discuter « qui supporte l'effort ? » quand le volume ne suffit pas.",
                 ["Choix du scénario, de l'année (sèche 1/5 par défaut) et du volume à répartir ; besoin théorique et volume utilisé sans contrainte.",
                  "Graphique efficacité / équité : perte totale de revenu (M€) et perte du type le plus touché (% du produit), un point par règle.",
@@ -656,13 +656,13 @@ def main():
                 "Résultats d'une année type ; règles de répartition.",
                 "Pour chaque règle : simulation de l'année avec le même volume ; perte = revenu sans contrainte de volume − revenu avec la règle ; en % du produit sans contrainte (4.4).",
                 "`app.py: repartition()`, `service.comparer_regles`, `templates/agora_repartition.html`")
-    fiche_ecran(d, "6.7 Registre", "/ageaura/registre", "a09_registre", "AG-EAU-RA › Registre",
+    fiche_ecran(d, "6.7 Registre", "/agora/registre", "a09_registre", "AGORA › Registre",
                 "Garder la mémoire de la concertation.",
                 ["Propositions et engagements (porteur, échéance, conditions, scénario, séance), réalisés.",
                  "Enjeux du territoire et leur statut ; controverses ouvertes ; journal de toutes les modifications (date, auteur, action)."],
                 ["Ajouter une proposition ; la faire passer à « engagement » puis « réalisé » ; proposer ou valider un enjeu."],
                 "Registre du projet.", "Aucun.", "`app.py: registre()`, `proposition()`, `maj_proposition()`, `enjeu()`")
-    fiche_ecran(d, "6.8 Compte rendu de séance", "/ageaura/seance/<n>/synthese", "a10_synthese", "AG-EAU-RA › Compte rendu",
+    fiche_ecran(d, "6.8 Compte rendu de séance", "/agora/seance/<n>/synthese", "a10_synthese", "AGORA › Compte rendu",
                 "Produire le compte rendu de la séance, à valider.",
                 ["Sept parties : objet, ce qui était acquis, scénarios examinés (avec variantes), sujets en discussion, propositions et engagements, points restant à discuter, relevé de l'animateur."],
                 ["Rédiger le relevé ; valider le compte rendu (la séance passe à « terminée »)."],
@@ -786,7 +786,7 @@ def main():
         "Quel seuil de revenu retenir, et faut-il le différencier selon les orientations ?",
         "Quelle trajectoire climatique associer à chaque horizon ?",
         "Les règles de répartition comparées couvrent-elles les options discutées dans les OUGC ?",
-        "Les écrans d'AG-EAU-RA sont-ils compréhensibles par les participants des ateliers ? Que faut-il simplifier ?",
+        "Les écrans d'AGORA sont-ils compréhensibles par les participants des ateliers ? Que faut-il simplifier ?",
     ])
     saut(d)
 
@@ -794,11 +794,11 @@ def main():
     h(d, "Annexe A – Correspondance écrans, adresses et code")
     tableau(d, ["Écran", "Adresse", "Fonction (app.py)", "Gabarit"], [
         ["Tableau de bord", "/", "accueil", "agora_accueil.html"],
-        ["Préparer un atelier", "/ageaura/preparer", "preparer, creer_seance", "agora_preparer.html"],
-        ["Séance (4 onglets)", "/ageaura/seance/<n>", "seance, api_variante, enregistrer_variante, contester, statut_hypothese, effet_controverse", "agora_seance.html"],
-        ["Répartition de l'eau", "/ageaura/repartition", "repartition", "agora_repartition.html"],
-        ["Registre", "/ageaura/registre", "registre, proposition, maj_proposition, enjeu", "agora_registre.html"],
-        ["Compte rendu", "/ageaura/seance/<n>/synthese", "synthese", "agora_synthese.html"],
+        ["Préparer un atelier", "/agora/preparer", "preparer, creer_seance", "agora_preparer.html"],
+        ["Séance (4 onglets)", "/agora/seance/<n>", "seance, api_variante, enregistrer_variante, contester, statut_hypothese, effet_controverse", "agora_seance.html"],
+        ["Répartition de l'eau", "/agora/repartition", "repartition", "agora_repartition.html"],
+        ["Registre", "/agora/registre", "registre, proposition, maj_proposition, enjeu", "agora_registre.html"],
+        ["Compte rendu", "/agora/seance/<n>/synthese", "synthese", "agora_synthese.html"],
         ["Projet", "/analyse", "projet, niveau", "boussole_projet.html"],
         ["Carte", "/analyse/carte", "carte, perimetre_geojson", "boussole_carte.html"],
         ["Diagnostic", "/analyse/diagnostic", "diagnostic", "boussole_diagnostic.html"],

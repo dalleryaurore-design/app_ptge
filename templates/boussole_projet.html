@@ -3,18 +3,18 @@
 {% block titre %}ANALYSE – Projet{% endblock %}
 {% block contenu %}
 <div class="fr-container fr-mt-4w">
-  <h1 class="fr-h3">ANALYSE · analyse socio-économique du PTGE</h1>
-  <p class="fr-text--lg">Espace du bureau d'études et des experts : diagnostic, hypothèses, scénarios, analyses, rapports. Les résultats présentés dans AG-EAU-RA viennent d'ici.</p>
+  <h1 class="fr-h3">ANALYSE · PTGE {{ REF.nom }}</h1>
+  <p class="fr-text--lg">Espace du bureau d'études et des experts : importer et configurer les données du territoire, construire le scénario de référence, choisir les leviers, composer les scénarios, calculer les analyses économiques et financières, produire les rapports. Les résultats présentés dans AGORA viennent d'ici.</p>
 
   <div class="fr-grid-row fr-grid-row--gutters">
     <div class="fr-col-12 fr-col-lg-7">
       <div class="panneau">
         <h2 class="fr-h5">Périmètre</h2>
         <div class="fr-table tableau-compact fr-mb-0"><table><caption>Périmètre</caption><tbody>
-          <tr><th>Territoire</th><td>{{ TERRITOIRE.nom }} – {{ TERRITOIRE.surface_km2|n }} km² <span class="fr-badge fr-badge--sm fr-badge--warning">fictif</span></td></tr>
-          <tr><th>Structure porteuse</th><td>{{ TERRITOIRE.structure_porteuse }}</td></tr>
-          <tr><th>Organisme unique</th><td>{{ TERRITOIRE.ougc }}</td></tr>
-          <tr><th>Sous-bassins</th><td>{% for s in TERRITOIRE.sous_bassins %}<strong>{{ s.nom }}</strong> : {{ s.description }}<br>{% endfor %}</td></tr>
+          <tr><th>Territoire</th><td>{{ REF.nom }}{% if REF.surface_km2 %} – {{ REF.surface_km2|n }} km²{% endif %}{% if REF.fictif %} <span class="fr-badge fr-badge--sm fr-badge--warning">fictif</span>{% endif %}</td></tr>
+          <tr><th>Structure porteuse</th><td>{{ REF.structure_porteuse }}</td></tr>
+          <tr><th>Organismes uniques</th><td>{{ REF.ougc|join(' ; ') }}</td></tr>
+          <tr><th>{{ REF.n_sous_bassins }} sous-bassins</th><td>{% for s in REF.sous_bassins %}<strong>{{ s.nom }}</strong> : {{ s.description }}<br>{% endfor %}</td></tr>
           <tr><th>Autres usages</th><td>{% for u in TERRITOIRE.autres_usages %}{{ u.usage }} ({{ u.volume_mm3|n(1) }} Mm³) : {{ u.valeur }}<br>{% endfor %}</td></tr>
           <tr><th>Milieux</th><td>DOE {{ TERRITOIRE.milieux.doe_m3s|n(1) }} m³/s · {{ TERRITOIRE.milieux.jours_sous_doe_actuel }} jours sous le DOE en moyenne · {{ TERRITOIRE.milieux.masses_eau_etat_moyen_ou_mauvais }} masses d'eau en état moyen ou mauvais · {{ TERRITOIRE.milieux.zones_humides_ha|n }} ha de zones humides</td></tr>
           <tr><th>Baisse du volume prélevable</th><td>{{ TERRITOIRE.reduction_reglementaire_pct }} % (référence réglementaire, validée)</td></tr>
@@ -51,12 +51,12 @@
   <h2 class="fr-h5 fr-mt-4w">Parcours</h2>
   <div class="fr-grid-row fr-grid-row--gutters">
     {% for num, titre, desc, cible in [
-      (1, 'Diagnostic', "Dépendance à l'eau, exploitations et filières critiques.", 'diagnostic'),
-      (2, 'Typologie', 'Exploitations types, assolements, résultats actuels.', 'typologie'),
-      (3, 'Hypothèses et référence', 'Prix, climat, adaptation spontanée ; statut et source de chaque valeur.', 'hypotheses'),
-      (4, 'Leviers et scénarios', "Composer les scénarios ; vérifier les variantes d'AG-EAU-RA.", 'scenarios'),
+      (1, 'Données et territoire', "Importer et configurer : périmètre, sous-bassins, typologie, diagnostic.", 'donnees'),
+      (2, 'Scénario de référence', 'Prix, climat, adaptation spontanée ; statut et source de chaque valeur.', 'hypotheses'),
+      (3, 'Leviers', 'Fiches des leviers ; saisie des coûts et effets locaux.', 'leviers'),
+      (4, 'Scénarios', "Composer les scénarios ; vérifier les variantes d'AGORA.", 'scenarios'),
       (5, 'Analyses', 'Exploitations, filières, finances par acteur, coût-efficacité, multicritère, sensibilité.', 'analyses'),
-      (6, 'Rapport et exports', 'Synthèse ou rapport détaillé ; Excel avec formules.', 'rapport')] %}
+      (6, 'Rapports et exports', 'Synthèse ou rapport détaillé ; Excel avec formules.', 'rapport')] %}
     <div class="fr-col-12 fr-col-md-4 fr-col-lg-2"><div class="fr-tile fr-enlarge-link"><div class="fr-tile__body"><div class="fr-tile__content">
       <h3 class="fr-tile__title"><a href="{{ url_for(cible) }}">{{ num }}. {{ titre }}</a></h3><p class="fr-tile__detail">{{ desc }}</p></div></div></div></div>
     {% endfor %}

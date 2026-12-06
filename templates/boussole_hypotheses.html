@@ -5,6 +5,7 @@
 <div class="fr-container fr-mt-4w">
   {{ m.fil([('ANALYSE', url_for('projet')), ('Hypothèses et référence', None)]) }}
   <h1 class="fr-h3">Hypothèses et scénario de référence</h1>
+  {% if message %}<div class="fr-alert fr-alert--{{ 'warning' if 'onflit' in message or 'Non enregistré' in message else 'info' }} fr-alert--sm fr-mb-3w"><p>{{ message }}</p></div>{% endif %}
 
   <div class="fr-grid-row fr-grid-row--gutters">
     <div class="fr-col-12 fr-col-lg-5">
@@ -42,7 +43,8 @@
     {% set st = e.statuts_valeurs.get(h.cle, h.statut) %}
     {% set v = e.valeurs.get(h.cle, h.valeur) %}
     <tr id="h-{{ h.cle|replace('.', '-') }}"><td><strong>{{ h.libelle }}</strong><br><span class="fr-text--xs">{{ h.categorie }}</span></td>
-      <td class="num">{{ v }} {{ h.unite }}{% if h.cle in e.valeurs %}<br><span class="fr-text--xs">défaut {{ h.valeur }}</span>{% endif %}</td>
+      <td class="num">{{ v }} {{ h.unite }}{% if h.cle in e.valeurs %}<br><span class="fr-text--xs">défaut {{ h.valeur }}</span>{% endif %}
+        {% if GRIST_PTGE %}{% set pv = GRIST_PTGE.provenance.get('hyp:' + h.cle, {}) %}<br><span class="fr-text--xs" title="Provenance de la valeur">{{ pv.origine }}{% if pv.statut %} · {{ pv.statut }}{% endif %}{% if pv.version %} · v{{ pv.version }}{% endif %}</span>{% endif %}</td>
       <td>{{ m.statut(st) }}</td>
       <td class="expert-only fr-text--xs">{{ e.get('sources_valeurs', {}).get(h.cle) or h.source }} ({{ h.annee }})</td>
       <td class="expert-only fr-text--xs">{{ h.echelle }} · {{ h.methode }}</td>
@@ -52,6 +54,8 @@
       <td>{% if h.valeur is number %}
         <form method="post" action="{{ url_for('maj_hypothese') }}" style="display:flex;gap:.25rem;flex-wrap:wrap">
           <input type="hidden" name="cle" value="{{ h.cle }}">
+          {% if GRIST_PTGE %}<input type="hidden" name="jeton" value="{{ GRIST_PTGE.jetons.get('hyp:' + h.cle, 'absente') }}">
+          <input class="fr-input" name="source" placeholder="Source" required style="width:9rem" aria-label="Source">{% endif %}
           <input class="fr-input" name="valeur" value="{{ v }}" style="width:6rem" aria-label="Valeur">
           <select class="fr-select" name="statut" style="width:9rem" aria-label="Statut">{% for k in ['locale', 'observee', 'regionale', 'estimation'] %}<option value="{{ k }}">{{ STATUTS[k].libelle }}</option>{% endfor %}</select>
           <button class="fr-btn fr-btn--sm fr-btn--secondary">OK</button>

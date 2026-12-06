@@ -43,15 +43,15 @@ def main():
         ["3", "Comment j'ai construit l'application", "8 min"],
         ["4", "Ce que prend en compte l'analyse économique", "15 min"],
         ["5", "Démonstration de ANALYSE (bureau d'études)", "10 min"],
-        ["6", "Démonstration d'AG-EAU-RA : ce que l'animateur peut faire", "12 min"],
+        ["6", "Démonstration d'AGORA : ce que l'animateur peut faire", "12 min"],
         ["7", "Le territoire test Garonne Amont", "7 min"],
         ["8", "Limites, chantiers et répartition du travail", "8 min"],
         ["9", "Conclusion", "2 min"],
         ["", "Échange libre", "40 min"],
     ], [1.5, 12, 3.1])
     encadre(d, "Avant la séance", [
-        "Lancer l'application (`python app.py`) et ouvrir deux onglets : ANALYSE et AG-EAU-RA.",
-        "Cliquer sur « Réinitialiser la démonstration » sur l'accueil d'AG-EAU-RA pour partir d'un état propre.",
+        "Lancer l'application (`python app.py`) et ouvrir deux onglets : ANALYSE et AGORA.",
+        "Cliquer sur « Réinitialiser la démonstration » sur l'accueil d'AGORA pour partir d'un état propre.",
         "Ouvrir la carte du territoire Garonne Amont, avec l'indicateur « Surface irriguée estimée » sélectionné.",
         "Avoir sous la main la note méthodologique (PDF) et l'export Excel.",
         "Rappeler en début de séance que le territoire « Val de Lise » est **fictif** : aucun chiffre de la "
@@ -60,14 +60,14 @@ def main():
 
     # ------------------------------------------------------------------------------------------------------------
     h(d, "1. Ouverture : pourquoi on est là (3 min)")
-    didascalie(d, "À l'écran : page d'accueil d'AG-EAU-RA.")
+    didascalie(d, "À l'écran : page d'accueil d'AGORA.")
     dire(d,
          "Merci d'être là. L'objectif de cette séance n'est pas de vous présenter un produit fini, mais de vous "
          "montrer où j'en suis, de vous expliquer les choix que j'ai faits, et surtout de travailler ensemble sur ce "
          "qu'il faut corriger, compléter ou abandonner.",
          "L'application s'appelle TERRITEAU. Elle sert à faire l'analyse socio-économique d'un PTGE à "
          "composante agricole, selon votre guide, et à mettre cette analyse au service de la concertation. Deux noms, "
-         "parce qu'il y a deux publics : ANALYSE pour celui qui fait l'analyse, AG-EAU-RA pour celui qui anime les "
+         "parce qu'il y a deux publics : ANALYSE pour celui qui fait l'analyse, AGORA pour celui qui anime les "
          "ateliers.",
          "Je vais faire en trois temps : d'abord le pourquoi et le comment de la construction, ensuite le cœur "
          "économique, c'est-à-dire ce que l'outil prend en compte et ce qu'il ne prend pas en compte, enfin une "
@@ -114,7 +114,7 @@ def main():
     dire(d,
          "Troisième choix : séparer le travail d'analyse et le travail d'animation, mais avec le même moteur et les "
          "mêmes données. Le bureau d'études prépare et vérifie dans ANALYSE. L'animateur montre et fait réagir dans "
-         "AG-EAU-RA. Quand un participant propose une variante en atelier, elle est enregistrée comme « exploratoire », et "
+         "AGORA. Quand un participant propose une variante en atelier, elle est enregistrée comme « exploratoire », et "
          "c'est le bureau d'études qui la vérifie ensuite. Il n'y a donc jamais deux versions des chiffres.")
     h(d, "3.4 Un territoire fictif pour mettre au point, puis un territoire réel", 2)
     dire(d,
@@ -252,7 +252,7 @@ def main():
          "Un scénario est une combinaison de leviers : pilotage, matériel efficient, esquive, sorgho, soja, sols, "
          "retenues, réutilisation des eaux usées, fuites d'eau potable, tarification. Pour chacun : taux d'adoption, "
          "taux d'aide, durée de déploiement. C'est aussi ici qu'on vérifie et qu'on valide les variantes venues "
-         "d'AG-EAU-RA.")
+         "d'AGORA.")
     didascalie(d, "ANALYSE > Analyses. Parcourir : intérêt collectif / irrigants, qui paie qui gagne, coût-efficacité, collèges, sensibilité.")
     dire(d,
          "L'écran Analyses rassemble tous les indicateurs dont je vous ai parlé. Je vous montre en particulier le "
@@ -265,13 +265,13 @@ def main():
          "code. C'est notre deuxième garde-fou.")
 
     # ------------------------------------------------------------------------------------------------------------
-    h(d, "6. Démonstration d'AG-EAU-RA : ce que l'animateur peut faire (12 min)")
+    h(d, "6. Démonstration d'AGORA : ce que l'animateur peut faire (12 min)")
     dire(d, "Passons à l'animateur. Il ne fait pas de calcul lui-même : il prépare, il montre, il fait réagir, et il "
             "garde la trace de ce qui se dit.")
-    didascalie(d, "AG-EAU-RA > Accueil.")
+    didascalie(d, "AGORA > Accueil.")
     dire(d,
          "L'accueil montre où en est la démarche, dans les quatre étapes d'un PTGE, et le territoire en quatre chiffres.")
-    didascalie(d, "AG-EAU-RA > Préparer un atelier. Choisir « Comparer les scénarios ».")
+    didascalie(d, "AGORA > Préparer un atelier. Choisir « Comparer les scénarios ».")
     dire(d,
          "L'animateur choisit un des huit ateliers types : partager le diagnostic, valider la référence, comparer les "
          "scénarios, discuter les effets économiques, négocier les règles de répartition, choisir les actions, "
@@ -302,13 +302,13 @@ def main():
          "valeur proposée et l'outil dit tout de suite si la conclusion change. Souvent elle ne change pas, et le "
          "débat se déplace vers ce qui compte vraiment. Si elle change, on le note : c'est une controverse ouverte, "
          "à instruire.")
-    didascalie(d, "AG-EAU-RA > Répartition. Comparer historique, surfaces, besoins, uniforme en année sèche 1/5.")
+    didascalie(d, "AGORA > Répartition. Comparer historique, surfaces, besoins, uniforme en année sèche 1/5.")
     dire(d,
          "L'écran Répartition pose la question « comment partager un volume limité ? ». Pour un même volume et une même "
          "année, il compare les règles : efficacité (revenu total), équité (dispersion des pertes), perte de revenu par "
          "type d'exploitation, et il alerte quand les règles divergent fortement pour un type. C'est un support pour "
          "négocier, pas pour trancher.")
-    didascalie(d, "AG-EAU-RA > Registre, puis Compte rendu de la séance.")
+    didascalie(d, "AGORA > Registre, puis Compte rendu de la séance.")
     dire(d,
          "Enfin, le registre garde les propositions, les engagements, les réalisations, les enjeux du territoire, les "
          "controverses et le journal. Et le compte rendu de séance se pré-remplit en sept parties : objet, acquis, "

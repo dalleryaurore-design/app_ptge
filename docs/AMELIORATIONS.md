@@ -22,12 +22,12 @@ renvoient à la version finale en ligne sur inrae.fr.
 | 06/12/2026 | **CAWET abandonné, remplacé par le package CropWat appelé directement** (tables précalculées par maille SAFRAN). Ensuite : abaques OPTIRRIG avec l'INRAE. |
 | 06/12/2026 | **Fin du protocole en aveugle** : l'étude économique Garonne Amont (2020) peut être lue, mais seulement comme **point de comparaison**. Aucun de ses chiffres n'entre dans nos calculs (voir § Repères Garonne Amont). |
 | 06/12/2026 | RPG : pas de téléchargement manuel ; l'appli l'interroge par le **WFS de la Géoplateforme** (`RPG.2024:parcelles_graphiques`, années 2015-2024 disponibles), découpé au périmètre. |
-| 06/12/2026 | Référentiel économique créé dans Grist : « Référentiel économique PTGE » (doc `4dgxq5itymxv1P5YUftQgt`). Fait. |
+| 06/12/2026 | Référentiel économique créé dans Grist : « Référentiel économique PTGE ». Fait. |
 | 06/12/2026 | **Abaque au format OPTIRRIG** (culture × PRA × stratégie pluviale / résilience / optimisée / confort × sol × année type × calendrier × climat → volume, rendement), produit provisoirement par CropWat (`outils/cropwat_abaque.R`, `outils/abaque_construire.py`, `donnees/abaques/garonne_amont/`). Lu par `moteur/courbes.py` (enveloppe concave). Fait. |
 | 06/12/2026 | Volume brut = apporté / efficience du matériel du type ; restrictions par calendrier d'année type (C0 / C2 / C3) ; climat futur DRIAS H2 / H3 par les rapports de l'abaque. Fait. |
 | 06/12/2026 | **Typologie Garonne Amont** (6 types) : `outils/construire_typologie.py` (RPG, RA 2020, OTEX TACCT, BNPE, RICA Occitanie 2021-2023-2024, typologie DRAAF des irrigants). Fiche de validation `docs/garonne_amont/fiche_validation_typologie.md`. **À valider en atelier.** |
 | 06/12/2026 | Volume prélevable : BNPE 2018 (19,5 Mm³) − 20,4 % (AUP OUGC Garonne amont 2024-2027 et OUGC Saint-Martory, pondérés). Territoire réel `donnees/territoire_garonne_amont.json` chargé par défaut (variable TERRITEAU_TERRITOIRE=demo pour la démonstration). Fait. |
-| 06/12/2026 | **Compte de l'irrigation de l'exploitation repris d'app_cout_irrigation_v3** (`moteur/financier.py`, référentiel `donnees/referentiels/irrigation_v3.json`) : postes, annualisation, subventions, fixes / variables, avec et sans subvention, bilan, prix d'équilibre ; affiché dans le détail d'un type (AG-EAU-RA). Fait. |
+| 06/12/2026 | **Compte de l'irrigation de l'exploitation repris d'app_cout_irrigation_v3** (`moteur/financier.py`, référentiel `donnees/referentiels/irrigation_v3.json`) : postes, annualisation, subventions, fixes / variables, avec et sans subvention, bilan, prix d'équilibre ; affiché dans le détail d'un type (AGORA). Fait. |
 | 06/12/2026 | Comparaison avec l'étude 2020 faite après nos calculs : `docs/garonne_amont/comparaison_etude_2020.md` ; note méthodologique complétée (§ 6.6 à 6.11, annexe des sources donnée → fichier → écran). |
 
 ## Conformité au guide INRAE : écarts à combler
@@ -146,7 +146,7 @@ monétarisation seulement si faisable (coût de remplacement d'un captage AEP, c
 Module à créer : BNPE par usage, AEP (SISPEA taux de fuite, démographie INSEE), hydroélectricité, industrie, loisirs.
 
 ## Référentiel économique (Grist)
-Document « Référentiel économique PTGE », doc_id `4dgxq5itymxv1P5YUftQgt` (créé le 06/12/2026). Trois tables :
+Document « Référentiel économique PTGE » (créé le 06/12/2026 ; identifiant hors dépôt). Trois tables :
 - `References` (70) : références APA du référentiel v3, plus le guide INRAE, le guide HMUC, Gauthey 2018, le programme d'actions
   du Chéran et une référence « valeurs de démonstration » à remplacer.
 - `Couts_actions` (117) : coûts du matériel et de l'accès à la ressource (v3) ; coûts des leviers de l'appli (statut

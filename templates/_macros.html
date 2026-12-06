@@ -9,7 +9,7 @@
 {%- endmacro %}
 
 {% macro etat_hyp(code) -%}
-{% if code %}{% set x = ETATS_HYP.get(code, (code, 'info')) %}<span class="fr-badge fr-badge--sm fr-badge--{{ x[1] }}">{{ x[0] }}</span>{% endif %}
+{% if code %}{{ validation(code) }}{% endif %}
 {%- endmacro %}
 
 {% macro delta(v, sens=1, dec=1, unite='') -%}
@@ -21,10 +21,13 @@
 <div class="graphe"><canvas data-graph="{{ cfg }}" role="img" aria-label="{{ label }}"></canvas></div>
 {%- endmacro %}
 
+{# Statut de validation : vocabulaire unique (moteur/referentiel.py, VALIDATION) pour hypothèses, enjeux, scénarios, étapes, livrables #}
+{% macro validation(code) -%}
+{% set c = statut_norm(code) %}{% set x = VALIDATION[c] %}<span class="fr-badge fr-badge--sm {% if x[1] %}fr-badge--{{ x[1] }}{% endif %}">{{ x[0] }}</span>
+{%- endmacro %}
+
 {% macro scenario_badge(s) -%}
-{% if s.origine == 'agora' %}<span class="fr-badge fr-badge--sm fr-badge--new">Variante de séance{% if s.statut == 'exploratoire' %} · exploratoire{% elif s.statut == 'verifie' %} · vérifiée{% endif %}</span>
-{% elif s.statut == 'valide' %}<span class="fr-badge fr-badge--sm fr-badge--success">Validé</span>
-{% else %}<span class="fr-badge fr-badge--sm fr-badge--info">Proposé</span>{% endif %}
+{% if s.origine == 'agora' %}<span class="fr-badge fr-badge--sm fr-badge--new">Variante de séance</span> {% endif %}{{ validation(s.statut) }}
 {%- endmacro %}
 
 {% macro fil(items) -%}

@@ -68,3 +68,22 @@ body.mode-expert .simple-only { display: none !important; }
 .legende-carte i { display: inline-block; width: 1rem; height: .8rem; margin-right: .4rem; vertical-align: middle; }
 .legende-carte .src { color: #666; }
 
+
+/* --- En-tête TERRITEAU : symbole, sélecteur de PTGE --- */
+.logo-territeau { height: 4.5rem; width: auto; display: block; }
+.logo-pied { height: 5rem; }
+.fr-header__operator { padding-right: 1rem; }
+.choix-ptge { display: inline-flex; flex-direction: column; margin-right: 1rem; min-width: 14rem; vertical-align: top; }
+.choix-ptge .fr-select { margin-top: .1rem; }
+.fr-header__tools-links { display: flex; align-items: flex-end; justify-content: flex-end; flex-wrap: wrap; }
+
+/* --- Tableau de bord : avancement --- */
+.etape-num { display: inline-flex; align-items: center; justify-content: center; width: 1.6rem; height: 1.6rem; border-radius: 50%;
+  font-weight: 700; font-size: .85rem; background: #E5E5E5; color: #3A3A3A; }
+.etape-valide { background: #18753C; color: #fff; }
+.etape-en_cours { background: #000091; color: #fff; }
+.liste-suivi { list-style: none; padding-left: 0; }
+.liste-suivi li { margin-bottom: .35rem; }
+form.inline { display: inline-flex; align-items: center; gap: .3rem; }
+form.inline .fr-input { width: 13rem; padding: .15rem .4rem; margin: 0; }
+.fiche-ptge th { width: 34%; }

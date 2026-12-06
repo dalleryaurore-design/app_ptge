@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block contenu %}
+<div class="fr-container fr-mt-4w" style="max-width: 32rem">
+  <h1 class="fr-h3">S'identifier pour ouvrir un PTGE du référentiel</h1>
+  <p class="fr-text--sm">Les données des PTGE sont réservées aux personnes rattachées à chaque démarche. Saisissez l'e-mail déclaré
+    auprès du SGPE et le code personnel qu'il vous a remis. Vos droits (lecture, modification, validation) sont ceux du référentiel Grist.</p>
+  {% if erreur_connexion %}<div class="fr-alert fr-alert--error fr-alert--sm fr-mb-2w"><p>{{ erreur_connexion }}</p></div>{% endif %}
+  <form method="post" action="{{ url_for('identification') }}">
+    <input type="hidden" name="suite" value="{{ suite }}">
+    <div class="fr-input-group">
+      <label class="fr-label" for="email">E-mail</label>
+      <input class="fr-input" type="email" id="email" name="email" autocomplete="username" required>
+    </div>
+    <div class="fr-input-group">
+      <label class="fr-label" for="code">Code personnel <span class="fr-hint-text">Format XXXX-XXXX-XXXX-XXXX</span></label>
+      <input class="fr-input" type="password" id="code" name="code" autocomplete="current-password" required>
+    </div>
+    <button class="fr-btn" type="submit">S'identifier</button>
+  </form>
+  <p class="fr-text--xs fr-mt-3w">Code perdu ou compte à créer : contactez le SGPE, qui vous remettra un nouveau code (l'ancien est alors révoqué).</p>
+</div>
+{% endblock %}

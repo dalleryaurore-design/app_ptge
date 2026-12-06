@@ -2,7 +2,7 @@
 """
 TERRITEAU – prototype d'outil d'aide à la décision pour les PTGE
 ======================================================================
-AG-EAU-RA (concertation) est le point d'entrée de l'animateur ; ANALYSE (analyse) est l'espace des
+AGORA (concertation) est le point d'entrée de l'animateur ; ANALYSE (analyse) est l'espace des
 bureaux d'études et des experts. Les deux espaces utilisent le même moteur (moteur/), les mêmes
 données et les mêmes hypothèses.
 
@@ -16,25 +16,110 @@ import hmac
 import io
 import json
 import os
+import re
+import time
 
-from flask import Flask, abort, jsonify, redirect, render_template, request, send_file, session, url_for
+from flask import Flask, abort, g, jsonify, redirect, render_template, request, send_file, session, url_for
 
-from moteur import etat as E, export_excel, financier, scenario as S, service, textes
+from moteur import etat as E, export_excel, financier, referentiel as R, scenario as S, service, textes
 from moteur.amc import CRITERES
+from referentiel_grist import connecteur as GC
+from referentiel_grist.client import ErreurGrist, Grist
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 app = Flask(__name__)
 app.jinja_env.add_extension("jinja2.ext.loopcontrols")
 app.secret_key = os.environ.get("SECRET_KEY") or os.urandom(32)
-DATA = S.charger_donnees()
 
 # Accès en écriture : si MOT_DE_PASSE est défini (déploiement), toute modification du registre exige une connexion ;
 # la consultation et les recalculs sans enregistrement restent libres.
 MOT_DE_PASSE = os.environ.get("MOT_DE_PASSE", "")
-LECTURE_LIBRE = {"api_variante", "connexion", "static"}
+LECTURE_LIBRE = {"api_variante", "connexion", "identification", "static"}
+app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax",
+                  SESSION_COOKIE_SECURE=bool(os.environ.get("RENDER") or os.environ.get("SESSION_SECURISEE")))
+
+
+_BRUT: dict = {}
+
+
+def donnees_brutes(pid: str) -> dict:
+    if pid not in _BRUT:
+        _BRUT[pid] = S.charger_donnees(pid)
+    return _BRUT[pid]
+
+
+# ---------------------------------------------------------------------------------------------
+# Référentiel national Grist (côté serveur : la clé du compte technique ne quitte jamais le serveur)
+# ---------------------------------------------------------------------------------------------
+_GRIST_PTGE: dict = {}          # code national -> données préremplies (cache mémoire, rechargé à chaque ouverture)
+_ECHECS: dict = {}              # e-mail -> (nombre d'échecs, heure du premier) : limite les essais de code
+MAX_ECHECS, DUREE_BLOCAGE = 5, 900
+
+
+def referentiel_grist():
+    return Grist() if Grist.disponible() else None
+
+
+def lien_grist():
+    """PTGE ouvert depuis le référentiel national : {code, ptge_id, droits} (droits vérifiés à l'ouverture)."""
+    return session.get("grist")
+
+
+def charger_ptge_grist(code: str) -> dict:
+    cl = referentiel_grist()
+    data = GC.preremplir(GC.charger(cl, code))
+    _GRIST_PTGE[code] = data
+    return data
+
+
+def auteur() -> str:
+    u = session.get("utilisateur") or {}
+    return u.get("nom") or u.get("email") or "utilisateur"
+
+
+def ptges():
+    """PTGE proposés dans le sélecteur : le catalogue, chaque entrée marquée calculable ou non."""
+    cat = R.catalogue() or [{"id": t, "nom": t, "donnees": t} for t in S.TERRITOIRES]
+    return [dict(p, calculable=p.get("donnees") in S.TERRITOIRES) for p in cat]
+
+
+@app.before_request
+def choisir_ptge():
+    """Le PTGE consulté est choisi dans l'en-tête (?ptge=…) et gardé dans la session ; défaut : TERRITEAU_TERRITOIRE."""
+    if request.endpoint == "static":
+        return
+    demande = request.args.get("ptge")
+    cat = {p["id"]: p for p in ptges()}
+    if demande in cat and cat[demande]["calculable"]:
+        session["ptge"] = demande
+        session.pop("grist", None)          # retour au sélecteur : on quitte le PTGE ouvert depuis Grist
+    brut = None
+    lien = lien_grist()
+    if lien:
+        brut = _GRIST_PTGE.get(lien["code"])
+        if brut is None:                    # redémarrage du serveur : on relit Grist
+            try:
+                brut = charger_ptge_grist(lien["code"])
+            except (ErreurGrist, LookupError) as x:
+                session.pop("grist", None)
+                g.alerte_grist = f"Le référentiel Grist est momentanément inaccessible ({x}) : données locales affichées."
+    if brut is None:
+        pid = session.get("ptge")
+        pid = cat[pid]["donnees"] if pid in cat and cat[pid]["calculable"] else S.territoire_actif()
+        brut = donnees_brutes(pid)
+    g.e = GC.aligner(E.charger(brut), brut)
+    g.data = R.donnees_effectives(brut, g.e)
+    g.ref = R.construire(g.data, g.e)
+
+
+def D() -> dict:
+    return g.data
 
 
 def connecte() -> bool:
+    lien = lien_grist()
+    if lien:   # PTGE du référentiel : seuls les droits de modification lus dans Grist autorisent l'écriture
+        return bool(session.get("utilisateur")) and bool(lien["droits"].get("modifier"))
     return not MOT_DE_PASSE or session.get("connecte") is True
 
 
@@ -43,7 +128,90 @@ def proteger_ecriture():
     if request.method == "POST" and request.endpoint not in LECTURE_LIBRE and not connecte():
         if request.path.startswith("/api/"):
             return jsonify({"erreur": "connexion requise"}), 401
+        if lien_grist():
+            return render_template("base.html", page="", espace="", erreur="Vous consultez ce PTGE en lecture seule : "
+                                   "vos droits dans le référentiel ne permettent pas de le modifier."), 403
         return redirect(url_for("connexion", suite=request.referrer or url_for("accueil")))
+
+
+# =============================================================================================
+# Ouverture d'un PTGE depuis sa fiche Grist (« Ouvrir dans TERRITEAU »)
+# =============================================================================================
+def _suite_sure(suite: str) -> str:
+    return suite if suite.startswith("/") and not suite.startswith("//") else url_for("accueil")
+
+
+@app.route("/identification", methods=["GET", "POST"])
+def identification():
+    """Identification des personnes habilitées dans le référentiel : e-mail + code personnel (remis par le SGPE)."""
+    suite = _suite_sure(request.values.get("suite") or url_for("accueil"))
+    cl = referentiel_grist()
+    if cl is None:
+        return render_template("base.html", page="", espace="", erreur="Le référentiel national n'est pas configuré sur ce serveur."), 503
+    erreur = ""
+    if request.method == "POST":
+        email = (request.form.get("email") or "").strip().lower()
+        n, t0 = _ECHECS.get(email, (0, time.time()))
+        if n >= MAX_ECHECS and time.time() - t0 < DUREE_BLOCAGE:
+            erreur = "Trop d'essais : réessayez dans quelques minutes."
+        else:
+            try:
+                u = GC.identifier(cl, email, request.form.get("code", ""))
+                _ECHECS.pop(email, None)
+                session.clear()
+                session["utilisateur"] = {"id": u["id"], "email": email, "nom": u.get("Nom") or email, "role": u.get("Role_global")}
+                return redirect(suite)
+            except GC.Refus as x:
+                _ECHECS[email] = (n + 1 if time.time() - t0 < DUREE_BLOCAGE else 1, t0 if time.time() - t0 < DUREE_BLOCAGE else time.time())
+                erreur = str(x)
+            except ErreurGrist:
+                erreur = "Le référentiel est momentanément inaccessible. Réessayez dans un instant."
+    return render_template("identification.html", page="", espace="", suite=suite, erreur_connexion=erreur)
+
+
+@app.route("/ptge/<code>")
+def ouvrir_ptge(code):
+    """Le code national est un identifiant, jamais une preuve d'autorisation : les droits sont relus dans Grist."""
+    if not re.fullmatch(r"[A-Za-z0-9_-]{3,40}", code):
+        abort(404)
+    cl = referentiel_grist()
+    if cl is None:
+        return render_template("base.html", page="", espace="", erreur="Le référentiel national n'est pas configuré sur ce serveur."), 503
+    u = session.get("utilisateur")
+    if not u:
+        return redirect(url_for("identification", suite=request.full_path.rstrip("?")))
+    try:
+        p = GC.fiche(cl, code)
+        uu = GC.utilisateur(cl, u["email"])
+        d = GC.droits(cl, uu, p["id"]) if uu else {"lire": False}
+        if not d.get("lire"):
+            return render_template("base.html", page="", espace="", erreur=f"Vous n'êtes pas rattaché·e au PTGE {code} : "
+                                   "demandez l'accès au SGPE."), 403
+        data = charger_ptge_grist(code)
+    except LookupError:
+        abort(404)
+    except ErreurGrist:
+        return render_template("base.html", page="", espace="", erreur="Le référentiel est momentanément inaccessible. Réessayez dans un instant."), 503
+    session["grist"] = {"code": code, "ptge_id": p["id"], "droits": d}
+    session.pop("ptge", None)
+    GC.tracer_ouverture(cl, p["id"], auteur(), len(data["_grist"]["manques"]))
+    scen = request.args.get("scenario")
+    if scen and any(s["id"] == scen for s in data["scenarios"]):
+        return redirect(url_for("scenarios", edit=scen))
+    return redirect(url_for("donnees") if data["_grist"]["manques"] else url_for("accueil"))
+
+
+@app.route("/ptge/quitter")
+def quitter_ptge():
+    session.pop("grist", None)
+    return redirect(url_for("accueil"))
+
+
+@app.route("/deconnexion-referentiel")
+def deconnexion_referentiel():
+    session.pop("grist", None)
+    session.pop("utilisateur", None)
+    return redirect(url_for("accueil"))
 
 
 @app.route("/connexion", methods=["GET", "POST"])
@@ -70,7 +238,7 @@ PALETTE = ["#000091", "#18753C", "#C3992A", "#CE614A", "#6A6AF4", "#009081", "#A
 
 
 def etat():
-    return E.charger(DATA)
+    return GC.aligner(E.charger(D()), D())
 
 
 def couleur(sid, i=0):
@@ -99,11 +267,15 @@ app.jinja_env.filters["tojs"] = lambda v: json.dumps(v, ensure_ascii=False)
 
 @app.context_processor
 def contexte_global():
+    if "data" not in g:          # pages d'erreur rendues hors cycle normal
+        choisir_ptge()
     e = etat()
-    return {"TERRITOIRE": DATA["territoire"], "TERRITOIRE_ID": DATA.get("id", "demo"), "PROTEGE": bool(MOT_DE_PASSE),
+    return {"TERRITOIRE": D()["territoire"], "TERRITOIRE_ID": D().get("id", "demo"), "PROTEGE": bool(MOT_DE_PASSE),
+            "REF": g.ref, "PTGES": ptges(), "GRIST": E.grist_actif(), "VALIDATION": R.VALIDATION, "statut_norm": R.statut,
             "CONNECTE": connecte(), "STATUTS": textes.STATUTS, "CONFIANCE": textes.CONFIANCE,
             "ETATS_HYP": textes.ETATS_HYPOTHESE, "EXPL": textes.EXPLICATIONS, "NIVEAU": e.get("niveau", "standard"),
-            "couleur": couleur, "ANNEES": service.ANNEES}
+            "couleur": couleur, "ANNEES": service.ANNEES, "LIEN_GRIST": lien_grist(), "GRIST_PTGE": D().get("_grist"),
+            "UTILISATEUR": session.get("utilisateur"), "ALERTE_GRIST": g.get("alerte_grist")}
 
 
 def graphique(type_, labels, datasets, horizontal=False, empile=False, titre_y="", legende=True, ratio=2.2, extra=None):
@@ -135,7 +307,7 @@ def etape_demarche(e):
 
 
 def libelle_hyp(cle):
-    h = next((x for x in DATA["hypotheses"] if x["cle"] == cle), None)
+    h = next((x for x in D()["hypotheses"] if x["cle"] == cle), None)
     return h["libelle"] if h else cle
 
 
@@ -143,12 +315,12 @@ app.jinja_env.globals["libelle_hyp"] = libelle_hyp
 
 
 # =============================================================================================
-# AG-EAU-RA
+# AGORA
 # =============================================================================================
 @app.route("/")
 def accueil():
     e = etat()
-    calc = service.calculer(DATA, e)
+    calc = service.calculer(D(), e)
     act, ref = calc["actuel"]["esp"], calc["res"]["S0"]["esp"]
     kpi = [
         {"libelle": "Volume prélevé par l'agriculture", "actuel": act["preleve_agri"] / 1e6, "ref": ref["preleve_agri"] / 1e6, "unite": "Mm³/an", "expl": "preleve"},
@@ -157,11 +329,33 @@ def accueil():
         {"libelle": "Exploitations sous le seuil de revenu", "actuel": act["nb_sous_seuil"], "ref": ref["nb_sous_seuil"], "unite": "en moyenne", "expl": "sous_seuil"},
     ]
     cartes = service.cartes(calc, e)
+    avance = R.avancement(g.ref, e, e["scenarios"], libelle_hyp)
     return render_template("agora_accueil.html", page="accueil", espace="agora", kpi=kpi, demarche=etape_demarche(e),
-                           e=e, cartes=cartes, etapes=textes.ETAPES_PTGE, ateliers=textes.ATELIERS)
+                           e=e, cartes=cartes, avance=avance, ateliers=textes.ATELIERS)
 
 
-@app.route("/ageaura/preparer")
+@app.post("/agora/etape")
+def maj_etape():
+    """Statut d'une étape, d'un chantier ou d'un livrable (enregistré dans le registre, donc dans Grist)."""
+    e = etat()
+    n = request.form["etape"]
+    s = e.setdefault("etapes", {}).setdefault(n, {})
+    if request.form.get("statut"):
+        s["statut"] = request.form["statut"]
+        if request.form["statut"] == "en_cours":
+            e.setdefault("referentiel", {})["etape"] = int(n)
+    if request.form.get("chantier"):
+        s.setdefault("chantiers", {})[request.form["chantier"]] = request.form.get("etat", "fait")
+    if request.form.get("nouveau_chantier"):
+        s.setdefault("chantiers_ajoutes", []).append(request.form["nouveau_chantier"])
+    if request.form.get("livrable"):
+        s.setdefault("livrables", {})[request.form["livrable"]] = {"statut": request.form.get("etat", "fait"),
+                                                                     "lien": request.form.get("lien", "")}
+    E.enregistrer(e, f"Avancement de l'étape {n} mis à jour")
+    return redirect(url_for("accueil") + f"#etape-{n}")
+
+
+@app.route("/agora/preparer")
 def preparer():
     e = etat()
     choix = request.args.get("type")
@@ -170,7 +364,7 @@ def preparer():
                            e=e, demarche=etape_demarche(e))
 
 
-@app.post("/ageaura/seance")
+@app.post("/agora/seance")
 def creer_seance():
     e = etat()
     a = next((x for x in textes.ATELIERS if x["id"] == request.form.get("type")), textes.ATELIERS[2])
@@ -183,8 +377,8 @@ def creer_seance():
     return redirect(url_for("seance", sid=sid, onglet=a["ecran"] if a["ecran"] in ("comparer", "comprendre", "sujets") else "comparer"))
 
 
-@app.route("/ageaura/seance")
-@app.route("/ageaura/seance/<int:sid>")
+@app.route("/agora/seance")
+@app.route("/agora/seance/<int:sid>")
 def seance(sid=None):
     e = etat()
     if sid is None:
@@ -196,7 +390,7 @@ def seance(sid=None):
     se = next((s for s in e["seances"] if s["id"] == sid), None)
     if not se:
         abort(404)
-    calc = service.calculer(DATA, e)
+    calc = service.calculer(D(), e)
     onglet = request.args.get("onglet", "comparer")
     annee = request.args.get("annee", "esp")
     ids = [x for x in se["scenarios"] if x in calc["res"]] or list(calc["res"])
@@ -250,12 +444,12 @@ def seance(sid=None):
                                        horizontal=True, legende=False, ratio=1.8)
             if ctx["tid"]:
                 ctx["detail"] = service.detail_type(calc, sc, ctx["tid"], an)
-                fiche = next((t for t in DATA["types"] if t["id"] == ctx["tid"]), {})
+                fiche = next((t for t in D()["types"] if t["id"] == ctx["tid"]), {})
                 ctx["detail"]["recit"] = fiche.get("recit", "")
                 ctx["detail"]["compte"] = financier.compte_type(ctx["detail"]["a"], fiche)
     elif onglet == "sujets":
         ctx["demarche"] = etape_demarche(e)
-        ctx["hyps"] = {h["cle"]: h for h in DATA["hypotheses"]}
+        ctx["hyps"] = {h["cle"]: h for h in D()["hypotheses"]}
     return render_template("agora_seance.html", **ctx)
 
 
@@ -263,16 +457,16 @@ def seance(sid=None):
 def api_variante():
     e = etat()
     corps = request.get_json(force=True)
-    sc = service.variante(DATA, e, corps.get("base", "S1"), corps.get("reglages", {}))
-    return jsonify(service.evaluer_variante(DATA, e, sc))
+    sc = service.variante(D(), e, corps.get("base", "S1"), corps.get("reglages", {}))
+    return jsonify(service.evaluer_variante(D(), e, sc))
 
 
-@app.post("/ageaura/variante")
+@app.post("/agora/variante")
 def enregistrer_variante():
     e = etat()
     reglages = json.loads(request.form.get("reglages") or "{}")
     base = request.form.get("base", "S1")
-    sc = service.variante(DATA, e, base, reglages)
+    sc = service.variante(D(), e, base, reglages)
     n = sum(1 for s in e["scenarios"] if s.get("origine") == "agora") + 1
     sc["id"] = f"V{n}"
     sc["nom"] = request.form.get("nom") or f"Variante {n} (de {base})"
@@ -284,7 +478,7 @@ def enregistrer_variante():
     return redirect(url_for("seance", sid=sc["seance"], onglet="comparer") if sc["seance"] else url_for("scenarios"))
 
 
-@app.post("/ageaura/contester")
+@app.post("/agora/contester")
 def contester():
     e = etat()
     cle = request.form["cle"]
@@ -297,7 +491,7 @@ def contester():
     return redirect(request.form.get("retour") or url_for("accueil"))
 
 
-@app.post("/ageaura/hypothese")
+@app.post("/agora/hypothese")
 def statut_hypothese():
     e = etat()
     cle, etat_ = request.form["cle"], request.form["etat"]
@@ -317,10 +511,10 @@ def effet_controverse(cid):
     c = next((x for x in e["contestations"] if x["id"] == cid), None)
     if not c or c.get("valeur_proposee") in (None, ""):
         return jsonify({"disponible": False})
-    calc = service.calculer(DATA, e)
+    calc = service.calculer(D(), e)
     e2 = json.loads(json.dumps(e))
     e2["valeurs"][c["cle"]] = float(c["valeur_proposee"])
-    calc2 = service.calculer(DATA, e2)
+    calc2 = service.calculer(D(), e2)
     lignes = []
     for sid in calc["res"]:
         if sid == "S0":
@@ -333,7 +527,7 @@ def effet_controverse(cid):
     return jsonify({"disponible": True, "lignes": lignes, "classement_change": [x["id"] for x in ordre] != [x["id"] for x in ordre2]})
 
 
-@app.route("/ageaura/repartition")
+@app.route("/agora/repartition")
 def repartition():
     e = etat()
     sid = request.args.get("scenario", "S0")
@@ -348,7 +542,7 @@ def repartition():
         regles.append({"base": base_comb, "plancher": plancher / 100.0})
     if realloc:
         regles.append({"base": base_comb, "reallocation": True})
-    rep = service.comparer_regles(DATA, e, sid, annee, vol, regles)
+    rep = service.comparer_regles(D(), e, sid, annee, vol, regles)
     pts = [{"label": r["nom"], "data": [{"x": round(r["perte_totale"] / 1e6, 3), "y": round(r["equite"]["perte_max_pct"], 2)}],
             "backgroundColor": PALETTE[i % len(PALETTE)], "pointRadius": 9} for i, r in enumerate(rep["regles"])]
     g_arb = graphique("scatter", [], pts, ratio=1.15, extra={"scales": {
@@ -358,19 +552,19 @@ def repartition():
     g_types = graphique("bar", types, [{"label": r["nom"], "data": [round(t["perte_pct"], 1) for t in r["types"]],
                                         "backgroundColor": PALETTE[i % len(PALETTE)]} for i, r in enumerate(rep["regles"])],
                         titre_y="Perte de revenu (% du produit brut)", ratio=2.4)
-    return render_template("agora_repartition.html", page="repartition", espace="agora", e=e, rep=rep, regles_def=DATA["regles_repartition"],
+    return render_template("agora_repartition.html", page="repartition", espace="agora", e=e, rep=rep, regles_def=D()["regles_repartition"],
                            choix=choix, plancher=plancher, realloc=realloc, base_comb=base_comb, sid=sid, annee=annee,
                            g_arb=g_arb, g_types=g_types, scenarios=service.scenarios_ordonnes(e))
 
 
-@app.route("/ageaura/registre")
+@app.route("/agora/registre")
 def registre():
     e = etat()
     return render_template("agora_registre.html", page="registre", espace="agora", e=e, demarche=etape_demarche(e),
                            scenarios=service.scenarios_ordonnes(e))
 
 
-@app.post("/ageaura/proposition")
+@app.post("/agora/proposition")
 def proposition():
     e = etat()
     e["propositions"].append({"id": E.prochain_id(e["propositions"]), "titre": request.form["titre"],
@@ -382,7 +576,7 @@ def proposition():
     return redirect(request.form.get("retour") or url_for("registre"))
 
 
-@app.post("/ageaura/proposition/<int:pid>")
+@app.post("/agora/proposition/<int:pid>")
 def maj_proposition(pid):
     e = etat()
     p = next((x for x in e["propositions"] if x["id"] == pid), None)
@@ -392,7 +586,7 @@ def maj_proposition(pid):
     return redirect(url_for("registre"))
 
 
-@app.post("/ageaura/enjeu")
+@app.post("/agora/enjeu")
 def enjeu():
     e = etat()
     if request.form.get("id"):
@@ -406,7 +600,7 @@ def enjeu():
     return redirect(request.form.get("retour") or url_for("registre"))
 
 
-@app.route("/ageaura/seance/<int:sid>/synthese", methods=["GET", "POST"])
+@app.route("/agora/seance/<int:sid>/synthese", methods=["GET", "POST"])
 def synthese(sid):
     e = etat()
     se = next((s for s in e["seances"] if s["id"] == sid), None)
@@ -418,7 +612,7 @@ def synthese(sid):
             se["compte_rendu_valide"], se["statut"] = True, "terminee"
         E.enregistrer(e, f"Compte rendu de la séance {sid} {'validé' if se['compte_rendu_valide'] else 'modifié'}")
         return redirect(url_for("synthese", sid=sid))
-    calc = service.calculer(DATA, e)
+    calc = service.calculer(D(), e)
     atelier = next((a for a in textes.ATELIERS if a["id"] == se["type"]), None)
     cartes = service.cartes(calc, e, "esp", se["scenarios"] + [s["id"] for s in e["scenarios"] if s.get("seance") == sid])
     return render_template("agora_synthese.html", page="seance", espace="agora", e=e, se=se, atelier=atelier, cartes=cartes,
@@ -433,7 +627,7 @@ def synthese(sid):
 @app.route("/analyse")
 def projet():
     e = etat()
-    hyp = DATA["hypotheses"]
+    hyp = D()["hypotheses"]
     stats = {}
     for h in hyp:
         st = e.get("statuts_valeurs", {}).get(h["cle"], h["statut"])
@@ -449,10 +643,174 @@ def niveau():
     return redirect(url_for("projet"))
 
 
+LIBELLES_DONNEES = {"capex_expl": "investissement par exploitation (€)", "capex_ha": "investissement (€/ha)", "capex_m3": "investissement (€/m³)",
+                    "capex_total": "investissement total (€)", "om_ha": "entretien (€/ha/an)", "om_m3": "fonctionnement (€/m³)",
+                    "duree": "durée de vie (ans)", "reduction_v95": "réduction du besoin (part)", "efficience_cible": "efficience cible",
+                    "baisse_ymax": "baisse du rendement maximal (part)", "hausse_y0": "hausse du rendement en sec (part)",
+                    "adoption": "adoption (part)", "aide": "taux d'aide (part)", "deploiement": "déploiement (ans)", "volume_mm3": "volume (Mm³)",
+                    "tarif_m3": "tarif (€/m³)", "substitution": "part substituée", "surcout_m3": "surcoût (€/m³)"}
+
+
+def _nombre(txt):
+    return float(str(txt).replace(" ", "").replace(" ", "").replace(",", "."))
+
+
+@app.route("/analyse/donnees")
+def donnees():
+    return render_template("boussole_donnees.html", page="donnees", espace="boussole", e=etat(),
+                           message=request.args.get("message"), erreurs=request.args.getlist("erreur"))
+
+
+@app.post("/analyse/referentiel")
+def maj_referentiel():
+    e = etat()
+    r = e.setdefault("referentiel", {})
+    for k in ("structure_porteuse", "date_typologie", "statut_typologie"):
+        if k in request.form:
+            r[k] = request.form[k].strip()
+    for k in ("ougc", "masses_eau"):
+        if k in request.form:
+            r[k] = [x.strip() for x in request.form[k].split(";") if x.strip()]
+    E.enregistrer(e, "Référentiel du PTGE modifié")
+    return redirect(url_for("donnees", message="Référentiel enregistré."))
+
+
+def _appliquer_ligne(e, cle, valeur, statut, source):
+    """Une donnée importée ou saisie : hypothèse (clé du registre des hypothèses) ou levier (levier.<id>.<bloc>.<clé>)."""
+    if cle.startswith("levier."):
+        _, lid, bloc, k = cle.split(".", 3)
+        lev = next((l for l in D()["leviers"] if l["id"] == lid), None)
+        if lev is None or bloc not in ("couts", "effet", "parametres") or k not in (lev.get(bloc) or {}):
+            raise ValueError(f"levier ou donnée inconnue : {cle}")
+        x = e.setdefault("leviers_locaux", {}).setdefault(lid, {})
+        x.setdefault(bloc, {})[k] = _nombre(valeur)
+        x["statut"], x["source"] = statut or "locale", source
+    else:
+        if not any(h["cle"] == cle for h in D()["hypotheses"]):
+            raise ValueError(f"hypothèse inconnue : {cle}")
+        e["valeurs"][cle] = _nombre(valeur)
+        e.setdefault("statuts_valeurs", {})[cle] = statut or "locale"
+        e.setdefault("sources_valeurs", {})[cle] = source
+
+
+@app.post("/analyse/importer")
+def importer():
+    e = etat()
+    f = request.files.get("fichier")
+    if not f:
+        return redirect(url_for("donnees", message="Aucun fichier."))
+    texte = f.read().decode("utf-8-sig", errors="replace")
+    ok, erreurs = 0, []
+    for i, l in enumerate(csv.DictReader(io.StringIO(texte), delimiter=";"), start=2):
+        try:
+            if not (l.get("cle") or "").strip() or (l.get("valeur") or "").strip() == "":
+                continue
+            _appliquer_ligne(e, l["cle"].strip(), l["valeur"], (l.get("statut") or "").strip(), (l.get("source") or "").strip())
+            ok += 1
+        except (ValueError, KeyError) as x:
+            erreurs.append(f"ligne {i} : {x}")
+    if ok:
+        E.enregistrer(e, f"Import de {ok} données ({f.filename})")
+    return redirect(url_for("donnees", message=f"{ok} données importées, {len(erreurs)} lignes refusées.", erreur=erreurs[:20]))
+
+
+@app.route("/analyse/modele_import.csv")
+def modele_import():
+    """Modèle d'import prérempli avec les valeurs en vigueur (hypothèses et leviers)."""
+    e = etat()
+    out = io.StringIO()
+    w = csv.writer(out, delimiter=";")
+    w.writerow(["cle", "valeur", "statut", "source", "libelle"])
+    for h in D()["hypotheses"]:
+        if isinstance(h.get("valeur"), (int, float)):
+            w.writerow([h["cle"], e["valeurs"].get(h["cle"], h["valeur"]), e.get("statuts_valeurs", {}).get(h["cle"], h["statut"]),
+                        e.get("sources_valeurs", {}).get(h["cle"], h.get("source", "")), h["libelle"]])
+    for l in D()["leviers"]:
+        for bloc in ("couts", "effet", "parametres"):
+            for k, v in (l.get(bloc) or {}).items():
+                if isinstance(v, (int, float)) and not isinstance(v, bool):
+                    w.writerow([f"levier.{l['id']}.{bloc}.{k}", v, l.get("statut", ""), l.get("source", ""),
+                                f"{l['libelle']} – {LIBELLES_DONNEES.get(k, k)}"])
+    return send_file(io.BytesIO(out.getvalue().encode("utf-8-sig")), as_attachment=True, mimetype="text/csv",
+                     download_name=f"territeau_{D().get('id')}_donnees.csv")
+
+
+@app.route("/analyse/leviers")
+def leviers():
+    e = etat()
+    brut = donnees_brutes((D().get("_grist") or {}).get("jeu") or D().get("id"))
+    origine = {l["id"]: {b: l.get(b) or {} for b in ("couts", "effet", "parametres")} for l in brut["leviers"]}
+    return render_template("boussole_leviers.html", page="leviers", espace="boussole", e=e, leviers=D()["leviers"],
+                           locaux=e.get("leviers_locaux", {}), origine=origine, LIBELLES=LIBELLES_DONNEES,
+                           ouvert=request.args.get("ouvert"), message=request.args.get("message"))
+
+
+@app.post("/analyse/levier")
+def maj_levier():
+    e = etat()
+    lid = request.form["id"]
+    lien = lien_grist()
+    if lien:
+        if request.form.get("retablir"):
+            return redirect(url_for("leviers", ouvert=lid, message="Dans le référentiel, une valeur locale ne s'efface pas : "
+                                    "la personne habilitée à valider la passe à « obsolète » dans Grist."))
+        st, src = request.form.get("statut", "locale"), request.form.get("source", "")
+        lev = next(l for l in D()["leviers"] if l["id"] == lid)
+        try:
+            jetons_form = json.loads(request.form.get("jetons") or "{}")
+        except ValueError:
+            jetons_form = {}
+        faits, conflits = [], []
+        for cle, val in request.form.items():
+            if "__" not in cle or not val.strip():
+                continue
+            bloc, k = cle.split("__", 1)
+            v = _nombre(val)
+            if (lev.get(bloc) or {}).get(k) == v:
+                continue                 # inchangée : rien à écrire
+            cj = f"lev:{lid}.{bloc}.{k}"
+            try:
+                res = GC.ecrire_levier(referentiel_grist(), lien["ptge_id"], lid, bloc, k, v, STATUT_GRIST.get(st, "locale"), src, auteur(),
+                                       # jeton de la page affichée (ligne absente si elle n'existait pas à l'affichage)
+                                       jetons_form.get(cj, "absente") if "jetons" in request.form
+                                       else D()["_grist"]["jetons"].get(cj, "absente"), lien["droits"])
+            except (GC.Refus, ErreurGrist, LookupError) as x:
+                return redirect(url_for("leviers", ouvert=lid, message=f"Non enregistré dans Grist : {x}"))
+            if res["statut"] == "conflit":
+                conflits.append(f"{LIBELLES_DONNEES.get(k, k)} (valeur actuelle dans Grist : {res['actuelle']}, par {res['auteur'] or 'inconnu'})")
+                continue
+            _apres_ecriture_grist(cj, res, levier=(lid, bloc, k, v), statut=st, source=src)
+            x = e.setdefault("leviers_locaux", {}).setdefault(lid, {})
+            x.setdefault(bloc, {})[k] = v
+            x["statut"], x["source"] = st, src
+            faits.append(f"{LIBELLES_DONNEES.get(k, k)} = {v}")
+        if faits:
+            E.enregistrer(e, f"Levier {lid} enregistré dans Grist : " + ", ".join(faits), auteur())
+        msg = (f"Enregistré dans Grist : {', '.join(faits)}." if faits else "Aucune valeur modifiée.")
+        if conflits:
+            msg += " Conflit, non enregistré (valeur modifiée par ailleurs depuis l'ouverture) : " + " ; ".join(conflits) + ". Rechargez la page."
+        return redirect(url_for("leviers", ouvert=lid, message=msg))
+    if request.form.get("retablir"):
+        e.get("leviers_locaux", {}).pop(lid, None)
+        E.enregistrer(e, f"Levier {lid} : valeurs d'origine rétablies")
+        return redirect(url_for("leviers", ouvert=lid))
+    x = {"statut": request.form.get("statut", "locale"), "source": request.form.get("source", "")}
+    for cle, val in request.form.items():
+        if "__" in cle and val.strip():
+            bloc, k = cle.split("__", 1)
+            x.setdefault(bloc, {})[k] = _nombre(val)
+    if any(b in x for b in ("couts", "effet", "parametres")):
+        e.setdefault("leviers_locaux", {})[lid] = x
+    else:
+        e.get("leviers_locaux", {}).pop(lid, None)
+    E.enregistrer(e, f"Données locales du levier {lid}")
+    return redirect(url_for("leviers", ouvert=lid))
+
+
 @app.route("/analyse/diagnostic")
 def diagnostic():
     e = etat()
-    calc = service.calculer(DATA, e)
+    calc = service.calculer(D(), e)
     act = calc["actuel"]["annees"]["mediane"]
     types = list(act["types"].values())
     tot_va = sum(t["va"] * t["n"] for t in types) or 1
@@ -477,7 +835,7 @@ def diagnostic():
             motifs.append("passe sous le seuil dans la référence sans PTGE")
         if t["valeur_marginale"] > 0.2:
             motifs.append(f"forte valeur du m³ ({t['valeur_marginale']:.2f} €/m³)")
-        if (DATA["types"][int(k[1:]) - 1]["annuites"] / max(t["ebe"], 1)) > 0.45:
+        if (D()["types"][int(k[1:]) - 1]["annuites"] / max(t["ebe"], 1)) > 0.45:
             motifs.append("capacité financière limitée (annuités > 45 % de l'EBE)")
         if motifs:
             critiques.append({"court": t["court"], "n": t["n"], "motifs": motifs})
@@ -506,7 +864,10 @@ def perimetre_conf(ident="garonne_amont"):
 def carte():
     """Carte du territoire : périmètre réel du PTGE (Sandre), sous-bassins et communes.
     Indicateurs par commune : RPG, irrigation (RA 2020), besoins en eau (CropWat) ; BNPE et résultats de scénarios à venir."""
-    conf = perimetre_conf()
+    if not os.path.isfile(os.path.join(PERIMETRES, D().get("id", "demo") + ".geojson")):
+        return render_template("base.html", page="carte", espace="boussole",
+                               erreur=f"Pas encore de cartographie pour le PTGE {g.ref['nom']} : importez le périmètre dans « Données et territoire ».")
+    conf = perimetre_conf(D().get("id"))
     with open(os.path.join(PERIMETRES, conf["id"] + ".geojson"), encoding="utf-8") as f:
         geo = json.load(f)
     sbs = [x["properties"] for x in geo["features"] if x["properties"]["nature"] == "sous_bassin"]
@@ -561,34 +922,78 @@ def perimetre_geojson(fichier):
 @app.route("/analyse/typologie")
 def typologie():
     e = etat()
-    calc = service.calculer(DATA, e)
-    return render_template("boussole_typologie.html", page="typologie", espace="boussole", e=e, types=DATA["types"],
-                           act=calc["actuel"]["annees"]["mediane"]["types"], cultures=DATA["cultures"])
+    calc = service.calculer(D(), e)
+    return render_template("boussole_typologie.html", page="typologie", espace="boussole", e=e, types=D()["types"],
+                           act=calc["actuel"]["annees"]["mediane"]["types"], cultures=D()["cultures"])
 
 
 @app.route("/analyse/hypotheses")
 def hypotheses():
     e = etat()
-    calc = service.calculer(DATA, e)
+    calc = service.calculer(D(), e)
     yrs = [2025, 2030, 2040, 2050]
     traj = []
     for i, (cid, lib) in enumerate((("limite", "Réchauffement limité"), ("central", "Trajectoire centrale"), ("stress", "Stress climatique"))):
         vals = []
         for y in yrs:
-            ctx = S.contexte(DATA, e.get("valeurs"), dict(e["reference"], climat=cid))
+            ctx = S.contexte(D(), e.get("valeurs"), dict(e["reference"], climat=cid))
             r = S.simuler(ctx, {"id": "S0", "leviers": {}}, horizon=str(y))
             vals.append(round((r["esp"]["va"] + r["esp"]["va_filieres"]) / 1e6, 2))
         traj.append({"label": lib, "data": vals, "borderColor": PALETTE[i], "backgroundColor": PALETTE[i], "tension": 0.2,
                      "borderDash": [] if cid == e["reference"]["climat"] else [6, 4]})
     g_traj = graphique("line", [str(y) for y in yrs], traj, titre_y="VA agriculture + filières (M€/an)", ratio=1.7)
-    return render_template("boussole_hypotheses.html", page="hypotheses", espace="boussole", e=e, hyp=DATA["hypotheses"],
-                           data=DATA, g_traj=g_traj, cultures=DATA["cultures"])
+    return render_template("boussole_hypotheses.html", page="hypotheses", espace="boussole", e=e, hyp=D()["hypotheses"],
+                           data=D(), g_traj=g_traj, cultures=D()["cultures"], message=request.args.get("message"))
+
+
+STATUT_GRIST = {"observee": "observée", "locale": "locale", "regionale": "régionale", "nationale": "nationale",
+                "estimation": "estimation", "manquante": "manquante"}
+
+
+def _apres_ecriture_grist(cle_jeton: str, res: dict, valeurs: dict = None, levier: tuple = None, statut="locale", source=""):
+    """Met à jour le cache du PTGE ouvert après une écriture réussie (sans relire tout Grist)."""
+    gr = D()["_grist"]
+    gr["jetons"][cle_jeton] = res["jeton"]
+    gr["provenance"][cle_jeton] = {"origine": "Grist (valeur locale)", "statut": res["statut_validation"], "version": res["version"],
+                                   "auteur": auteur()}
+    if valeurs is not None:
+        gr["valeurs"][cle_jeton[4:]] = valeurs
+    if levier:
+        lid, bloc, k, v = levier
+        x = gr["leviers_locaux"].setdefault(lid, {})
+        x.setdefault(bloc, {})[k] = v
+        x["statut"], x["source"] = statut, source
 
 
 @app.post("/analyse/hypotheses")
 def maj_hypothese():
     e = etat()
     cle = request.form["cle"]
+    lien = lien_grist()
+    if lien:
+        retour = url_for("hypotheses") + "#h-" + cle.replace(".", "-")
+        if request.form.get("retablir"):
+            return redirect(url_for("hypotheses", message="Dans le référentiel, une valeur locale ne s'efface pas : la personne "
+                                    "habilitée à valider la passe à « obsolète » dans Grist, et la référence s'applique de nouveau.") + "#h-" + cle.replace(".", "-"))
+        v = float(request.form["valeur"].replace(",", ".").replace(" ", ""))
+        st, src = request.form.get("statut", "locale"), request.form.get("source", "")
+        h = next((x for x in D()["hypotheses"] if x["cle"] == cle), {})
+        try:
+            res = GC.ecrire_hypothese(referentiel_grist(), lien["ptge_id"], cle, v, STATUT_GRIST.get(st, "locale"), src, auteur(),
+                                      request.form.get("jeton") or D()["_grist"]["jetons"].get("hyp:" + cle), lien["droits"], h.get("unite", ""))
+        except (GC.Refus, ErreurGrist) as x:
+            return redirect(url_for("hypotheses", message=f"Non enregistré dans Grist : {x}") + "#h-" + cle.replace(".", "-"))
+        if res["statut"] == "conflit":
+            return redirect(url_for("hypotheses", message=(
+                f"Conflit : cette valeur a été modifiée par ailleurs depuis l'ouverture de la page (valeur actuelle dans Grist : "
+                f"{res['actuelle']}, par {res['auteur'] or 'inconnu'}, statut {res['statut_validation'] or '–'}). Votre saisie ({v}) "
+                "n'a pas été enregistrée : rechargez la page, vérifiez, puis saisissez de nouveau si besoin.")) + "#h-" + cle.replace(".", "-"))
+        _apres_ecriture_grist("hyp:" + cle, res, {"valeur": v, "statut": st, "source": src})
+        e["valeurs"][cle] = v
+        e.setdefault("statuts_valeurs", {})[cle] = st
+        e.setdefault("sources_valeurs", {})[cle] = src
+        E.enregistrer(e, f"Valeur locale enregistrée dans Grist : {cle} = {v} ({res['action']})", auteur())
+        return redirect(url_for("hypotheses", message=f"Enregistré dans Grist : {res['action']}, statut « {res['statut_validation']} ».") + "#h-" + cle.replace(".", "-"))
     if request.form.get("retablir"):
         e["valeurs"].pop(cle, None)
         e.setdefault("statuts_valeurs", {}).pop(cle, None)
@@ -615,8 +1020,8 @@ def maj_reference():
 @app.route("/analyse/scenarios")
 def scenarios():
     e = etat()
-    calc = service.calculer(DATA, e)
-    return render_template("boussole_scenarios.html", page="scenarios", espace="boussole", e=e, leviers=DATA["leviers"],
+    calc = service.calculer(D(), e)
+    return render_template("boussole_scenarios.html", page="scenarios", espace="boussole", e=e, leviers=D()["leviers"],
                            scenarios=service.scenarios_ordonnes(e), calc=calc, edit=request.args.get("edit"))
 
 
@@ -638,7 +1043,7 @@ def maj_scenario():
     if sc.get("origine") == "agora" and request.form.get("verifier"):
         sc["statut"] = "verifie"
     lev = {}
-    for l in DATA["leviers"]:
+    for l in D()["leviers"]:
         if request.form.get(f"on_{l['id']}"):
             p = {}
             for k, v0 in l["parametres"].items():
@@ -658,7 +1063,7 @@ def maj_scenario():
 @app.route("/analyse/analyses")
 def analyses():
     e = etat()
-    calc = service.calculer(DATA, e)
+    calc = service.calculer(D(), e)
     onglet = request.args.get("onglet", "exploitations")
     ids = [s["id"] for s in service.scenarios_ordonnes(e) if s["id"] in calc["res"]]
     sc = request.args.get("scenario") or (ids[1] if len(ids) > 1 else "S0")
@@ -685,10 +1090,10 @@ def analyses():
         ctx["fil"] = {sid: calc["res"][sid]["annees"]["mediane"]["filieres"] for sid in ids}
     elif onglet == "amc":
         ctx["criteres"] = CRITERES
-        ctx["colleges"] = DATA["colleges"]
+        ctx["colleges"] = D()["colleges"]
     elif onglet == "sensibilite":
         if sc != "S0":
-            sens = S.sensibilite(DATA, e.get("valeurs"), e["reference"], next(s for s in e["scenarios"] if s["id"] == sc))
+            sens = S.sensibilite(D(), e.get("valeurs"), e["reference"], next(s for s in e["scenarios"] if s["id"] == sc))
             ctx["sens"] = sens
             ctx["g_sens"] = graphique("bar", [x["parametre"] for x in sens], [
                 {"label": "Hypothèse basse", "data": [round((x["bas"] - x["centre"]) / 1e6, 2) for x in sens], "backgroundColor": "#CE614A"},
@@ -700,29 +1105,29 @@ def analyses():
 @app.route("/analyse/rapport")
 def rapport():
     e = etat()
-    calc = service.calculer(DATA, e)
+    calc = service.calculer(D(), e)
     niveau = request.args.get("niveau", "synthese")
     ids = [s["id"] for s in service.scenarios_ordonnes(e) if s["id"] in calc["res"]]
     return render_template("rapport.html", page="rapport", espace="boussole", e=e, calc=calc, niveau=niveau, ids=ids,
                            cartes=service.cartes(calc, e), noms={s["id"]: s["nom"] for s in e["scenarios"]},
                            acteurs={sid: service.acteurs(calc, sid) for sid in ids if sid != "S0"},
-                           hyp=DATA["hypotheses"], data=DATA, criteres=CRITERES, demarche=etape_demarche(e),
-                           rep=service.comparer_regles(DATA, e, "S0", "seche5", None,
+                           hyp=D()["hypotheses"], data=D(), criteres=CRITERES, demarche=etape_demarche(e),
+                           rep=service.comparer_regles(D(), e, "S0", "seche5", None,
                                                        [{"base": b} for b in ("historique", "besoins", "uniforme", "valeur")]))
 
 
 @app.route("/export/excel")
 def export():
     e = etat()
-    calc = service.calculer(DATA, e)
-    flux = export_excel.classeur(DATA, e, calc)
-    return send_file(io.BytesIO(flux), as_attachment=True, download_name=f"territeau_{DATA.get('id', 'demo')}.xlsx",
+    calc = service.calculer(D(), e)
+    flux = export_excel.classeur(D(), e, calc)
+    return send_file(io.BytesIO(flux), as_attachment=True, download_name=f"territeau_{D().get('id', 'demo')}.xlsx",
                      mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 
 
 @app.post("/reinitialiser")
 def reinitialiser():
-    E.reinitialiser(DATA)
+    E.reinitialiser(D())
     return redirect(url_for("accueil"))
 
 
