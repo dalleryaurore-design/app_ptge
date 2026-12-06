@@ -5,8 +5,8 @@
 <div class="fr-container fr-mt-4w">
   <div class="fr-grid-row fr-grid-row--gutters fr-grid-row--middle">
     <div class="fr-col-12 fr-col-md-8">
-      <h1 class="fr-h2 fr-mb-1w">PTGE du {{ TERRITOIRE.nom }}</h1>
-      <p class="fr-text--lg fr-mb-0">{{ TERRITOIRE.structure_porteuse }} · {{ TERRITOIRE.surface_km2|n }} km² · 3 sous-bassins</p>
+      <h1 class="fr-h2 fr-mb-1w">PTGE {{ TERRITOIRE.nom }}</h1>
+      <p class="fr-text--lg fr-mb-0">{{ TERRITOIRE.structure_porteuse }}{% if TERRITOIRE.surface_km2 %} · {{ TERRITOIRE.surface_km2|n }} km²{% endif %} · {{ TERRITOIRE.sous_bassins|length }} sous-bassins</p>
     </div>
     <div class="fr-col-12 fr-col-md-4 fr-grid-row fr-grid-row--right">
       <a class="fr-btn fr-btn--lg fr-icon-calendar-event-line fr-btn--icon-left" href="{{ url_for('preparer') }}">Préparer un atelier</a>

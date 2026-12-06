@@ -6,7 +6,7 @@
 <div class="fr-container fr-mt-4w">
   {{ m.fil([('ANALYSE', url_for('projet')), ('Carte du territoire', None)]) }}
   <h1 class="fr-h3">Carte du territoire : {{ conf.nom }}</h1>
-  <div class="fr-alert fr-alert--info fr-alert--sm fr-mb-2w"><p>Contrairement aux autres écrans (données fictives), cette carte montre le <strong>périmètre réel</strong>, reconstruit à partir des référentiels du Sandre. Il reste à le valider avec la carte officielle du PTGE. Les indicateurs (cultures du RPG, besoins en eau, prélèvements, résultats des scénarios) seront ajoutés couche par couche.</p></div>
+  <div class="fr-alert fr-alert--info fr-alert--sm fr-mb-2w"><p>Le <strong>périmètre</strong> est reconstruit à partir des référentiels du Sandre (zones hydrographiques) : il reste à le valider avec la carte officielle du PTGE. Indicateurs disponibles par commune : cultures du RPG, irrigation (RA 2020) et besoins en eau (CropWat). Les prélèvements (BNPE) et les résultats des scénarios par commune restent à ajouter.</p></div>
 
   <div class="fr-select-group fr-mb-2w" style="max-width:36rem">
     <label class="fr-label" for="indicateur">Indicateur affiché par commune</label>

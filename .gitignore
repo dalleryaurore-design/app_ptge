@@ -22,3 +22,6 @@ donnees/cropwat/*_abaque_saisons.csv
 docs/livrables/*.docx
 docs/livrables/*.pdf
 ~$*
+
+# Captures recadrées pour les livrables (régénérées)
+docs/livrables/figures/captures_rognees/

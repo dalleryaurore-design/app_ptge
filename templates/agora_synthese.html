@@ -6,7 +6,7 @@
   <div class="no-print">{{ m.fil([('Tableau de bord', url_for('accueil')), ('Séance ' ~ se.id, url_for('seance', sid=se.id)), ('Compte rendu', None)]) }}</div>
   <div class="fr-grid-row fr-grid-row--middle">
     <div class="fr-col"><h1 class="fr-h3 fr-mb-0">Compte rendu – {{ se.titre }}</h1>
-      <p class="fr-mb-0">PTGE du {{ TERRITOIRE.nom }} · séance n° {{ se.id }} du {{ se.date }}
+      <p class="fr-mb-0">PTGE {{ TERRITOIRE.nom }} · séance n° {{ se.id }} du {{ se.date }}
       {% if se.compte_rendu_valide %}<span class="fr-badge fr-badge--success fr-ml-1w">Validé par l'animateur</span>{% else %}<span class="fr-badge fr-badge--warning fr-ml-1w">Projet, à valider</span>{% endif %}</p></div>
     <div class="fr-col-auto no-print"><button class="fr-btn fr-btn--secondary fr-icon-printer-line fr-btn--icon-left" onclick="window.print()">Imprimer / PDF</button></div>
   </div>

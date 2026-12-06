@@ -299,6 +299,18 @@ def construire():
                       "source": "Agence de l'eau Adour-Garonne, délibération DL/CA/25-39 (catégorie 2, ZRE), 2,08 c€/m³"})
         elif h["cle"] == "prix_energie_m3":
             h.update({"valeur": float(v3["energie"]["prix_energie_m3"]["valeur"]), "source": "CGEDD et CGAAER (2020), référentiel v3"})
+        elif h["cle"] == "typologie":
+            h.update({"libelle": f"Typologie des exploitations ({len(d['types'])} types)", "valeur": f"{len(d['types'])} types",
+                      "statut": "locale", "annee": 2020, "echelle": "Garonne Amont",
+                      "source": "RA 2020 (OTEX communales, part irriguée), RICA Occitanie 2021-2024, RPG 2024, DRAAF Occitanie "
+                                "(typologie des irrigants 2020) : outils/construire_typologie.py ; à valider en atelier",
+                      "methode": "Classement des exploitations par OTEX communale, accès à l'eau et sol, calé sur les surfaces irriguées RA 2020"})
+        elif h["cle"] == "courbes":
+            h.update({"valeur": "abaque CropWat", "statut": "estimation", "annee": 2026, "echelle": "Culture × PRA × sol × année type",
+                      "source": "Abaque provisoire CropWat (R) sur climat ERA5 2003-2022, 4 stratégies (pluviale, résilience, "
+                                "optimisée, confort) : outils/abaque_construire.py ; remplacé par les abaques OPTIRRIG (INRAE) dès livraison",
+                      "methode": "Couples (volume, rendement) par stratégie, enveloppe concave croissante, interpolation linéaire ; "
+                                 "à défaut Y(V) = Y0 + (Ymax − Y0)(1 − e^(−kV)), k = ln 20 / V95"})
         elif h["cle"].startswith("prix.") and h["cle"][5:] in cultures:
             h["valeur"] = cultures[h["cle"][5:]]["prix"]
             h["source"] = cultures[h["cle"][5:]]["source_prix"]

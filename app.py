@@ -716,7 +716,7 @@ def export():
     e = etat()
     calc = service.calculer(DATA, e)
     flux = export_excel.classeur(DATA, e, calc)
-    return send_file(io.BytesIO(flux), as_attachment=True, download_name="territeau_val_de_lise_FICTIF.xlsx",
+    return send_file(io.BytesIO(flux), as_attachment=True, download_name=f"territeau_{DATA.get('id', 'demo')}.xlsx",
                      mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 
 
