@@ -1,4 +1,4 @@
-/* TERRITEAU – graphiques, explications à trois niveaux, mode expert */
+/* TERRITEAU – graphiques, explications (Comprendre / Méthode), détails dépliables */
 (function () {
   "use strict";
   const fmt = (v, d = 1) => (v === null || v === undefined || isNaN(v)) ? "–" :
@@ -17,7 +17,7 @@
   Chart.defaults.color = "#3A3A3A";
   graphiques();
 
-  // Explications « Comprendre / Méthode / Expertise »
+  // Explications « Comprendre / Méthode » (la précision technique s'affiche sous la méthode)
   document.addEventListener("click", ev => {
     const b = ev.target.closest("[data-expl]");
     if (!b) return;
@@ -25,20 +25,19 @@
     if (!x) return;
     const m = document.getElementById("modale-expl");
     m.querySelector("#modale-expl-titre").textContent = x.titre;
-    ["comprendre", "methode", "expertise"].forEach(n => m.querySelector(`[data-niveau=${n}]`).textContent = x[n]);
+    ["comprendre", "methode", "expertise"].forEach(n => { const z = m.querySelector(`[data-niveau=${n}]`); if (z) z.textContent = x[n] || ""; });
   });
 
-  // Mode expert (ANALYSE)
-  const t = document.getElementById("mode-expert");
-  if (t) {
-    const actif = localStorage.getItem("mode-expert") === "1";
-    t.checked = actif;
-    document.body.classList.toggle("mode-expert", actif);
-    t.addEventListener("change", () => {
-      localStorage.setItem("mode-expert", t.checked ? "1" : "0");
-      document.body.classList.toggle("mode-expert", t.checked);
-    });
-  }
+  // Détails dépliables : le bouton ouvre ou ferme la zone qui le suit (colonnes « expert-only »)
+  document.addEventListener("click", ev => {
+    const b = ev.target.closest("[data-detail]");
+    if (!b) return;
+    const zone = b.nextElementSibling && b.nextElementSibling.matches(".fr-table") ? b.nextElementSibling
+      : (b.parentElement.nextElementSibling || b.parentElement);
+    const ouvert = zone.classList.toggle("detail-ouvert");
+    b.setAttribute("aria-expanded", ouvert ? "true" : "false");
+    b.textContent = ouvert ? "Masquer le détail" : "Afficher le détail";
+  });
 
   // Curseurs : affichage de la valeur
   document.querySelectorAll(".curseur input[type=range]").forEach(r => {

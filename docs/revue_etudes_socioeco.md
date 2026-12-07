@@ -135,3 +135,22 @@ Sources de la recherche du 7 décembre 2026 :
 - [présentation du 12e programme AEAG](https://environnement.haute-garonne.fr/IMG/pdf/250317-presentation-aeag-12programme-v2.pdf)
 - [délibération gestion quantitative du 12e programme](https://eau-grandsudouest.fr/sites/default/files/2025-09/56-24_delib_l21_gestion_quantitative_12ieme_adaptee.pdf)
 - [fiche sobriété et économies d'eau en agriculture](https://eau-grandsudouest.fr/sites/default/files/2025-11/fiche-thematique_gq_sobriete-et-economies-d-eau-en-agriculture_hd_bureau.pdf)
+
+
+## Guide méthodologique SAGE (juillet 2008), annexe 4 « Analyse économique et SAGE »
+
+Fichier local : `ptge/annexe4-analyseeconomique.pdf`, téléchargé depuis Gest'eau le 7 décembre 2026. La démarche y est décrite en 7 étapes. Voici ce que chacune apporte à TERRITEAU.
+
+| Étape du guide | Dans TERRITEAU | À ajouter |
+|---|---|---|
+| 1. Poids économique des usages et récupération des coûts (exemple : Ardèche, 80 % de coûts récupérés, les ménages contribuent davantage que l'irrigation par la redevance) | Partiel : agriculture et filières seulement | Lot 6 : tableau par usage (emplois, chiffre d'affaires, volume prélevé, redevance payée). Taux de récupération des coûts (lot 5). |
+| 2. Scénario tendanciel, avec l'avis des experts locaux | S0 « référence sans PTGE » | Recueillir dans S0 l'avis des experts locaux sous forme de texte (Animation). |
+| 3. Scénarios et niveau de satisfaction de chaque usage (exemple : eau potable « sécurité seule » ou « sécurité et développement ») | Leviers par scénario | Grille scénario × usage avec un niveau de service visé (lot 6, eau potable). |
+| 4. Coûts directs (pour le maître d'ouvrage du PTGE) et indirects (pertes subies par les usagers), **hypothèses et marge d'erreur explicites** | Capex, coûts de fonctionnement, effets sur le revenu, fourchettes basse/haute | Distinguer coûts directs et indirects dans l'affichage. Exigence réglementaire : R.212-46 (moyens financiers du PAGD). |
+| 5. Coût-efficacité (en € par unité de pression évitée) | € par m³ par levier | Ajouter le coût par Mm³ de déficit évité au point nodal (lot 2). |
+| 6. Bénéfices non marchands (transfert de valeurs, méthode des coûts de transport, coûts de traitement évités) | Non monétarisés | Liste qualitative des co-bénéfices. Transfert de valeurs plus tard, avec ses conditions. |
+| 7. Coûts / bénéfices. **Un ratio défavorable ne prouve pas que les objectifs sont trop ambitieux.** | VAN et AMC | Reprendre cette phrase dans la lecture de la VAN de S4, qui est négative. |
+
+Autres enseignements :
+- L'analyse économique doit être menée **en même temps** que l'analyse technique. Faite après coup, elle ne sert presque à rien (p. 9).
+- Exemple de la Sélune : des scénarios d'ambition très différente peuvent coûter à peu près autant ; il faut montrer **qui paie** (rééquilibrage des collectivités vers l'agriculture).

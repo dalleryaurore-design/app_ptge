@@ -1,9 +1,10 @@
 /* TERRITEAU – compléments au Système de design de l'État */
 .bandeau-demo { background: #FEECC2; color: #3B2B00; font-size: .875rem; padding: .35rem 0; }
 .fr-header__tools .espace-actif { background: var(--background-action-high-blue-france); color: #fff; }
-.mode-switch { margin-left: auto; display: flex; align-items: center; padding: 0 .5rem; }
-body:not(.mode-expert) .expert-only { display: none !important; }
-body.mode-expert .simple-only { display: none !important; }
+/* Détails dépliables (remplacent le mode expert) : colonnes « expert-only » visibles quand la zone est ouverte */
+.expert-only { display: none !important; }
+.detail-ouvert .expert-only { display: revert !important; }
+.bandeau-ligne { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
 
 .tuile-kpi { background: #fff; border: 1px solid var(--border-default-grey); border-top: 4px solid var(--border-action-high-blue-france); padding: 1rem 1.25rem; height: 100%; }
 .tuile-kpi .valeur { font-size: 2rem; font-weight: 700; line-height: 1.1; color: var(--text-title-blue-france); }
@@ -87,3 +88,69 @@ body.mode-expert .simple-only { display: none !important; }
 form.inline { display: inline-flex; align-items: center; gap: .3rem; }
 form.inline .fr-input { width: 13rem; padding: .15rem .4rem; margin: 0; }
 .fiche-ptge th { width: 34%; }
+
+/* ---- Onglet Méthode ---------------------------------------------------------------------------------------------- */
+.methode .source { color: var(--text-mention-grey); font-style: italic; }
+.etiq { display: inline-block; border-radius: 1rem; padding: 0 .5rem; font-size: .75rem; font-weight: 700; color: #fff; background: #000091; margin-right: .25rem; }
+.etiq.verte { background: #18753C; } .etiq.orange { background: #B34000; } .etiq.grise { background: #666; }
+.frise { list-style: none; padding: 0; margin: 0; position: relative; }
+.frise::before { content: ""; position: absolute; left: 1.25rem; top: .5rem; bottom: .5rem; width: 3px; background: var(--border-action-high-blue-france); }
+.frise-etape { display: flex; gap: 1rem; margin-bottom: 1rem; position: relative; }
+.frise-num { flex: 0 0 2.5rem; height: 2.5rem; border-radius: 50%; background: var(--background-action-high-blue-france); color: #fff;
+  font-weight: 700; display: flex; align-items: center; justify-content: center; z-index: 1; }
+.frise-corps { flex: 1; background: #fff; border: 1px solid var(--border-default-grey); padding: .75rem 1rem; }
+.frise-question { color: var(--text-title-blue-france); font-weight: 600; margin-bottom: .4rem; }
+.carte-question { background: #F5F5FE; border-left: 4px solid var(--border-action-high-blue-france); padding: 1rem; height: 100%; position: relative; }
+.carte-num { position: absolute; right: .75rem; top: .25rem; font-size: 2rem; font-weight: 700; color: #CACAFB; }
+.phases { display: flex; align-items: stretch; gap: .25rem; flex-wrap: wrap; }
+.phase { flex: 1 1 10rem; background: #fff; border: 1px solid var(--border-default-grey); border-top: 4px solid #18753C; padding: .6rem .75rem; }
+.phase-tete { margin-bottom: .4rem; font-size: .875rem; }
+.phase-fleche { align-self: center; font-size: 1.5rem; color: #18753C; }
+.matrice { display: grid; grid-template-columns: 12rem 1fr 1fr; gap: .4rem; }
+.matrice-axe { font-weight: 700; font-size: .875rem; display: flex; flex-direction: column; justify-content: center; text-align: center; padding: .4rem; }
+.matrice-cas { padding: .75rem; border-radius: 4px; }
+.cas-1 { background: #B8FEC9; } .cas-2 { background: #DFFDF7; border: 2px solid #18753C; } .cas-3 { background: #FEE7D2; } .cas-4 { background: #FFE9E9; }
+.schema-cb { display: flex; gap: 1rem; align-items: stretch; flex-wrap: wrap; }
+.cb-col { flex: 1 1 16rem; padding: 1rem; }
+.cb-couts { background: #FFE9E9; border-top: 4px solid #CE0500; } .cb-benefices { background: #DFFDF7; border-top: 4px solid #18753C; }
+.cb-balance { align-self: center; font-size: 2.5rem; }
+.glossaire dt { font-weight: 700; color: var(--text-title-blue-france); margin-top: .75rem; }
+.glossaire dd { margin: 0 0 0 1rem; }
+@media print { .frise::before { display: none; } }
+
+/* ---- Accueil ------------------------------------------------------------------------------------------------------ */
+.encadre-reperes { background: #F5F5FE; border-left: 6px solid #000091; padding: 0 1.25rem 1rem; }
+.encadre-reperes > summary { cursor: pointer; padding: 1rem 0 .75rem; display: flex; flex-direction: column; gap: .15rem; list-style: none; }
+.encadre-reperes > summary::-webkit-details-marker { display: none; }
+.encadre-reperes > summary::after { content: "Replier ▲"; font-size: .75rem; color: #000091; }
+.encadre-reperes:not([open]) > summary::after { content: "Déplier ▼"; }
+.reperes-grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: .75rem; }
+.repere { background: #fff; border-top: 4px solid #000091; padding: .75rem 1rem; }
+.repere-ressource { border-top-color: #0078F3; } .repere-usages { border-top-color: #18753C; } .repere-economie { border-top-color: #C3992A; }
+.repere-sous-titre { color: var(--text-mention-grey); margin-bottom: .5rem; }
+.repere-liste { margin: 0; }
+.repere-liste > div { display: flex; justify-content: space-between; gap: .5rem; border-bottom: 1px dotted #ddd; padding: .2rem 0; font-size: .85rem; }
+.repere-liste dt { color: #3A3A3A; } .repere-liste dd { margin: 0; text-align: right; }
+.a-renseigner { color: #B34000; font-style: italic; font-size: .8rem; }
+.repere-graphe { max-width: 15rem; margin: 0 auto .5rem; }
+.jauge { position: relative; height: 1rem; background: #E3E3FD; border-radius: 2px; margin: .25rem 0; }
+.jauge-barre { height: 100%; background: #0078F3; border-radius: 2px; }
+.jauge-repere { position: absolute; top: -.25rem; bottom: -.25rem; width: 3px; background: #CE0500; }
+.carte-accueil { height: 22rem; }
+.carte-accueil-bloc { padding: .5rem; height: 100%; }
+.frise-gesteau { list-style: none; display: flex; flex-wrap: wrap; padding: 0; margin: 0 0 .5rem; counter-reset: ph; }
+.frise-gesteau li { flex: 1 1 6rem; position: relative; padding: 1.6rem .25rem 0; text-align: center; font-size: .75rem; color: #666; counter-increment: ph; }
+.frise-gesteau li::before { content: counter(ph); position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 1.4rem; height: 1.4rem;
+  border-radius: 50%; background: #E5E5E5; color: #666; font-weight: 700; line-height: 1.4rem; z-index: 1; }
+.frise-gesteau li::after { content: ""; position: absolute; top: .65rem; left: 0; right: 0; height: 2px; background: #E5E5E5; }
+.frise-gesteau li.passee::before { background: #18753C; color: #fff; } .frise-gesteau li.passee::after { background: #18753C; }
+.frise-gesteau li.courante::before { background: #000091; color: #fff; box-shadow: 0 0 0 3px #CACAFB; }
+.frise-gesteau li.courante { color: #000091; font-weight: 700; }
+.avancement-mini { display: flex; flex-wrap: wrap; gap: 1rem; font-size: .875rem; }
+.avancement-mini a { background-image: none; text-decoration: none; }
+.note-limites { color: var(--text-mention-grey); border-top: 1px solid #ddd; padding-top: .75rem; }
+@media print { .carte-accueil { height: 14rem; } .encadre-reperes > summary::after { content: none; } }
+.frise-gesteau li::marker, .frise li::marker { content: none; }
+.acces-directs { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: flex-end; }
+.repere-graphe { max-width: 20rem; }
+.carte-accueil-bloc { height: auto; }

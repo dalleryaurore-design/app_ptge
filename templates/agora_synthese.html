@@ -3,7 +3,7 @@
 {% block titre %}Compte rendu – séance {{ se.id }}{% endblock %}
 {% block contenu %}
 <div class="fr-container fr-mt-4w page-rapport">
-  <div class="no-print">{{ m.fil([('Tableau de bord', url_for('accueil')), ('Séance ' ~ se.id, url_for('seance', sid=se.id)), ('Compte rendu', None)]) }}</div>
+  <div class="no-print">{{ m.fil([('Animation', url_for('animation')), ('Séance ' ~ se.id, url_for('seance', sid=se.id)), ('Compte rendu', None)]) }}</div>
   <div class="fr-grid-row fr-grid-row--middle">
     <div class="fr-col"><h1 class="fr-h3 fr-mb-0">Compte rendu – {{ se.titre }}</h1>
       <p class="fr-mb-0">PTGE {{ TERRITOIRE.nom }} · séance n° {{ se.id }} du {{ se.date }}

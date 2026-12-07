@@ -21,7 +21,7 @@ import time
 
 from flask import Flask, abort, g, jsonify, redirect, render_template, request, send_file, session, url_for
 
-from moteur import etat as E, export_excel, financier, referentiel as R, scenario as S, service, textes
+from moteur import accueil as accueil_mod, etat as E, export_excel, financier, referentiel as R, scenario as S, service, textes
 from moteur.amc import CRITERES
 from referentiel_grist import connecteur as GC
 from referentiel_grist.client import ErreurGrist, Grist
@@ -291,7 +291,7 @@ def contexte_global():
     return {"TERRITOIRE": D()["territoire"], "TERRITOIRE_ID": D().get("id", "demo"), "PROTEGE": bool(MOT_DE_PASSE),
             "REF": g.ref, "PTGES": ptges(), "GRIST": E.grist_actif(), "VALIDATION": R.VALIDATION, "statut_norm": R.statut,
             "CONNECTE": connecte(), "STATUTS": textes.STATUTS, "CONFIANCE": textes.CONFIANCE,
-            "ETATS_HYP": textes.ETATS_HYPOTHESE, "EXPL": textes.EXPLICATIONS, "NIVEAU": e.get("niveau", "standard"),
+            "ETATS_HYP": textes.ETATS_HYPOTHESE, "EXPL": textes.EXPLICATIONS, "STATUT_CALCUL": accueil_mod.statut_calcul(D()),
             "couleur": couleur, "ANNEES": service.ANNEES, "LIEN_GRIST": lien_grist(), "GRIST_PTGE": D().get("_grist"),
             "UTILISATEUR": session.get("utilisateur"), "ALERTE_GRIST": g.get("alerte_grist")}
 
@@ -335,21 +335,40 @@ app.jinja_env.globals["libelle_hyp"] = libelle_hyp
 # =============================================================================================
 # AGORA
 # =============================================================================================
+# =============================================================================================
+# ACCUEIL
+# =============================================================================================
 @app.route("/")
 def accueil():
+    """Le territoire en quatre repères, la carte, la démarche (statuts Gest'eau), l'aperçu « sans nouveau programme »
+    (PTGE calculable seulement), les données à compléter et deux accès directs."""
+    e = etat()
+    statut = accueil_mod.statut_calcul(D())
+    calc = service.calculer(D(), e)
+    pid = D().get("id", "demo")
+    carte = pid if os.path.isfile(os.path.join(PERIMETRES, pid + ".geojson")) else None
+    rep = accueil_mod.reperes(D(), g.ref, calc)
+    usages = next(b for b in rep if b["id"] == "usages")["repartition"]
+    g_usages = graphique("doughnut", [u[0] for u in usages], [{"data": [round(u[1], 1) for u in usages],
+                         "backgroundColor": ["#000091", "#7F7F7F", "#18753C", "#C3992A"][:len(usages)]}], ratio=1.9,
+                         extra={"plugins": {"legend": {"display": True, "position": "right"}}}) if usages else None
+    return render_template("accueil.html", page="accueil", espace="accueil", e=e, statut=statut, reperes=rep, g_usages=g_usages,
+                           sans=accueil_mod.sans_programme(calc, statut, e["reference"]["horizon"]), gesteau=accueil_mod.fiche_gesteau(D()),
+                           manques=accueil_mod.a_completer(D(), g.ref), carte=carte, demarche=etape_demarche(e),
+                           n_seances=len(e["seances"]))
+
+
+# =============================================================================================
+# ANIMATION (espace participatif, ex-AGORA)
+# =============================================================================================
+@app.route("/animation")
+def animation():
+    """Suivi de la démarche : fonctions d'animation, avancement par étape, sujets validés ou à discuter, séances."""
     e = etat()
     calc = service.calculer(D(), e)
-    act, ref = calc["actuel"]["esp"], calc["res"]["S0"]["esp"]
-    kpi = [
-        {"libelle": "Volume prélevé par l'agriculture", "actuel": act["preleve_agri"] / 1e6, "ref": ref["preleve_agri"] / 1e6, "unite": "Mm³/an", "expl": "preleve"},
-        {"libelle": "Valeur ajoutée agriculture + filières", "actuel": (act["va"] + act["va_filieres"]) / 1e6, "ref": (ref["va"] + ref["va_filieres"]) / 1e6, "unite": "M€/an", "expl": "va"},
-        {"libelle": "Emplois agricoles et des filières", "actuel": act["emplois_agri"] + act["emplois_filieres"], "ref": ref["emplois_agri"] + ref["emplois_filieres"], "unite": "emplois", "expl": "va_filieres"},
-        {"libelle": "Exploitations sous le seuil de revenu", "actuel": act["nb_sous_seuil"], "ref": ref["nb_sous_seuil"], "unite": "en moyenne", "expl": "sous_seuil"},
-    ]
-    cartes = service.cartes(calc, e)
-    avance = R.avancement(g.ref, e, e["scenarios"], libelle_hyp)
-    return render_template("agora_accueil.html", page="accueil", espace="agora", kpi=kpi, demarche=etape_demarche(e),
-                           e=e, cartes=cartes, avance=avance, ateliers=textes.ATELIERS)
+    return render_template("animation.html", page="animation", espace="agora", e=e, demarche=etape_demarche(e),
+                           cartes=service.cartes(calc, e), avance=R.avancement(g.ref, e, e["scenarios"], libelle_hyp),
+                           ateliers=textes.ATELIERS)
 
 
 @app.post("/agora/etape")
@@ -370,7 +389,7 @@ def maj_etape():
         s.setdefault("livrables", {})[request.form["livrable"]] = {"statut": request.form.get("etat", "fait"),
                                                                      "lien": request.form.get("lien", "")}
     E.enregistrer(e, f"Avancement de l'étape {n} mis à jour")
-    return redirect(url_for("accueil") + f"#etape-{n}")
+    return redirect(url_for("animation") + f"#etape-{n}")
 
 
 @app.route("/agora/preparer")
@@ -506,7 +525,7 @@ def contester():
                                "date": E.maintenant()[:10], "statut": "ouverte", "resolution": ""})
     e["hypotheses_registre"].setdefault(cle, {"etat": "contestee", "instance": "", "date": ""})["etat"] = "contestee"
     E.enregistrer(e, f"Hypothèse contestée : {cle}")
-    return redirect(request.form.get("retour") or url_for("accueil"))
+    return redirect(request.form.get("retour") or url_for("animation"))
 
 
 @app.post("/agora/hypothese")
@@ -519,7 +538,7 @@ def statut_hypothese():
             if c["cle"] == cle and c["statut"] == "ouverte":
                 c["statut"], c["resolution"] = "close", request.form.get("resolution") or "Hypothèse validée par l'instance"
     E.enregistrer(e, f"Hypothèse {cle} : {etat_}")
-    return redirect(request.form.get("retour") or url_for("accueil"))
+    return redirect(request.form.get("retour") or url_for("animation"))
 
 
 @app.route("/api/controverse/<int:cid>")
@@ -650,15 +669,8 @@ def projet():
     for h in hyp:
         st = e.get("statuts_valeurs", {}).get(h["cle"], h["statut"])
         stats[st] = stats.get(st, 0) + 1
-    return render_template("boussole_projet.html", page="projet", espace="boussole", e=e, stats=stats, n_hyp=len(hyp))
-
-
-@app.post("/analyse/niveau")
-def niveau():
-    e = etat()
-    e["niveau"] = request.form.get("niveau", "standard")
-    E.enregistrer(e, f"Niveau d'analyse : {e['niveau']}")
-    return redirect(url_for("projet"))
+    return render_template("boussole_projet.html", page="projet", espace="boussole", e=e, stats=stats, n_hyp=len(hyp),
+                           manques=accueil_mod.a_completer(D(), g.ref))
 
 
 LIBELLES_DONNEES = {"capex_expl": "investissement par exploitation (€)", "capex_ha": "investissement (€/ha)", "capex_m3": "investissement (€/m³)",
@@ -1084,12 +1096,19 @@ def maj_scenario():
 def analyses():
     e = etat()
     calc = service.calculer(D(), e)
-    onglet = request.args.get("onglet", "exploitations")
+    onglet = request.args.get("onglet", "hydrologie")
     ids = [s["id"] for s in service.scenarios_ordonnes(e) if s["id"] in calc["res"]]
     sc = request.args.get("scenario") or (ids[1] if len(ids) > 1 else "S0")
     ctx = {"page": "analyses", "espace": "boussole", "e": e, "calc": calc, "onglet": onglet, "ids": ids, "sc": sc,
            "noms": {s["id"]: s["nom"] for s in e["scenarios"]}}
-    if onglet == "exploitations":
+    if onglet == "hydrologie":
+        ctx["hydro"] = service.tableau_hydrologie(calc, ids)
+        pn = [h for h in ctx["hydro"] if h["deficit"] is not None]
+        if pn:
+            ctx["g_deficit"] = graphique("bar", [h["id"] for h in pn], [{"label": "Déficit à l'étiage (Mm³, 1 année sur 5)",
+                                         "data": [round(h["deficit"], 1) for h in pn],
+                                         "backgroundColor": [couleur(h["id"], i) for i, h in enumerate(pn)]}], legende=False, ratio=2.6)
+    elif onglet == "exploitations":
         an = request.args.get("annee", "mediane")
         ctx["an"] = an
         ctx["tab"] = {sid: calc["res"][sid]["annees"][an]["types"] for sid in ids}
@@ -1123,6 +1142,25 @@ def analyses():
         ctx["croise"] = service.croisement_climat(D(), e)
     return render_template("boussole_analyses.html", **ctx)
 
+
+@app.route("/methode")
+def methode():
+    """Onglet Méthode : comment se monte l'analyse socio-économique d'un PTGE (guide INRAE 2019, guide SAGE 2008)."""
+    from moteur import methodologie as MT
+    e = etat()
+    coches = e.get("grille_methode") or {}
+    return render_template("methode.html", page="methode", espace="boussole", e=e, MT=MT, coches=coches,
+                           bilan=MT.bilan_grille(coches), onglet=request.args.get("onglet", "parcours"))
+
+
+@app.post("/methode/grille")
+def maj_grille_methode():
+    from moteur import methodologie as MT
+    e = etat()
+    ids = [x[0] for _, items in MT.GRILLE for x in items]
+    e["grille_methode"] = {i: bool(request.form.get(i)) for i in ids}
+    E.enregistrer(e, "Grille méthodologique mise à jour")
+    return redirect(url_for("methode", onglet="grille"))
 
 @app.route("/analyse/rapport")
 def rapport():

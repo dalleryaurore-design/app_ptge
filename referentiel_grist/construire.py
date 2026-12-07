@@ -147,7 +147,7 @@ def lignes_ptge(dossier: str, avec_contacts: bool = False) -> list:
                     "Date_validation": date_iso(r["date_validation"]), "Revision": r["revision"], "SAGE": r["sage"],
                     "Site": r["site"], "Lien_fiche": r["lien_gesteau"], "Calculable_TERRITEAU": bool(r["donnees"]),
                     "Jeu_donnees_TERRITEAU": r["donnees"], "Statut_synchronisation": "jamais",
-                    "Source_recensement": "Export Gest'eau du 6 mars 2026 (copie Internet Archive)"})
+                    "Source_recensement": "Export Gest'eau du 7 décembre 2026 (gesteau.fr/export-ptge/csv)"})
     return out
 
 

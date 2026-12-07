@@ -3,8 +3,9 @@
 {% block titre %}ANALYSE – Projet{% endblock %}
 {% block contenu %}
 <div class="fr-container fr-mt-4w">
-  <h1 class="fr-h3">ANALYSE · PTGE {{ REF.nom }}</h1>
-  <p class="fr-text--lg">Espace du bureau d'études et des experts : importer et configurer les données du territoire, construire le scénario de référence, choisir les leviers, composer les scénarios, calculer les analyses économiques et financières, produire les rapports. Les résultats présentés dans AGORA viennent d'ici.</p>
+  <h1 class="fr-h3">Analyse · PTGE {{ REF.nom }}</h1>
+  <p class="fr-text--lg">Cinq étapes, des données au rapport : décrire le territoire, construire la référence sans PTGE, composer les scénarios,
+    comparer leurs résultats et produire le rapport. Les résultats projetés en Animation viennent d'ici.</p>
 
   <div class="fr-grid-row fr-grid-row--gutters">
     <div class="fr-col-12 fr-col-lg-7">
@@ -23,23 +24,13 @@
       </div>
     </div>
     <div class="fr-col-12 fr-col-lg-5">
-      <form method="post" action="{{ url_for('niveau') }}" class="panneau">
-        <h2 class="fr-h5">Niveau d'analyse</h2>
-        <fieldset class="fr-fieldset">
-          {% for v, lib, desc in [
-            ('rapide', 'Rapide (quelques jours)', "Données publiques et références par défaut uniquement ; typologie standard ; ordres de grandeur pour cadrer la concertation."),
-            ('standard', 'Standard (quelques semaines)', "Typologie locale validée en atelier, prix et coûts ajustés, scénarios comparés, règles de répartition."),
-            ('approfondi', 'Approfondi (quelques mois)', "Enquêtes d'exploitations, abaques OPTIRRIG locaux, résultats hydrologiques importés (MAELIA ou autre), analyse de sensibilité complète.")] %}
-          <div class="fr-fieldset__element"><div class="fr-radio-group fr-radio-rich">
-            <input type="radio" id="n-{{ v }}" name="niveau" value="{{ v }}" {% if e.niveau == v %}checked{% endif %}>
-            <label class="fr-label" for="n-{{ v }}">{{ lib }}<span class="fr-hint-text">{{ desc }}</span></label></div></div>
-          {% endfor %}
-        </fieldset>
-        <button class="fr-btn fr-btn--secondary">Enregistrer</button>
-      </form>
-
+      <div class="panneau">
+        <h2 class="fr-h5">Données à compléter</h2>
+        {% if manques %}<ul class="fr-text--sm">{% for x in manques %}<li>{{ x }}</li>{% endfor %}</ul>{% else %}<p class="fr-text--sm">Aucune donnée minimale manquante.</p>{% endif %}
+        <a class="fr-link fr-text--sm" href="{{ url_for('donnees') }}">Importer ou saisir les données</a>
+      </div>
       <div class="panneau fr-mt-2w">
-        <h2 class="fr-h5">Qualité des données</h2>
+        <h2 class="fr-h5">Statut des hypothèses</h2>
         <p class="fr-text--sm">{{ n_hyp }} hypothèses documentées. Chacune porte un statut :</p>
         <ul class="fr-text--sm">{% for st, s in STATUTS.items() %}<li>{{ m.statut(st) }} : {{ stats.get(st, 0) }}</li>{% endfor %}</ul>
         <p class="fr-text--xs">Une estimation n'est jamais présentée comme une observation. Les valeurs manquantes sont remplacées par une valeur par défaut, signalée.</p>
@@ -51,13 +42,12 @@
   <h2 class="fr-h5 fr-mt-4w">Parcours</h2>
   <div class="fr-grid-row fr-grid-row--gutters">
     {% for num, titre, desc, cible in [
-      (1, 'Données et territoire', "Importer et configurer : périmètre, sous-bassins, typologie, diagnostic.", 'donnees'),
-      (2, 'Scénario de référence', 'Prix, climat, adaptation spontanée ; statut et source de chaque valeur.', 'hypotheses'),
-      (3, 'Leviers', 'Fiches des leviers ; saisie des coûts et effets locaux.', 'leviers'),
-      (4, 'Scénarios', "Composer les scénarios ; vérifier les variantes d'AGORA.", 'scenarios'),
-      (5, 'Analyses', 'Exploitations, filières, finances par acteur, coût-efficacité, multicritère, sensibilité.', 'analyses'),
-      (6, 'Rapports et exports', 'Synthèse ou rapport détaillé ; Excel avec formules.', 'rapport')] %}
-    <div class="fr-col-12 fr-col-md-4 fr-col-lg-2"><div class="fr-tile fr-enlarge-link"><div class="fr-tile__body"><div class="fr-tile__content">
+      (1, 'Données et diagnostic', "Périmètre, carte, hydrologie, prélèvements, typologie, filières, infrastructures, données manquantes.", 'donnees'),
+      (2, 'Référence sans PTGE', 'Hypothèses climatiques, économiques et structurelles ; trajectoire tendancielle.', 'hypotheses'),
+      (3, 'Leviers et scénarios', "Catalogue des actions, coûts, calendriers, taux d'adoption ; composition des scénarios.", 'scenarios'),
+      (4, 'Résultats et comparaison', 'Hydrologie, exploitations, filières, financements, sensibilité, multicritère.', 'analyses'),
+      (5, 'Rapport', 'Synthèse, rapport technique, méthode et export Excel.', 'rapport')] %}
+    <div class="fr-col-12 fr-col-md-4 fr-col-lg"><div class="fr-tile fr-enlarge-link"><div class="fr-tile__body"><div class="fr-tile__content">
       <h3 class="fr-tile__title"><a href="{{ url_for(cible) }}">{{ num }}. {{ titre }}</a></h3><p class="fr-tile__detail">{{ desc }}</p></div></div></div></div>
     {% endfor %}
   </div>

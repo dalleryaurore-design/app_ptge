@@ -46,6 +46,7 @@
         </div>
         {% if s.id == 'S0' %}<p class="fr-text--sm">La référence ne comporte aucun levier ; ses hypothèses se règlent dans <a href="{{ url_for('hypotheses') }}">Hypothèses et référence</a>.</p>
         {% else %}
+        <button type="button" class="fr-btn fr-btn--tertiary-no-outline fr-btn--sm fr-icon-arrow-down-s-line fr-btn--icon-left no-print" data-detail aria-expanded="false">Afficher le détail</button>
         <div class="fr-table tableau-compact"><table><caption>Leviers</caption>
           <thead><tr><th>Levier</th><th>Paramètres</th><th class="expert-only">Effets</th><th>Statut</th></tr></thead>
           <tbody>{% for l in leviers %}{% set p = s.leviers.get(l.id) %}

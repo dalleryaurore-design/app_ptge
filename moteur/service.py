@@ -147,6 +147,27 @@ def cartes(calc, etat, annee="esp", ids=None) -> List[Dict[str, Any]]:
     return out
 
 
+def tableau_hydrologie(calc, ids) -> List[Dict[str, Any]]:
+    """Onglet « Hydrologie et volumes » : volumes de l'année sèche 1 sur 5 (ou médiane) et déficit au point nodal."""
+    out = []
+    act = calc["actuel"]["annees"]
+    for sid in ["actuel"] + list(ids):
+        r = calc["actuel"] if sid == "actuel" else calc["res"][sid]
+        an = "seche5" if "seche5" in r["annees"] else "mediane"
+        h = r["annees"][an]["hydro"]
+        pn = r.get("point_nodal")
+        if sid == "actuel" and calc["ctx"]["data"].get("point_nodal"):     # aujourd'hui : déficit historique du livrable
+            hist = P.deficit_reference(calc["ctx"]["data"]["point_nodal"], 0.0, {})
+            pn = {"deficit": hist["valeur"], "respect": hist["valeur"] <= 0} if hist else None
+        out.append({"id": sid, "annee": an, "besoin": h["besoin_v95"] / 1e6, "attribue": h["attribue"] / 1e6,
+                    "preleve_agri": h["preleve_agri"] / 1e6, "consomme_agri": h["consomme_agri"] / 1e6,
+                    "depuis_stockage": h["depuis_stockage"] / 1e6, "aep": h["aep"] / 1e6, "industrie": h["industrie"] / 1e6,
+                    "preleve_total": h["preleve_milieu_total"] / 1e6,
+                    "d_preleve_agri": (h["preleve_agri"] - act[an]["hydro"]["preleve_agri"]) / 1e6,
+                    "deficit": pn["deficit"] / 1e6 if pn else None, "respect": pn["respect"] if pn else None})
+    return out
+
+
 # ---------------------------------------------------------------------------------------------
 # Explorer les effets
 # ---------------------------------------------------------------------------------------------

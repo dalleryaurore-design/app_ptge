@@ -35,51 +35,58 @@
           {% for p in PTGES if p.calculable %}<option value="{{ p.id }}" {% if p.donnees == TERRITOIRE_ID %}selected{% endif %}>{{ p.nom }}</option>{% endfor %}
           </optgroup>
           {% for bassin, liste in PTGES|rejectattr('calculable')|groupby('bassin') %}
-          <optgroup label="{{ bassin }} – recensés, données à importer">
-          {% for p in liste %}<option value="{{ p.id }}" disabled>{{ p.nom }}</option>{% endfor %}
+          <optgroup label="{{ bassin }} – données à compléter (fiche à venir)">
+          {% for p in liste %}<option value="{{ p.id }}" disabled title="{{ p.etat }}">{{ p.nom }}</option>{% endfor %}
           </optgroup>{% endfor %}
         </select>
         <noscript><button class="fr-btn fr-btn--sm">Ouvrir</button></noscript>
       </form>
       <ul class="fr-btns-group">
-      <li><a class="fr-btn fr-icon-team-line {% if espace == 'agora' %}espace-actif{% endif %}" href="{{ url_for('accueil') }}">AGORA</a></li>
-      <li><a class="fr-btn fr-icon-compass-3-line {% if espace == 'boussole' %}espace-actif{% endif %}" href="{{ url_for('projet') }}">ANALYSE</a></li>
+      <li><a class="fr-btn fr-icon-home-4-line {% if espace == 'accueil' %}espace-actif{% endif %}" href="{{ url_for('accueil') }}">Accueil</a></li>
+      <li><a class="fr-btn fr-icon-compass-3-line {% if espace == 'boussole' %}espace-actif{% endif %}" href="{{ url_for('projet') }}">Analyse</a></li>
+      <li><a class="fr-btn fr-icon-team-line {% if espace == 'agora' %}espace-actif{% endif %}" href="{{ url_for('animation') }}" title="Animation – espace participatif">Animation</a></li>
     </ul></div></div>
   </div></div></div>
   <div class="fr-header__menu fr-modal" id="modal-menu" aria-labelledby="bouton-menu"><div class="fr-container">
     <button class="fr-btn--close fr-btn" aria-controls="modal-menu" title="Fermer">Fermer</button>
     <nav class="fr-nav" id="navigation" role="navigation" aria-label="Menu principal"><ul class="fr-nav__list">
       {% if espace == 'boussole' %}
-        {% set sous_donnees = ['donnees', 'carte', 'typologie', 'diagnostic'] %}
-        <li class="fr-nav__item"><a class="fr-nav__link" href="{{ url_for('projet') }}" {% if page == 'projet' %}aria-current="page"{% endif %}>Projet</a></li>
+        {# ANALYSE en cinq étapes ; chaque étape regroupe les pages existantes #}
+        {% for num, titre, pages in [
+          (1, 'Données et diagnostic', [('projet','Présentation du projet'),('donnees','Importer et configurer'),('carte','Carte du territoire'),('typologie','Typologie des exploitations'),('diagnostic','Diagnostic')]),
+          (2, 'Référence sans PTGE', [('hypotheses','Hypothèses et trajectoire tendancielle')]),
+          (3, 'Leviers et scénarios', [('leviers','Catalogue des leviers'),('scenarios','Construire les scénarios')]),
+          (4, 'Résultats et comparaison', [('analyses','Résultats par rubrique')]),
+          (5, 'Rapport', [('rapport','Synthèse et rapport technique'),('methode','Méthode de l\'analyse socio-économique'),('export','Export Excel (formules)')])] %}
+        {% set cibles = pages|map(attribute=0)|list %}
+        {% if pages|length == 1 %}
+        <li class="fr-nav__item"><a class="fr-nav__link" href="{{ url_for(pages[0][0]) }}" {% if page in cibles %}aria-current="page"{% endif %}>{{ num }}. {{ titre }}</a></li>
+        {% else %}
         <li class="fr-nav__item">
-          <button class="fr-nav__btn" aria-expanded="false" aria-controls="menu-donnees" {% if page in sous_donnees %}aria-current="true"{% endif %}>1. Données et territoire</button>
-          <div class="fr-collapse fr-menu" id="menu-donnees"><ul class="fr-menu__list">
-            {% for cible, lib in [('donnees','Importer et configurer'),('carte','Carte du territoire'),('typologie','Typologie'),('diagnostic','Diagnostic')] %}
-            <li><a class="fr-nav__link" href="{{ url_for(cible) }}" {% if page == cible %}aria-current="page"{% endif %}>{{ lib }}</a></li>{% endfor %}
+          <button class="fr-nav__btn" aria-expanded="false" aria-controls="menu-etape-{{ num }}" {% if page in cibles %}aria-current="true"{% endif %}>{{ num }}. {{ titre }}</button>
+          <div class="fr-collapse fr-menu" id="menu-etape-{{ num }}"><ul class="fr-menu__list">
+            {% for cible, lib in pages %}<li><a class="fr-nav__link" href="{{ url_for(cible) }}" {% if page == cible %}aria-current="page"{% endif %}>{{ lib }}</a></li>{% endfor %}
           </ul></div></li>
-        {% for cible, lib in [('hypotheses','2. Scénario de référence'),('leviers','3. Leviers'),('scenarios','4. Scénarios'),('analyses','5. Analyses'),('rapport','6. Rapports et exports')] %}
-        <li class="fr-nav__item"><a class="fr-nav__link" href="{{ url_for(cible) }}" {% if page == cible %}aria-current="page"{% endif %}>{{ lib }}</a></li>
+        {% endif %}
         {% endfor %}
-        <li class="fr-nav__item mode-switch"><div class="fr-toggle fr-toggle--label-left">
-          <input type="checkbox" class="fr-toggle__input" id="mode-expert"><label class="fr-toggle__label" for="mode-expert">Mode expert</label></div></li>
-      {% else %}
-        {% for cible, lib in [('accueil','Tableau de bord'),('preparer','Préparer un atelier'),('seance','Séance'),('repartition','Répartition de l\'eau'),('registre','Registre')] %}
-        <li class="fr-nav__item"><a class="fr-nav__link" href="{{ url_for(cible) }}" {% if page == cible %}aria-current="page"{% endif %}>{{ lib }}</a></li>
+      {% elif espace == 'agora' %}
+        {% for cible, lib, exp in [('animation','Suivi de la démarche',False),('preparer','Préparer un atelier',False),('seance','Animer une séance',False),('repartition','Répartition de l\'eau',True),('registre','Propositions et engagements',False)] %}
+        <li class="fr-nav__item"><a class="fr-nav__link" href="{{ url_for(cible) }}" {% if page == cible %}aria-current="page"{% endif %}>{{ lib }}{% if exp %} <span class="fr-badge fr-badge--sm fr-badge--new fr-ml-1v">expérimental</span>{% endif %}</a></li>
         {% endfor %}
       {% endif %}
     </ul></nav>
   </div></div>
 </header>
 
-<div class="bandeau-demo"><div class="fr-container"><span class="fr-icon-info-fill fr-icon--sm" aria-hidden="true"></span>
-  {% if TERRITOIRE_ID == 'demo' %}Démonstration : le territoire du {{ TERRITOIRE.nom }} et toutes les valeurs sont <strong>fictifs</strong>. Les résultats sont calculés par le moteur de l'application.
-  {% else %}<strong>Document de travail</strong> – {{ TERRITOIRE.avertissement }}{% endif %}
-  {% if GRIST_PTGE %}<span class="fr-ml-2w">Référentiel national : <strong>{{ GRIST_PTGE.code }}</strong> ouvert depuis Grist
-    ({% if LIEN_GRIST.droits.modifier %}modification{% else %}lecture seule{% endif %}{% if UTILISATEUR %}, {{ UTILISATEUR.nom }}{% endif %})
-    · <a href="{{ url_for('ouvrir_ptge', code=GRIST_PTGE.code) }}">actualiser depuis Grist</a>
+{# Bandeau d'une ligne : nature des données, date, actualisation, connexion, compte #}
+<div class="bandeau-demo"><div class="fr-container bandeau-ligne"><span class="fr-icon-info-fill fr-icon--sm" aria-hidden="true"></span>
+  {% if TERRITOIRE_ID == 'demo' %}<span>Démonstration : territoire et valeurs <strong>fictifs</strong></span>
+  {% else %}<span title="{{ TERRITOIRE.avertissement }}"><strong>Document de travail</strong> · données publiques assemblées, à valider</span>{% endif %}
+  {% if GRIST_PTGE %}<span>· Grist <strong>{{ GRIST_PTGE.code }}</strong>{% if GRIST_PTGE.date %}, lu le {{ GRIST_PTGE.date }}{% endif %}
+    · <a href="{{ url_for('ouvrir_ptge', code=GRIST_PTGE.code) }}">actualiser</a>
+    · {% if LIEN_GRIST.droits.modifier %}modification{% else %}lecture seule{% endif %}{% if UTILISATEUR %} ({{ UTILISATEUR.nom }}){% endif %}
     · <a href="{{ url_for('quitter_ptge') }}">quitter</a> · <a href="{{ url_for('deconnexion_referentiel') }}">se déconnecter</a></span>
-  {% elif PROTEGE %}<span class="fr-ml-2w">{% if CONNECTE %}Modification autorisée · <a href="{{ url_for('deconnexion') }}">se déconnecter</a>{% else %}Lecture seule · <a href="{{ url_for('connexion', suite=request.path) }}">se connecter pour modifier</a>{% endif %}</span>{% endif %}
+  {% elif PROTEGE %}<span>· {% if CONNECTE %}modification autorisée · <a href="{{ url_for('deconnexion') }}">se déconnecter</a>{% else %}lecture seule · <a href="{{ url_for('connexion', suite=request.path) }}">se connecter</a>{% endif %}</span>{% endif %}
 </div></div>
 
 <main id="contenu" role="main" tabindex="-1" class="fr-pb-6w">
@@ -94,10 +101,10 @@
 <footer class="fr-footer" role="contentinfo"><div class="fr-container"><div class="fr-footer__body">
   <div class="fr-footer__brand fr-enlarge-link"><a href="{{ url_for('accueil') }}" title="Accueil TERRITEAU">
     <img class="logo-territeau logo-pied" src="{{ url_for('static', filename='img/territeau_symbole.png') }}" alt="TERRITEAU"></a></div>
-  <div class="fr-footer__content"><p class="fr-footer__content-desc">Prototype TERRITEAU – SGPE, en lien avec l'INRAE (UMR G-EAU). Le moteur réutilise les conventions de calcul de l'application d'analyse financière de l'irrigation (app_cout_irrigation_v3) et prépare l'intégration des abaques OPTIRRIG.</p></div>
+  <div class="fr-footer__content"><p class="fr-footer__content-desc">TERRITEAU – SGPE, avec l'INRAE (UMR G-EAU) · <a href="{{ url_for('methode') }}">méthode de l'analyse</a></p></div>
 </div></div></footer>
 
-{# Fenêtre « Comprendre / Méthode / Expertise » #}
+{# Fenêtre « Comprendre / Méthode » ; le détail des calculs est dans le rapport détaillé et l'export #}
 <dialog id="modale-expl" class="fr-modal" role="dialog" aria-labelledby="modale-expl-titre">
   <div class="fr-container fr-container--fluid fr-container-md"><div class="fr-grid-row fr-grid-row--center"><div class="fr-col-12 fr-col-md-8">
     <div class="fr-modal__body">
@@ -108,12 +115,14 @@
           <ul class="fr-tabs__list" role="tablist" aria-label="Niveaux de lecture">
             <li role="presentation"><button id="tab-c" class="fr-tabs__tab" tabindex="0" role="tab" aria-selected="true" aria-controls="tab-c-p">Comprendre</button></li>
             <li role="presentation"><button id="tab-m" class="fr-tabs__tab" tabindex="-1" role="tab" aria-selected="false" aria-controls="tab-m-p">Méthode</button></li>
-            <li role="presentation"><button id="tab-x" class="fr-tabs__tab" tabindex="-1" role="tab" aria-selected="false" aria-controls="tab-x-p">Expertise</button></li>
           </ul>
           <div id="tab-c-p" class="fr-tabs__panel fr-tabs__panel--selected" role="tabpanel" aria-labelledby="tab-c" tabindex="0"><p data-niveau="comprendre"></p></div>
-          <div id="tab-m-p" class="fr-tabs__panel" role="tabpanel" aria-labelledby="tab-m" tabindex="0"><p data-niveau="methode"></p></div>
-          <div id="tab-x-p" class="fr-tabs__panel" role="tabpanel" aria-labelledby="tab-x" tabindex="0"><p data-niveau="expertise"></p>
-            <a class="fr-btn fr-btn--secondary fr-btn--sm fr-icon-download-line fr-btn--icon-left" href="{{ url_for('export') }}">Export Excel (formules)</a></div>
+          <div id="tab-m-p" class="fr-tabs__panel" role="tabpanel" aria-labelledby="tab-m" tabindex="0"><p data-niveau="methode"></p>
+            <p class="fr-text--sm fr-mb-1w"><span data-niveau="expertise"></span></p>
+            <ul class="fr-btns-group fr-btns-group--inline-sm fr-btns-group--sm">
+              <li><a class="fr-btn fr-btn--secondary fr-icon-file-text-line fr-btn--icon-left" href="{{ url_for('rapport', niveau='detaille') }}">Rapport détaillé</a></li>
+              <li><a class="fr-btn fr-btn--secondary fr-icon-download-line fr-btn--icon-left" href="{{ url_for('export') }}">Export Excel (formules)</a></li>
+              <li><a class="fr-btn fr-btn--tertiary fr-icon-book-2-line fr-btn--icon-left" href="{{ url_for('methode') }}">Méthode</a></li></ul></div>
         </div>
       </div>
     </div>

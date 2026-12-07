@@ -3,7 +3,7 @@
 {% block titre %}Préparer un atelier{% endblock %}
 {% block contenu %}
 <div class="fr-container fr-mt-4w">
-  {{ m.fil([('Tableau de bord', url_for('accueil')), ('Préparer un atelier', None)]) }}
+  {{ m.fil([('Animation', url_for('animation')), ('Préparer un atelier', None)]) }}
   <h1 class="fr-h2">Préparer un atelier</h1>
   {% if not atelier %}
   <p class="fr-text--lg">Quel type d'atelier organisez-vous ? Chaque type propose un déroulé, les informations à préparer, les scénarios à afficher et les questions à poser.</p>

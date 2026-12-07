@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 """Construction complète du référentiel sur un faux serveur Grist en mémoire (aucun accès réseau).
 
 Vérifie : création des 47 tables en deux passes, références résolues, recensement importé, catalogues, chargement de
@@ -35,7 +35,7 @@ construire.main(args, client=g)   # idempotence
 compte2 = {t: len(g.t[t]["rows"]) for t in g.tables()}
 diff = {t: (compte[t], compte2[t]) for t in compte if compte[t] != compte2[t] and t not in ("Journal", "Synchronisations")}
 assert n_tables == len(T), (n_tables, len(T))
-assert n_ptge == 137, n_ptge
+assert n_ptge == 139, n_ptge
 assert not diff, f"doublons au second passage : {diff}"
 assert len(g.t["_grist_ACLRules"]["rows"]) > 100
 gar = next(i for i, r in g.t["PTGE"]["rows"].items() if r["Code"] == "PTGE05009")

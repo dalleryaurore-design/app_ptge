@@ -57,8 +57,9 @@ def charger_donnees(territoire: Optional[str] = None) -> Dict[str, Any]:
 REFERENCE_DEFAUT = {"climat": "central", "marche": "tendanciel", "intrants": "tendanciel", "adaptation": "moderee",
                     "structures": "tendance", "horizon": "2050", "regle": "uniforme", "cadre": "long"}
 # Cadre d'analyse (décision Q5 du 07/12/2026) : long terme (durée d'analyse des hypothèses, état à l'horizon choisi) ou
-# programme d'actions sur 5 ou 10 ans à partir de 2026 (état 2031 ou 2036, durée 5 ou 10 ans, valeur résiduelle des
-# investissements non amortis comptée en fin de période).
+# programme d'actions sur 5 ou 10 ans à partir de 2026 (état 2031 ou 2036, durée 5 ou 10 ans). Valeur résiduelle : non comptée
+# sur le long terme (guide INRAE 2019, p. 68-69 : « ne tenir compte ni de la valeur résiduelle ni des coûts de déconstruction ») ;
+# comptée dans les cadres courts, faute de quoi un ouvrage de 40 ans serait imputé à 5 ou 10 ans de bénéfices.
 ANNEE_DEBUT_ANALYSE = 2026
 CADRES = {"long": ("Long terme (durée d'analyse des hypothèses)", None, None),
           "p5": ("Programme sur 5 ans (2026-2031)", "2031", 5), "p10": ("Programme sur 10 ans (2026-2036)", "2036", 10)}
@@ -88,6 +89,7 @@ def contexte(data: Dict[str, Any], valeurs: Optional[Dict[str, Any]] = None,
         ctx["reference"]["horizon"] = h_cadre
         ctx["duree_analyse"] = float(n_cadre)
         ctx["duree_analyse_privee"] = min(ctx["duree_analyse_privee"], float(n_cadre))
+    ctx["valeur_residuelle"] = bool(h_cadre and h_cadre in data["horizons"])
     ctx["leviers"] = {l["id"]: l for l in data["leviers"]}
     ctx["annees"] = data["annees_types"]
     ctx["abaques"] = courbes.lire_abaques(os.path.join(DONNEES, "abaques", data.get("abaques", data.get("id", "demo"))))
@@ -532,7 +534,8 @@ def _echeancier(par_levier, N, filtre=None, net=False):
 
 def _residuel(par_levier, N, filtre=None, net=False) -> float:
     """Valeur résiduelle en fin de période (année N) des investissements non amortis : amortissement linéaire sur la
-    durée de vie, à partir du dernier renouvellement (guide INRAE : valeur résiduelle des actifs en fin d'analyse)."""
+    durée de vie, à partir du dernier renouvellement. Utilisée seulement dans les cadres « programme sur 5 ou 10 ans » :
+    le guide INRAE (2019, p. 68-69) recommande de ne pas la compter sur une analyse de 40 à 50 ans."""
     v = 0.0
     for lid, d in par_levier.items():
         if filtre and not filtre(lid, d):
@@ -560,7 +563,7 @@ def evaluer(ctx, res: Dict[str, Any], ref: Dict[str, Any]) -> Dict[str, Any]:
     flux_eco = d["va"] + d["eau_transfert"] + d["va_filieres"] - couts["om_ouvrages"]
     ech = _echeancier(couts["par_levier"], N)
     van_eco = sum(ramp(t) * flux_eco / (1 + r) ** t for t in range(1, N + 1)) - sum(ech[t] / (1 + r) ** t for t in range(N + 1))
-    residuel = _residuel(couts["par_levier"], N)
+    residuel = _residuel(couts["par_levier"], N) if ctx.get("valeur_residuelle") else 0.0
     van_eco += residuel / (1 + r) ** N
     van_induit = van_eco + sum(ramp(t) * d["tertiaire"] / (1 + r) ** t for t in range(1, N + 1))
 
@@ -570,7 +573,7 @@ def evaluer(ctx, res: Dict[str, Any], ref: Dict[str, Any]) -> Dict[str, Any]:
                     - ref["types_esp"][tid]["ebe"] * ref["annees"]["mediane"]["types"][tid]["n"] for tid in irrigants)
     ech_p = _echeancier(couts["par_levier"], Np, filtre=lambda lid, x: x["porteur"] == "Exploitants", net=True)
     van_priv = sum(ramp(t) * d_ebe_irr / (1 + rp) ** t for t in range(1, Np + 1)) - sum(ech_p[t] / (1 + rp) ** t for t in range(Np + 1))
-    van_priv += _residuel(couts["par_levier"], Np, filtre=lambda lid, x: x["porteur"] == "Exploitants", net=True) / (1 + rp) ** Np
+    van_priv += (ctx.get("valeur_residuelle") or 0) * _residuel(couts["par_levier"], Np, filtre=lambda lid, x: x["porteur"] == "Exploitants", net=True) / (1 + rp) ** Np
 
     aides_ech = [0.0] * (N + 1)
     for lid, x in couts["par_levier"].items():

@@ -39,8 +39,9 @@
 
   <h2 class="fr-h5 fr-mt-4w">Bibliothèque d'hypothèses</h2>
   <p class="fr-text--sm">Chaque valeur indique son statut, sa source, son échelle, sa méthode, sa confiance et sa plage plausible. Vous pouvez saisir une valeur locale : elle remplace la valeur par défaut et prend le statut choisi.</p>
+  <button type="button" class="fr-btn fr-btn--tertiary-no-outline fr-btn--sm fr-icon-arrow-down-s-line fr-btn--icon-left no-print" data-detail aria-expanded="false">Afficher le détail</button>
   <div class="fr-table tableau-compact"><table><caption>Hypothèses</caption>
-    <thead><tr><th>Hypothèse</th><th class="num">Valeur</th><th>Statut</th><th class="expert-only">Source</th><th class="expert-only">Échelle · méthode</th><th>Confiance</th><th class="num">Plage</th><th>Registre</th><th>Modifier</th></tr></thead>
+    <thead><tr><th>Hypothèse</th><th class="num">Valeur</th><th>Statut</th><th>Source</th><th class="expert-only">Échelle · méthode</th><th>Confiance</th><th class="num">Plage</th><th>Registre</th><th>Modifier</th></tr></thead>
     <tbody>{% for h in hyp %}
     {% set st = e.statuts_valeurs.get(h.cle, h.statut) %}
     {% set v = e.valeurs.get(h.cle, h.valeur) %}
@@ -48,7 +49,7 @@
       <td class="num">{{ v }} {{ h.unite }}{% if h.cle in e.valeurs %}<br><span class="fr-text--xs">défaut {{ h.valeur }}</span>{% endif %}
         {% if GRIST_PTGE %}{% set pv = GRIST_PTGE.provenance.get('hyp:' + h.cle, {}) %}<br><span class="fr-text--xs" title="Provenance de la valeur">{{ pv.origine }}{% if pv.statut %} · {{ pv.statut }}{% endif %}{% if pv.version %} · v{{ pv.version }}{% endif %}</span>{% endif %}</td>
       <td>{{ m.statut(st) }}</td>
-      <td class="expert-only fr-text--xs">{{ e.get('sources_valeurs', {}).get(h.cle) or h.source }} ({{ h.annee }})</td>
+      <td class="fr-text--xs">{{ e.get('sources_valeurs', {}).get(h.cle) or h.source }} ({{ h.annee }})</td>
       <td class="expert-only fr-text--xs">{{ h.echelle }} · {{ h.methode }}</td>
       <td class="fr-text--xs">{{ CONFIANCE[h.confiance] }}</td>
       <td class="num fr-text--xs">{{ h.min if h.min is not none else '' }} – {{ h.max if h.max is not none else '' }}</td>

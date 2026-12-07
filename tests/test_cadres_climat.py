@@ -52,7 +52,8 @@ for cad in ("p5", "p10"):
     for sid, ev in res[cad]["ev"].items():
         if ev:
             verifie(0 <= ev["valeur_residuelle"] <= ev["capex"] + 1, (cad, sid, ev["valeur_residuelle"], ev["capex"]))
-verifie(res["p5"]["ev"]["S3"]["valeur_residuelle"] > res["long"]["ev"]["S3"]["valeur_residuelle"], "résiduel S3")
+verifie(res["p5"]["ev"]["S3"]["valeur_residuelle"] > 0, "résiduel S3 en cadre court")
+verifie(all(ev["valeur_residuelle"] == 0 for ev in res["long"]["ev"].values() if ev), "long terme : pas de valeur résiduelle (guide INRAE p. 69)")
 r = S._residuel({"x": {"capex": 100.0, "aide_capex": 0.0, "duree": 20, "porteur": "Exploitants"}}, 5)
 verifie(abs(r - 75.0) < 1e-9, r)                     # 5 ans sur 20 amortis
 verifie(S._residuel({"x": {"capex": 100.0, "aide_capex": 40.0, "duree": 20, "porteur": "Exploitants"}}, 40, net=True) == 0, "40 = 2 × 20")

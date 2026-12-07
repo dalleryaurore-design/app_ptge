@@ -3,25 +3,43 @@
 {% block titre %}ANALYSE – Analyses{% endblock %}
 {% block contenu %}
 <div class="fr-container fr-mt-4w">
-  {{ m.fil([('ANALYSE', url_for('projet')), ('Analyses', None)]) }}
-  <h1 class="fr-h3">Analyses</h1>
+  {{ m.fil([('Analyse', url_for('projet')), ('4. Résultats et comparaison', None)]) }}
+  <h1 class="fr-h3">Résultats et comparaison des scénarios</h1>
   <div class="fr-tabs fr-mb-3w"><ul class="fr-tabs__list" role="tablist" aria-label="Analyses">
-    {% for o, lib in [('exploitations','Exploitations'),('territoire','Filières et territoire'),('financier','Financements et coût-efficacité'),('amc','Multicritère et répartition des effets'),('sensibilite','Sensibilité')] %}
+    {% for o, lib in [('hydrologie','Hydrologie et volumes'),('exploitations','Exploitations agricoles'),('territoire','Filières et économie territoriale'),('financier','Financements et coûts'),('sensibilite','Sensibilité et robustesse'),('amc','Multicritère')] %}
     <li role="presentation"><a class="fr-tabs__tab" href="{{ url_for('analyses', onglet=o, scenario=sc) }}" role="tab" aria-selected="{{ 'true' if o == onglet else 'false' }}">{{ lib }}</a></li>{% endfor %}
   </ul></div>
 
-{% if onglet == 'exploitations' %}
+{% if onglet == 'hydrologie' %}
+  <p class="fr-text--sm">Volumes de l'année sèche une année sur cinq, en millions de m³. Le déficit au point nodal compare le débit à l'étiage au débit d'objectif (DOE) ;
+    il n'est calculé que si le PTGE dispose d'un bilan hydrologique (PGE, étude HMUC) saisi dans ses données.</p>
+  {% if g_deficit %}<div class="panneau fr-mb-2w">{{ m.graphe(g_deficit, 'Déficit à l\'étiage au point nodal, par scénario') }}</div>{% endif %}
+  <div class="fr-mt-2w"><button type="button" class="fr-btn fr-btn--tertiary-no-outline fr-btn--sm fr-icon-arrow-down-s-line fr-btn--icon-left no-print" data-detail aria-expanded="false">Afficher le détail</button></div>
+  <div class="fr-table tableau-compact"><table><caption>Volumes et déficit par scénario (année sèche 1 sur 5)</caption>
+    <thead><tr><th>Scénario</th><th class="num">Besoin des cultures</th><th class="num">Volume attribué à l'irrigation</th><th class="num">Prélevé par l'irrigation</th>
+      <th class="num expert-only">Consommé (non restitué)</th><th class="num expert-only">Depuis un stockage</th><th class="num expert-only">Eau potable</th><th class="num expert-only">Industrie</th>
+      <th class="num">Prélèvements tous usages</th><th class="num">Déficit au point nodal</th></tr></thead>
+    <tbody>{% for h in hydro %}<tr><th>{{ 'Situation actuelle' if h.id == 'actuel' else h.id ~ ' – ' ~ noms.get(h.id, h.id) }}</th>
+      <td class="num">{{ h.besoin|n(1) }}</td><td class="num">{{ h.attribue|n(1) }}</td>
+      <td class="num">{{ h.preleve_agri|n(1) }}{% if h.id != 'actuel' %}<br><span class="fr-text--xs">{{ h.d_preleve_agri|n(1, True) }} / actuel</span>{% endif %}</td>
+      <td class="num expert-only">{{ h.consomme_agri|n(1) }}</td><td class="num expert-only">{{ h.depuis_stockage|n(1) }}</td><td class="num expert-only">{{ h.aep|n(1) }}</td><td class="num expert-only">{{ h.industrie|n(1) }}</td>
+      <td class="num">{{ h.preleve_total|n(1) }}</td>
+      <td class="num">{% if h.deficit is none %}<span class="a-renseigner">à renseigner</span>{% else %}{{ h.deficit|n(1) }}{% if h.id == 'actuel' %}<br><span class="fr-text--xs">historique</span>{% endif %}{% if h.respect %} <span class="fr-badge fr-badge--sm fr-badge--success fr-badge--no-icon">DOE respecté</span>{% endif %}{% endif %}</td></tr>{% endfor %}</tbody>
+  </table></div>
+
+{% elif onglet == 'exploitations' %}
   <form method="get" class="fr-mb-2w"><input type="hidden" name="onglet" value="exploitations">
     <label class="fr-label" for="an">Année</label>
     <select class="fr-select" id="an" name="annee" style="max-width:16rem" onchange="this.form.submit()">{% for a, lib in ANNEES[1:] %}<option value="{{ a }}" {% if a == an %}selected{% endif %}>{{ lib }}</option>{% endfor %}</select></form>
   <div class="panneau">{{ m.graphe(g, 'Revenu par type et par scénario') }}</div>
-  <div class="fr-table tableau-compact fr-mt-2w"><table><caption>Revenu et volume par type</caption>
+  <div class="fr-mt-2w"><button type="button" class="fr-btn fr-btn--tertiary-no-outline fr-btn--sm fr-icon-arrow-down-s-line fr-btn--icon-left no-print" data-detail aria-expanded="false">Afficher le détail</button></div>
+  <div class="fr-table tableau-compact"><table><caption>Revenu et volume par type</caption>
     <thead><tr><th>Type</th>{% for sid in ids %}<th class="num">{{ sid }} revenu (€)</th>{% endfor %}{% for sid in ids %}<th class="num expert-only">{{ sid }} prélevé (m³)</th>{% endfor %}</tr></thead>
     <tbody>{% for t in tids %}<tr><td>{{ tab['S0'][t].court }} <span class="fr-text--xs">({{ tab['S0'][t].n|n }})</span></td>
       {% for sid in ids %}{% set x = tab[sid][t] %}<td class="num" {% if x.sous_seuil %}style="color:#CE0500"{% endif %}>{{ x.revenu|n }}{% if sid != 'S0' %}<br>{{ m.delta(x.revenu - tab['S0'][t].revenu, 1, 0) }}{% endif %}</td>{% endfor %}
       {% for sid in ids %}<td class="num expert-only">{{ tab[sid][t].volume_preleve|n }}</td>{% endfor %}</tr>{% endfor %}</tbody>
   </table></div>
-  <p class="fr-text--xs">En rouge : sous le seuil de revenu. Activez le mode expert pour voir les volumes.</p>
+  <p class="fr-text--xs">En rouge : sous le seuil de revenu. « Afficher le détail » ajoute les volumes prélevés par type.</p>
 
 {% elif onglet == 'territoire' %}
   <div class="fr-table tableau-compact"><table><caption>Indicateurs territoriaux (moyenne des années)</caption>
@@ -85,7 +103,7 @@
     <div class="fr-col-12 fr-col-md-6 fr-col-lg-3"><div class="panneau" style="height:100%">
       <h3 class="fr-h6">{{ c.libelle }}</h3>
       <ol>{% for sid in cl.ordre %}<li>{{ sid }} – {{ noms.get(sid, sid) }}</li>{% endfor %}</ol>
-      <p class="fr-text--xs fr-mb-0 expert-only">Poids : {% for k, v in c.poids.items() %}{{ k }} {{ v }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
+      <p class="fr-text--xs fr-mb-0">Poids : {% for k, v in c.poids.items() %}{{ k }} {{ v }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
     </div></div>{% endfor %}
   </div>
   <p class="fr-mt-2w"><strong>Robustesse :</strong> {% for sid, n in calc.amc.robustesse.items() %}{{ sid }} arrive premier pour {{ n }} collège(s){% if not loop.last %} · {% endif %}{% endfor %}.</p>

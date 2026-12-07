@@ -1,35 +1,34 @@
 {% extends "base.html" %}
 {% import "_macros.html" as m with context %}
-{% block titre %}Tableau de bord{% endblock %}
+{% block titre %}Animation{% endblock %}
 {% block contenu %}
 <div class="fr-container fr-mt-4w">
-  <div class="fr-grid-row fr-grid-row--gutters fr-grid-row--middle fr-mb-2w">
-    <div class="fr-col-12 fr-col-md-8"><h1 class="fr-h2 fr-mb-0">PTGE {{ REF.nom }}</h1></div>
-    <div class="fr-col-12 fr-col-md-4 fr-grid-row fr-grid-row--right">
-      <a class="fr-btn fr-icon-calendar-event-line fr-btn--icon-left" href="{{ url_for('preparer') }}">Préparer un atelier</a>
+  <h1 class="fr-h3 fr-mb-1v">Animation</h1>
+  <p class="fr-text--lg">Espace participatif : préparer et animer les séances, comparer les scénarios avec les acteurs, discuter la répartition
+    de l'eau, suivre les sujets, les propositions et les décisions.</p>
+
+  {# --- Les fonctions d'animation --- #}
+  <div class="fr-grid-row fr-grid-row--gutters fr-mb-4w">
+    {% for titre, desc, cible, etat in [
+      ("Préparer un atelier", "Choisir un type d'atelier : déroulé guidé, informations à préparer, scénarios à afficher.", url_for('preparer'), 'disponible'),
+      ("Animer une séance", "Projeter les scénarios, afficher les écarts à la référence, tester une variante en direct.", url_for('seance'), 'disponible'),
+      ("Comparer les scénarios", "Cartes de comparaison et graphiques des écarts, pour la séance en cours.", url_for('seance', onglet='comparer'), 'disponible'),
+      ("Comprendre les effets", "Zoomer sur un sous-bassin, une filière ou un type d'exploitation.", url_for('seance', onglet='comprendre'), 'disponible'),
+      ("Négocier la répartition de l'eau", "Comparer des règles de partage d'un même volume : qui supporte l'effort ?", url_for('repartition'), 'experimental'),
+      ("Sujets en discussion", "Hypothèses contestées, enjeux à valider, controverses et leur effet sur les résultats.", url_for('seance', onglet='sujets'), 'disponible'),
+      ("Propositions et engagements", "Propositions, engagements, responsables et échéances ; registre des enjeux.", url_for('registre'), 'disponible'),
+      ("Comptes rendus de séance", "Synthèse de chaque séance, variantes testées et décisions.", '#seances', 'disponible')] %}
+    <div class="fr-col-12 fr-col-md-6 fr-col-lg-3">
+      <div class="fr-tile fr-enlarge-link"><div class="fr-tile__body"><div class="fr-tile__content">
+        <h2 class="fr-tile__title fr-h6"><a href="{{ cible }}">{{ titre }}</a></h2><p class="fr-tile__detail">{{ desc }}</p>
+        {% if etat == 'experimental' %}<p class="fr-badge fr-badge--sm fr-badge--new fr-mt-1v">expérimental</p>{% endif %}
+      </div></div></div>
     </div>
+    {% endfor %}
   </div>
 
+  {# --- Avancement : étapes dépliables, arbitrages restants, chantiers et livrables --- #}
   <div class="fr-grid-row fr-grid-row--gutters">
-    {# Fiche de synthèse : tout vient du référentiel unique (REF) #}
-    <div class="fr-col-12 fr-col-lg-6">
-      <div class="panneau fiche-ptge">
-        <h2 class="fr-h5">Fiche de synthèse</h2>
-        <div class="fr-table tableau-compact fr-mb-0"><table><caption>Fiche du PTGE</caption><tbody>
-          <tr><th>Structure porteuse</th><td>{{ REF.structure_porteuse or '–' }}</td></tr>
-          <tr><th>Couverture</th><td>{% if REF.surface_km2 %}{{ REF.surface_km2|n }} km²{% else %}surface à renseigner{% endif %}{% if REF.departements %} · départements {{ REF.departements|join(', ') }}{% endif %}{% if REF.n_communes %} · {{ REF.n_communes|n }} communes{% endif %}</td></tr>
-          <tr><th>Périmètre</th><td class="fr-text--sm">{{ REF.perimetre }}</td></tr>
-          <tr><th>Sous-bassins</th><td>{{ REF.n_sous_bassins }} : {{ REF.sous_bassins|map(attribute='nom')|join(' ; ') }}</td></tr>
-          <tr><th>Gestion collective</th><td>{{ REF.ougc|join(' ; ') or '–' }}</td></tr>
-          <tr><th>Volume prélevable</th><td>{% if REF.volume_prelevable_mm3 %}{{ REF.volume_prelevable_mm3|n(1) }} Mm³{% endif %}{% if REF.reduction_pct %} · baisse réglementaire de {{ REF.reduction_pct|n(1) }} %{% endif %}</td></tr>
-          <tr><th>Agriculture</th><td>{{ REF.n_exploitations|n }} exploitations en {{ REF.n_types }} types {{ m.validation(REF.statut_typologie) }} · {{ REF.n_filieres }} filière{{ 's' if REF.n_filieres > 1 }}</td></tr>
-          <tr><th>Scénarios</th><td>{{ cartes|length }} · {{ REF.n_leviers }} leviers au catalogue</td></tr>
-        </tbody></table></div>
-        <a class="fr-link fr-text--sm" href="{{ url_for('donnees') }}">Voir et corriger le référentiel</a>
-      </div>
-    </div>
-
-    {# Avancement : étapes dépliables, arbitrages restants, chantiers et livrables #}
     <div class="fr-col-12 fr-col-lg-6">
       <div class="panneau">
         <h2 class="fr-h5">Avancement de la démarche</h2>
@@ -60,8 +59,24 @@
         </div>
       </div>
     </div>
+
+    {# --- Séances et comptes rendus --- #}
+    <div class="fr-col-12 fr-col-lg-6" id="seances">
+      <div class="panneau">
+        <h2 class="fr-h5">Séances et comptes rendus</h2>
+        {% if e.seances %}
+        <ul class="fr-text--sm">{% for s in e.seances|reverse %}
+          <li><strong>{{ s.date }}</strong> – <a href="{{ url_for('seance', sid=s.id) }}">{{ s.titre }}</a>
+            {% if s.compte_rendu_valide %}<span class="fr-badge fr-badge--sm fr-badge--success fr-badge--no-icon">compte rendu validé</span>{% else %}<span class="fr-badge fr-badge--sm fr-badge--info fr-badge--no-icon">{{ 'en cours' if s.statut == 'en_cours' else 'terminée' }}</span>{% endif %}
+            · <a href="{{ url_for('synthese', sid=s.id) }}">compte rendu</a></li>{% endfor %}</ul>
+        {% else %}<p class="fr-text--sm">Aucune séance pour l'instant.</p>{% endif %}
+        <a class="fr-btn fr-btn--secondary fr-btn--sm fr-icon-add-line fr-btn--icon-left" href="{{ url_for('preparer') }}">Préparer une séance</a>
+      </div>
+    </div>
   </div>
 
+  {# --- Ce qui est validé, à discuter, disponible, engagé --- #}
+  <h2 class="fr-h5 fr-mt-4w">Où en sont les discussions ?</h2>
   <div class="fr-grid-row fr-grid-row--gutters">
     <div class="fr-col-12 fr-col-md-3"><div class="colonne-statut">
       <h3><span class="pastille verte">{{ demarche.valides|length + demarche.enjeux_val|length }}</span> Déjà validé</h3>
@@ -88,43 +103,8 @@
       <h3><span class="pastille grise">{{ demarche.engagements|length }}</span> Engagements</h3>
       <ul>{% for p in demarche.engagements %}<li>{{ p.titre }} <span class="fr-text--xs">– {{ p.porteur }}, {{ p.echeance }}</span></li>{% endfor %}
           {% for p in demarche.propositions %}<li>Proposition : {{ p.titre }}</li>{% endfor %}</ul>
-      <a class="fr-link fr-text--sm" href="{{ url_for('registre') }}">Ouvrir le registre</a>
+      <a class="fr-link fr-text--sm" href="{{ url_for('registre') }}">Propositions, engagements et historique</a>
     </div></div>
   </div>
-
-  <h2 class="fr-h5 fr-mt-5w fr-mb-1w">Le territoire en quatre chiffres</h2>
-  <p class="fr-text--sm fr-mb-2w">Situation actuelle et scénario de référence sans nouveau programme d'actions, horizon {{ e.reference.horizon }}, moyenne des années (médiane, sèches 1/5 et 1/10).</p>
-  <div class="fr-grid-row fr-grid-row--gutters">
-    {% for k in kpi %}
-    <div class="fr-col-12 fr-col-sm-6 fr-col-lg-3"><div class="tuile-kpi">
-      <p class="libelle fr-mb-1v">{{ k.libelle }} {{ m.expl(k.expl) }}</p>
-      <p class="valeur fr-mb-0">{{ k.actuel|n(1 if k.actuel < 100 else 0) }} <span class="unite">{{ k.unite }}</span></p>
-      <p class="comparaison fr-mb-0">Sans PTGE en {{ e.reference.horizon }} : <strong>{{ k.ref|n(1 if k.ref < 100 else 0) }}</strong>
-        ({{ m.delta(k.ref - k.actuel, -1 if 'sous le seuil' in k.libelle or 'prélevé' in k.libelle else 1, 1) }})</p>
-    </div></div>
-    {% endfor %}
-  </div>
-
-  <h2 class="fr-h5 fr-mt-5w fr-mb-1w">Que voulez-vous faire ?</h2>
-  <div class="fr-grid-row fr-grid-row--gutters">
-    {% for titre, desc, cible, icone in [
-      ("Préparer un atelier", "Choisir un type d'atelier : déroulé guidé, informations à préparer, scénarios à afficher.", url_for('preparer'), "fr-icon-calendar-event-line"),
-      ("Animer une séance", "Comparer les scénarios, comprendre les effets, suivre les sujets en discussion, tester une variante.", url_for('seance'), "fr-icon-team-line"),
-      ("Discuter la répartition de l'eau", "Comparer des règles de partage d'un même volume : qui supporte l'effort ?", url_for('repartition'), "fr-icon-drop-line"),
-      ("Formaliser les propositions", "Propositions, engagements, responsables et échéances.", url_for('registre'), "fr-icon-draft-line")] %}
-    <div class="fr-col-12 fr-col-md-6 fr-col-lg-3">
-      <div class="fr-tile fr-enlarge-link fr-tile--horizontal"><div class="fr-tile__body"><div class="fr-tile__content">
-        <h3 class="fr-tile__title"><a href="{{ cible }}">{{ titre }}</a></h3><p class="fr-tile__detail">{{ desc }}</p>
-      </div></div></div>
-    </div>
-    {% endfor %}
-  </div>
-
-  <div class="fr-callout fr-mt-5w">
-    <p class="fr-callout__text fr-text--md">Les scénarios ne prédisent pas l'avenir : ils servent à tester collectivement des hypothèses. L'outil ne propose pas de solution optimale et ne fixe pas les droits à l'eau ; il donne des éléments objectifs pour négocier.</p>
-  </div>
-  {% if REF.fictif %}<form method="post" action="{{ url_for('reinitialiser') }}" class="fr-mt-2w no-print" onsubmit="return confirm('Revenir au projet de démonstration initial ? Les saisies seront effacées.');">
-    <button class="fr-btn fr-btn--tertiary fr-btn--sm fr-icon-refresh-line fr-btn--icon-left">Réinitialiser la démonstration</button>
-  </form>{% endif %}
 </div>
 {% endblock %}
