@@ -11,6 +11,7 @@
   <div class="fr-grid-row fr-grid-row--gutters fr-mb-4w">
     {% for titre, desc, cible, etat in [
       ("Préparer un atelier", "Choisir un type d'atelier : déroulé guidé, informations à préparer, scénarios à afficher.", url_for('preparer'), 'disponible'),
+      ("Construire un scénario", "Composer un scénario avec les acteurs ; il est enregistré dans Grist puis examiné dans Analyse.", url_for('construire_scenario'), 'disponible'),
       ("Animer une séance", "Projeter les scénarios, afficher les écarts à la référence, tester une variante en direct.", url_for('seance'), 'disponible'),
       ("Comparer les scénarios", "Cartes de comparaison et graphiques des écarts, pour la séance en cours.", url_for('seance', onglet='comparer'), 'disponible'),
       ("Comprendre les effets", "Zoomer sur un sous-bassin, une filière ou un type d'exploitation.", url_for('seance', onglet='comprendre'), 'disponible'),

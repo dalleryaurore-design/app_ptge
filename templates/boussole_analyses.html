@@ -3,7 +3,7 @@
 {% block titre %}ANALYSE – Analyses{% endblock %}
 {% block contenu %}
 <div class="fr-container fr-mt-4w">
-  {{ m.fil([('Analyse', url_for('projet')), ('4. Résultats et comparaison', None)]) }}
+  {{ m.fil([('Analyse', url_for('phase', n=0)), ('4. Analyse économique et financière', url_for('phase', n=4)), ('Résultats détaillés', None)]) }}
   <h1 class="fr-h3">Résultats et comparaison des scénarios</h1>
   <div class="fr-tabs fr-mb-3w"><ul class="fr-tabs__list" role="tablist" aria-label="Analyses">
     {% for o, lib in [('hydrologie','Hydrologie et volumes'),('exploitations','Exploitations agricoles'),('territoire','Filières et économie territoriale'),('financier','Financements et coûts'),('sensibilite','Sensibilité et robustesse'),('amc','Multicritère')] %}

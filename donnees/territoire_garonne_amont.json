@@ -1122,6 +1122,21 @@
    "max": 0.045
   },
   {
+   "cle": "majoration_erc_pct",
+   "libelle": "Majoration des investissements d'infrastructure pour la séquence éviter-réduire-compenser",
+   "categorie": "Économie",
+   "valeur": 10,
+   "unite": "%",
+   "statut": "estimation",
+   "source": "Guide INRAE 2019, p. 69-70 : majoration « à définir localement » avec les services de l'État et l'agence de l'eau, avec un test de sensibilité. 10 % : valeur provisoire de TERRITEAU, à valider.",
+   "annee": 2026,
+   "echelle": "Territoire",
+   "methode": "Dire d'expert",
+   "confiance": "faible",
+   "min": 0,
+   "max": 25
+  },
+  {
    "cle": "taux_actualisation_prive",
    "libelle": "Taux d'actualisation (exploitant)",
    "categorie": "Économie",

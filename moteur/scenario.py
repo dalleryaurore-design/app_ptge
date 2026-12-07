@@ -21,7 +21,7 @@ import json
 import os
 from typing import Any, Dict, List, Optional
 
-from . import courbes, exploitation, programme as P, repartition
+from . import courbes, exploitation, financier, programme as P, repartition
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 DONNEES = os.path.join(ICI, "..", "donnees")
@@ -69,7 +69,8 @@ def contexte(data: Dict[str, Any], valeurs: Optional[Dict[str, Any]] = None,
              reference: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
     """Contexte de calcul. ``valeurs`` : {clé d'hypothèse: valeur} saisies par le projet."""
     valeurs = valeurs or {}
-    ctx: Dict[str, Any] = {"data": data}
+    # copie superficielle : la chronique ajoute des horizons intermédiaires (année zéro…) sans toucher aux données partagées
+    ctx: Dict[str, Any] = {"data": dict(data, horizons=dict(data["horizons"]))}
     hyp = {h["cle"]: h["valeur"] for h in data["hypotheses"]}
     hyp.update({k: v for k, v in valeurs.items()})
     ctx["hyp"] = hyp
@@ -90,6 +91,13 @@ def contexte(data: Dict[str, Any], valeurs: Optional[Dict[str, Any]] = None,
         ctx["duree_analyse"] = float(n_cadre)
         ctx["duree_analyse_privee"] = min(ctx["duree_analyse_privee"], float(n_cadre))
     ctx["valeur_residuelle"] = bool(h_cadre and h_cadre in data["horizons"])
+    # Année zéro (guide INRAE p. 23 et 48) : année de mise en œuvre, commune à tous les scénarios ; paramétrable par PTGE
+    ctx["annee_zero"] = int(ctx["reference"].get("annee_zero") or ANNEE_DEBUT_ANALYSE)
+    # Majoration des investissements d'infrastructure pour la séquence éviter-réduire-compenser (guide p. 69-70) :
+    # pourcentage « à définir localement » avec l'État et l'agence de l'eau, assorti d'un test de sensibilité
+    ctx["majoration_erc"] = float(hyp.get("majoration_erc_pct", 0.0) or 0.0) / 100.0
+    # Redevance : barème de l'agence par catégorie (app_cout_irrigation_v3) sauf si le projet a saisi sa propre valeur
+    ctx["redevance_saisie"] = "redevance_m3" in valeurs
     ctx["leviers"] = {l["id"]: l for l in data["leviers"]}
     ctx["annees"] = data["annees_types"]
     ctx["abaques"] = courbes.lire_abaques(os.path.join(DONNEES, "abaques", data.get("abaques", data.get("id", "demo"))))
@@ -214,8 +222,13 @@ def preparer_type(ctx, t: Dict[str, Any], lev: Dict[str, Dict[str, Any]], annee:
 
     eau = ctx["eau"]
     asa = t["acces"] == "asa"
-    cvar_reel = eau["energie_m3"] * fen + (eau["asa_part_volumetrique_m3"] if asa else 0.0)
-    cvar = cvar_reel + eau["redevance_m3"] + offre.get("tarif_moyen", 0.0) + offre.get("surcout", 0.0)
+    # Coût variable de l'eau selon la source du type (app_cout_irrigation_v3, calcul.py) : énergie de pompage (y compris le
+    # remplissage pompé d'une retenue), part volumétrique de l'ASA qui comprend énergie et redevance, redevance de l'agence
+    # selon la catégorie (ZRE ou non, retenue collinaire au tarif de catégorie 1)
+    cv = financier.couts_eau_type(t, eau["energie_m3"], None if not ctx.get("redevance_saisie") else eau["redevance_m3"],
+                                  eau["redevance_m3"])
+    cvar_reel = (0.0 if asa else cv["energie_m3"] * fen) + (eau["asa_part_volumetrique_m3"] if asa else 0.0)
+    cvar = cvar_reel + cv["redevance_m3"] + offre.get("tarif_moyen", 0.0) + offre.get("surcout", 0.0)
 
     irrigue = []
     for c, ha in irr.items():
@@ -257,6 +270,11 @@ def preparer_type(ctx, t: Dict[str, Any], lev: Dict[str, Dict[str, Any]], annee:
         L, a = ctx["leviers"]["sols"], lev["sols"]["adoption"]
         couts["sols"] = {"capex": 0.0, "om": L["couts"]["om_ha"] * sau * a, "aide": 0.0,
                          "aide_om": lev["sols"]["aide"], "duree": 1}
+    # Entretien du matériel d'irrigation proportionnel à la surface irriguée (v3 : maintenance €/ha/an par équipement) :
+    # la référence RICA le contient pour la surface actuelle ; seul l'écart de surface irriguée est compté
+    irr0 = sum(float(v) for v in t["irrigue"].values())
+    ch_irr = financier.charges_irrigation_ha(t.get("materiel") or {}) if irr0 > 0 else {"maintenance": 0.0, "main_oeuvre": 0.0}
+    maint_var = (irr_ha - irr0) * ch_irr["maintenance"]
     om_brut = sum(c["om"] for c in couts.values())
     aide_om = sum(c["om"] * c["aide_om"] for c in couts.values())
     annuite_nette = sum(c["capex"] * (1 - c["aide"]) * annualisation(rp, c["duree"]) for c in couts.values() if c["capex"])
@@ -272,6 +290,9 @@ def preparer_type(ctx, t: Dict[str, Any], lev: Dict[str, Dict[str, Any]], annee:
         "part_fixe": eau["asa_part_fixe_ha"] * irr_ha if asa else 0.0,
         "leviers_om_brut": om_brut, "leviers_om_net": om_brut, "aides_leviers_om": aide_om,
         "leviers_annuite_nette": annuite_nette, "couts_leviers": couts,
+        "maintenance_irrigation_var": maint_var, "mo_irrigation_var": (irr_ha - irr0) * ch_irr["main_oeuvre"],
+        "redevance_m3": cv["redevance_m3"], "energie_m3": 0.0 if asa else cv["energie_m3"] * fen, "source_eau": t.get("source_eau"),
+        "materiel": t.get("materiel"), "zre": t.get("zre"),
         "H": t["v_attribue"], "C": t["v_attribue"] * t["taux_conso_hist"], "S": irr_ha, "irr_ha": irr_ha, "sau": sau,
     }
 
@@ -475,11 +496,13 @@ def couts_actions(ctx, lev, annees, prog=None) -> Dict[str, Any]:
             d["om"] += c["om"] * t["n"]
             d["aide_om"] += c["om"] * c["aide_om"] * t["n"]
     L = ctx["leviers"]
-    recettes_retenue = 0.0
+    erc = ctx.get("majoration_erc", 0.0)   # majoration ERC des seuls investissements d'infrastructure (guide p. 69-70)
+    recettes_retenue = recettes_reut = 0.0
     if "retenue" in lev:
         p, c = lev["retenue"], L["retenue"]["couts"]
         v = p["volume_mm3"] * 1e6
-        par_levier["retenue"] = {"capex": c["capex_m3"] * v, "aide_capex": c["capex_m3"] * v * p["aide"],
+        cx = c["capex_m3"] * v * (1 + erc)
+        par_levier["retenue"] = {"capex": cx, "aide_capex": cx * p["aide"], "erc": c["capex_m3"] * v * erc,
                                  "om": c["om_m3"] * v, "aide_om": 0.0, "duree": c["duree"], "porteur": "Gestionnaire (ASA, SPL…)"}
         for a in ctx["annees"]:
             h = annees[a["id"]]["hydro"]
@@ -487,15 +510,18 @@ def couts_actions(ctx, lev, annees, prog=None) -> Dict[str, Any]:
             recettes_retenue += a["poids"] * part * p["tarif_m3"]
     if "reut" in lev:
         p, c = lev["reut"], L["reut"]["couts"]
-        par_levier["reut"] = {"capex": c["capex_total"], "aide_capex": c["capex_total"] * p["aide"],
+        cx = c["capex_total"] * (1 + erc)
+        par_levier["reut"] = {"capex": cx, "aide_capex": cx * p["aide"], "erc": c["capex_total"] * erc,
                               "om": c["om_m3"] * p["volume_mm3"] * 1e6, "aide_om": 0.0, "duree": c["duree"],
                               "porteur": "Collectivité (assainissement)"}
+        for a in ctx["annees"]:
+            recettes_reut += a["poids"] * annees[a["id"]]["offre"]["reut"] * p["tarif_m3"]
     if "fuites_aep" in lev:
         p, c = lev["fuites_aep"], L["fuites_aep"]["couts"]
         par_levier["fuites_aep"] = {"capex": c["capex_total"], "aide_capex": c["capex_total"] * p["aide"],
                                     "om": 0.0, "aide_om": 0.0, "duree": c["duree"], "porteur": "Collectivités (eau potable)"}
     if P.couts(prog):   # actions du programme non traduites en leviers : coût du livrable, aides plafonnées à 80 %
-        par_levier["programme"] = P.couts(prog, ctx["duree_analyse"])
+        par_levier["programme"] = P.couts(prog, ctx["duree_analyse"], erc)
     om_ouvrages = sum(par_levier[k]["om"] for k in ("retenue", "reut", "fuites_aep") if k in par_levier)
     retenue = None
     if "retenue" in par_levier:
@@ -510,7 +536,24 @@ def couts_actions(ctx, lev, annees, prog=None) -> Dict[str, Any]:
             retenue["tarif_equilibre_fonctionnement"] = r["om"] / vol_livre
             retenue["tarif_equilibre_complet"] = (r["om"] + annuite_nette) / vol_livre
             retenue["volume_livre"] = vol_livre
-    return {"par_levier": par_levier, "capex": sum(d["capex"] for d in par_levier.values()),
+    # Récupération des coûts (guide § 2.4, note AFB-AEAG-AERMC 2018) pour chaque ouvrage dont les usagers paient l'eau
+    recup = {}
+    for lid, rec in (("retenue", recettes_retenue), ("reut", recettes_reut)):
+        if lid not in par_levier:
+            continue
+        r = par_levier[lid]
+        # charges financières + consommation de capital fixe de la part non subventionnée = annuité de cette part
+        ccf = (r["capex"] - r["aide_capex"]) * annualisation(ctx["taux_actualisation_collectif"], r["duree"])
+        recup[lid] = {"libelle": L[lid]["libelle"], "recettes": rec, "om": r["om"], "ccf_non_subventionnee": ccf,
+                      "taux_fonctionnement": rec / r["om"] if r["om"] else None,
+                      "taux_complet": rec / (r["om"] + ccf) if (r["om"] + ccf) else None,
+                      "tarif": lev[lid]["tarif_m3"]}
+        vol = rec / lev[lid]["tarif_m3"] if lev[lid]["tarif_m3"] else 0.0
+        recup[lid]["volume_livre"] = vol
+        recup[lid]["tarif_equilibre_fonctionnement"] = r["om"] / vol if vol else None
+        recup[lid]["tarif_equilibre_complet"] = (r["om"] + ccf) / vol if vol else None
+    return {"par_levier": par_levier, "recuperation": recup, "erc": sum(d.get("erc", 0.0) for d in par_levier.values()),
+            "capex": sum(d["capex"] for d in par_levier.values()),
             "aide_capex": sum(d["aide_capex"] for d in par_levier.values()),
             "om": sum(d["om"] for d in par_levier.values()), "om_ouvrages": om_ouvrages,
             "aide_om": sum(d["aide_om"] for d in par_levier.values()), "retenue": retenue}
@@ -550,8 +593,105 @@ def _residuel(par_levier, N, filtre=None, net=False) -> float:
     return v
 
 
-def evaluer(ctx, res: Dict[str, Any], ref: Dict[str, Any]) -> Dict[str, Any]:
-    """Écarts à la référence et indicateurs économiques et financiers."""
+def _flux(ctx, res: Dict[str, Any], ref: Dict[str, Any]) -> Dict[str, float]:
+    """Différentiels annuels (avec projet − sans projet) d'une simulation à un horizon donné."""
+    d = {k: res["esp"][k] - ref["esp"][k] for k in res["esp"]}
+    irrigants = [tid for tid, t in res["annees"]["mediane"]["types"].items()
+                 if t["irr_ha"] > 0 or ref["annees"]["mediane"]["types"][tid]["irr_ha"] > 0]
+    d_ebe_irr = sum(res["types_esp"][tid]["ebe"] * res["annees"]["mediane"]["types"][tid]["n"]
+                    - ref["types_esp"][tid]["ebe"] * ref["annees"]["mediane"]["types"][tid]["n"] for tid in irrigants)
+    return {"eco": d["va"] + d["eau_transfert"] + d["va_filieres"] - res["couts"]["om_ouvrages"],
+            "prive": d_ebe_irr, "tertiaire": d["tertiaire"], "va": d["va"], "va_filieres": d["va_filieres"],
+            "transferts": d["eau_transfert"]}
+
+
+def _fh(horizons: Dict[str, float], annee: int) -> float:
+    """Fraction d'horizon d'une année quelconque, interpolée entre les horizons connus."""
+    pts = sorted((int(k), v) for k, v in horizons.items() if k.isdigit())
+    if annee <= pts[0][0]:
+        return pts[0][1]
+    for (a0, v0), (a1, v1) in zip(pts, pts[1:]):
+        if annee <= a1:
+            return v0 + (v1 - v0) * (annee - a0) / (a1 - a0)
+    return pts[-1][1]
+
+
+def chronique(ctx, scenario: Dict[str, Any], ref_def: Dict[str, Any], res: Dict[str, Any], ref: Dict[str, Any],
+              N: int, points: Optional[List[int]] = None) -> Dict[str, Any]:
+    """Chronique des différentiels de valeur ajoutée année par année (guide INRAE p. 63 et annexe 5 p. 118 : le différentiel
+    change chaque année avec le changement climatique). Le scénario et la référence sont simulés à l'année zéro et à quelques
+    horizons ; entre deux points, l'évolution est linéaire ; après le dernier point, la valeur est conservée."""
+    a0 = ctx["annee_zero"]
+    hz = ctx["data"]["horizons"]
+    h = int(ctx["reference"]["horizon"])
+    pts = points or sorted({a0, h} | {y for y in (2040, 2050, 2070) if a0 < y})
+    garde = []
+    for y in pts:
+        garde.append(y)
+        if y >= a0 + N:
+            break
+    cache = ctx.setdefault("_ref_horizons", {})
+    ancres = []
+    for y in garde:
+        if y == h:
+            f = _flux(ctx, res, ref)
+        else:
+            k = str(y)
+            if k not in hz:
+                hz[k] = round(_fh(hz, y), 6)
+            cle = (k, json.dumps(ref_def.get("leviers") or {}, sort_keys=True), ref_def.get("ajustement_vp_pct"))
+            if cle not in cache:
+                cache[cle] = simuler(ctx, ref_def, horizon=k)
+            f = _flux(ctx, simuler(ctx, scenario, horizon=k), cache[cle])
+        ancres.append((y, f))
+
+    def valeur(cle, y):
+        if y <= ancres[0][0]:
+            return ancres[0][1][cle]
+        for (y0, f0), (y1, f1) in zip(ancres, ancres[1:]):
+            if y <= y1:
+                return f0[cle] + (f1[cle] - f0[cle]) * (y - y0) / (y1 - y0)
+        return ancres[-1][1][cle]
+
+    annees = [a0 + t for t in range(1, N + 1)]
+    return {"ancres": [{"annee": y, **f} for y, f in ancres], "annees": annees,
+            **{cle: [valeur(cle, y) for y in annees] for cle in ("eco", "prive", "tertiaire", "va", "va_filieres", "transferts")}}
+
+
+def tri(flux: List[float], bas: float = -0.5, haut: float = 1.0) -> Optional[float]:
+    """Taux de rentabilité interne d'une chronique (flux[0] en année 0) : taux qui annule la VAN ; None s'il n'existe pas
+    dans [bas, haut] (somme des flux négative, ou pas de changement de signe)."""
+    v = lambda x: sum(f / (1 + x) ** t for t, f in enumerate(flux))  # noqa: E731
+    if not any(f < 0 for f in flux) or not any(f > 0 for f in flux):
+        return None
+    vb, vh = v(bas), v(haut)
+    if vb * vh > 0:
+        return None
+    for _ in range(80):
+        m = (bas + haut) / 2
+        if v(m) * vb > 0:
+            bas, vb = m, v(m)
+        else:
+            haut = m
+    return (bas + haut) / 2
+
+
+def temps_retour(flux: List[float], taux: float) -> Optional[int]:
+    """Première année où le cumul des flux actualisés devient positif ; None s'il ne l'est jamais sur la période."""
+    c = 0.0
+    for t, f in enumerate(flux):
+        c += f / (1 + taux) ** t
+        if t > 0 and c >= 0:
+            return t
+    return None
+
+
+def evaluer(ctx, res: Dict[str, Any], ref: Dict[str, Any], scenario: Optional[Dict[str, Any]] = None,
+            ref_def: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """Écarts à la référence et indicateurs économiques et financiers.
+
+    Avec ``scenario`` et ``ref_def`` (définitions), les bénéfices suivent la chronique année par année (``chronique``) ;
+    sans elles, le différentiel de l'horizon choisi est appliqué à toutes les années (ancien mode, gardé pour les tests)."""
     d = {k: res["esp"][k] - ref["esp"][k] for k in res["esp"]}
     d_annees = {aid: {k: f(res["annees"][aid]) - f(ref["annees"][aid]) for k, f in SCALAIRES} for aid in res["annees"]}
     lev = res["leviers"]
@@ -560,20 +700,34 @@ def evaluer(ctx, res: Dict[str, Any], ref: Dict[str, Any]) -> Dict[str, Any]:
     ramp = lambda t: min(1.0, t / max(deploiement, 1))  # noqa: E731
 
     r, N = ctx["taux_actualisation_collectif"], int(ctx["duree_analyse"])
-    flux_eco = d["va"] + d["eau_transfert"] + d["va_filieres"] - couts["om_ouvrages"]
-    ech = _echeancier(couts["par_levier"], N)
-    van_eco = sum(ramp(t) * flux_eco / (1 + r) ** t for t in range(1, N + 1)) - sum(ech[t] / (1 + r) ** t for t in range(N + 1))
-    residuel = _residuel(couts["par_levier"], N) if ctx.get("valeur_residuelle") else 0.0
-    van_eco += residuel / (1 + r) ** N
-    van_induit = van_eco + sum(ramp(t) * d["tertiaire"] / (1 + r) ** t for t in range(1, N + 1))
-
     rp, Np = ctx["taux_actualisation_prive"], int(ctx["duree_analyse_privee"])
-    irrigants = [tid for tid, t in res["annees"]["mediane"]["types"].items() if t["irr_ha"] > 0 or ref["annees"]["mediane"]["types"][tid]["irr_ha"] > 0]
-    d_ebe_irr = sum(res["types_esp"][tid]["ebe"] * res["annees"]["mediane"]["types"][tid]["n"]
-                    - ref["types_esp"][tid]["ebe"] * ref["annees"]["mediane"]["types"][tid]["n"] for tid in irrigants)
-    ech_p = _echeancier(couts["par_levier"], Np, filtre=lambda lid, x: x["porteur"] == "Exploitants", net=True)
-    van_priv = sum(ramp(t) * d_ebe_irr / (1 + rp) ** t for t in range(1, Np + 1)) - sum(ech_p[t] / (1 + rp) ** t for t in range(Np + 1))
-    van_priv += (ctx.get("valeur_residuelle") or 0) * _residuel(couts["par_levier"], Np, filtre=lambda lid, x: x["porteur"] == "Exploitants", net=True) / (1 + rp) ** Np
+    f_h = _flux(ctx, res, ref)
+    flux_eco, d_ebe_irr = f_h["eco"], f_h["prive"]
+    chron = chronique(ctx, scenario, ref_def, res, ref, max(N, Np)) if (scenario is not None and ref_def is not None) else None
+    serie = lambda cle, n: ([chron[cle][t - 1] for t in range(1, n + 1)] if chron else [f_h[cle]] * n)  # noqa: E731
+    eco, prive, tert = serie("eco", N), serie("prive", Np), serie("tertiaire", N)
+
+    ech = _echeancier(couts["par_levier"], N)
+    residuel = _residuel(couts["par_levier"], N) if ctx.get("valeur_residuelle") else 0.0
+    flux_net = [-ech[0]] + [ramp(t) * eco[t - 1] - ech[t] for t in range(1, N + 1)]
+    flux_net[N] += residuel
+    van_eco = sum(f / (1 + r) ** t for t, f in enumerate(flux_net))
+    van_induit = van_eco + sum(ramp(t) * tert[t - 1] / (1 + r) ** t for t in range(1, N + 1))
+
+    filtre_expl = lambda lid, x: x["porteur"] == "Exploitants"  # noqa: E731
+    ech_p = _echeancier(couts["par_levier"], Np, filtre=filtre_expl, net=True)
+    res_p = (ctx.get("valeur_residuelle") or 0) * _residuel(couts["par_levier"], Np, filtre=filtre_expl, net=True)
+    flux_p = [-ech_p[0]] + [ramp(t) * prive[t - 1] - ech_p[t] for t in range(1, Np + 1)]
+    flux_p[Np] += res_p
+    van_priv = sum(f / (1 + rp) ** t for t, f in enumerate(flux_p))
+
+    # Condition pour un FNTA positif (guide p. 80) : taux d'aide uniforme aux investissements des exploitants qui l'annule
+    ech_brut = _echeancier(couts["par_levier"], Np, filtre=filtre_expl, net=False)
+    gains_p = sum(ramp(t) * prive[t - 1] / (1 + rp) ** t for t in range(1, Np + 1))
+    inv_p = sum(ech_brut[t] / (1 + rp) ** t for t in range(Np + 1))
+    aide_equilibre = None
+    if inv_p > 0:
+        aide_equilibre = 0.0 if gains_p >= inv_p else (1 - gains_p / inv_p if gains_p > 0 else None)
 
     aides_ech = [0.0] * (N + 1)
     for lid, x in couts["par_levier"].items():
@@ -604,15 +758,21 @@ def evaluer(ctx, res: Dict[str, Any], ref: Dict[str, Any]) -> Dict[str, Any]:
             "van_privee": van_priv, "delta_ebe_irrigants": d_ebe_irr, "cout_public": cout_public,
             "cout_annuel": cout_annuel, "vol_economise": vol_economise, "vol_mobilise": vol_mobilise,
             "vol_gagne": vol_gagne, "cout_m3": cout_m3, "deploiement": deploiement, "valeur_residuelle": residuel, "duree": N, "ecarts_revenu_pct": dist,
+            "flux_net_eco": flux_net, "flux_net_prive": flux_p, "chronique": chron,
+            "tri_eco": tri(flux_net), "tri_prive": tri(flux_p), "retour_eco": temps_retour(flux_net, r),
+            "retour_prive": temps_retour(flux_p, rp), "aide_equilibre_irrigants": aide_equilibre,
+            "erc": couts.get("erc", 0.0), "recuperation": couts.get("recuperation", {}),
             "equite": eq, "capex": couts["capex"], "aides": couts["aide_capex"], "om": couts["om"]}
 
 
-def cout_efficacite_leviers(ctx, scenario, ref) -> List[Dict[str, Any]]:
-    """Chaque levier du scénario évalué seul face à la référence."""
+def cout_efficacite_leviers(ctx, scenario, ref, ref_def: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
+    """Chaque levier du scénario évalué seul face à la référence (VAN par action, guide p. 73 et 77)."""
     out = []
+    ref_def = ref_def or {"id": "S0", "leviers": {}}
     for lid, p in (scenario.get("leviers") or {}).items():
-        res = simuler(ctx, {"id": lid, "leviers": {lid: p}})
-        ev = evaluer(ctx, res, ref)
+        sc = {"id": lid, "leviers": {lid: p}}
+        res = simuler(ctx, sc)
+        ev = evaluer(ctx, res, ref, sc, ref_def)
         out.append({"id": lid, "libelle": ctx["leviers"][lid]["libelle"], "famille": ctx["leviers"][lid]["famille"],
                     "vol_gagne": ev["vol_gagne"], "cout_annuel": ev["cout_annuel"], "cout_m3": ev["cout_m3"],
                     "van_eco": ev["van_eco"], "van_privee": ev["van_privee"], "cout_public": ev["cout_public"],
@@ -630,13 +790,15 @@ def sensibilite(data, valeurs, reference, scenario) -> List[Dict[str, Any]]:
         ("Adaptation spontanée", {"reference": {"adaptation": "forte"}}, {"reference": {"adaptation": "faible"}}),
         ("Taux d'actualisation", {"valeurs": {"taux_actualisation_collectif": 0.045}}, {"valeurs": {"taux_actualisation_collectif": 0.02}}),
         ("Baisse du volume prélevable", {"valeurs": {"reduction_reglementaire_pct": 10}}, {"valeurs": {"reduction_reglementaire_pct": 30}}),
+        ("Majoration ERC des infrastructures", {"valeurs": {"majoration_erc_pct": 25}}, {"valeurs": {"majoration_erc_pct": 0}}),
     ]
     def van(mod):
         v = dict(valeurs or {}); v.update(mod.get("valeurs", {}))
         r = dict(reference or {}); r.update(mod.get("reference", {}))
         c = contexte(data, v, r)
-        ref = simuler(c, {"id": "S0", "leviers": {}})
-        return evaluer(c, simuler(c, scenario), ref)["van_eco"]
+        rd = {"id": "S0", "leviers": {}}
+        ref = simuler(c, rd)
+        return evaluer(c, simuler(c, scenario), ref, scenario, rd)["van_eco"]
     centre = van({})
     out = []
     for nom, bas, haut in tests:

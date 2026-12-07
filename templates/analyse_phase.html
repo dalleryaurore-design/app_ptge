@@ -1,0 +1,218 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block titre %}{{ ph.num }}. {{ ph.titre }}{% endblock %}
+{% macro valeur(v, unite, dec) -%}
+{%- if v is none or v == '' %}<span class="a-renseigner">à renseigner</span>
+{%- elif dec is none %}{{ v }}
+{%- else %}<strong>{{ v|n(dec) }}</strong> {{ unite }}{% endif -%}
+{%- endmacro %}
+{% block contenu %}
+<div class="fr-container fr-mt-3w analyse-phase">
+
+  {# Frise des sept parties du guide #}
+  <ol class="frise-guide" aria-label="Parties de l'analyse selon le guide INRAE">
+    {% for p in GUIDE.PHASES %}
+    <li class="{% if p.num == ph.num %}courante{% endif %}" {% if p.num == ph.num %}aria-current="step"{% endif %}>
+      <a href="{{ url_for('phase', n=p.num) }}"><span class="num">{{ p.num }}</span> {{ p.court }}</a></li>
+    {% endfor %}
+  </ol>
+
+  <p class="fr-text--sm fr-mb-1v fr-mt-2w">Guide INRAE 2019 · {{ ph.partie }}</p>
+  <h1 class="fr-h2 fr-mb-1w">{{ ph.num }}. {{ ph.titre }}</h1>
+  <p class="fr-text--lead fr-mb-3w">{{ ph.question }}</p>
+
+  <div class="fr-grid-row fr-grid-row--gutters">
+    <div class="fr-col-12 fr-col-lg-7">
+      <section class="panneau guide-encadre">
+        <h2 class="fr-h6 fr-mb-1w"><span class="fr-icon-book-2-line fr-icon--sm" aria-hidden="true"></span> Ce que demande le guide</h2>
+        <ul class="fr-text--sm guide-reco">
+          {% for txt, pages in ph.recommandations %}<li>{{ txt }} <span class="page-guide">{{ pages }}</span></li>{% endfor %}
+        </ul>
+        <p class="fr-text--xs fr-mb-0">Loubier, Garin, Hassenforder, Lejars (2019), <em>Analyse économique et financière des PTGE à composante agricole</em>,
+          Irstea-Cirad, UMR G-Eau. <a href="{{ url_for('methode', onglet='inrae') }}">Voir la méthode</a></p>
+      </section>
+    </div>
+    <div class="fr-col-12 fr-col-lg-5">
+      <section class="panneau">
+        <h2 class="fr-h6 fr-mb-1w"><span class="fr-icon-arrow-right-line fr-icon--sm" aria-hidden="true"></span> Où le traiter dans TERRITEAU</h2>
+        <ul class="fr-links-group">
+          {% for cible, args, lib in ph.rubriques %}
+          {% set a = args.copy() %}{% set ancre = a.pop('_ancre', none) %}
+          <li><a class="fr-link fr-icon-arrow-right-line fr-link--icon-right" href="{{ url_for(cible, **a) }}{% if ancre %}#{{ ancre }}{% endif %}">{{ lib }}</a></li>
+          {% endfor %}
+          {% if ph.id == 'avec_projet' %}
+          <li><a class="fr-link fr-icon-arrow-right-line fr-link--icon-right" href="{{ url_for('animation') }}">Créer un scénario en atelier (Animation)</a></li>
+          {% endif %}
+        </ul>
+      </section>
+    </div>
+  </div>
+
+  <h2 class="fr-h4 fr-mt-4w fr-mb-2w">Les chiffres du PTGE {{ REF.nom }}</h2>
+  {% if not groupes and ph.id != 'restitution' %}<p class="fr-text--sm">Aucun chiffre disponible.</p>{% endif %}
+
+  <div class="fr-grid-row fr-grid-row--gutters chiffres">
+  {% for gr in groupes %}
+    {% if gr.lignes %}
+    <div class="fr-col-12 {% if not gr.comparaison %}fr-col-lg-6{% endif %}">
+      <section class="panneau">
+        <h3 class="fr-h6 fr-mb-1w">{{ gr.titre }}</h3>
+        {% if gr.comparaison %}
+        <div class="fr-table fr-table--no-caption fr-mb-0"><table>
+          <caption>{{ gr.titre }}</caption>
+          <thead><tr><th>Indicateur</th><th class="num">Aujourd'hui</th><th class="num">Sans projet, {{ e.reference.horizon }}</th><th class="num">Écart</th><th>Note</th></tr></thead>
+          <tbody>{% for lib, (a, b), unite, dec, note in gr.lignes %}
+            <tr><td>{{ lib }}</td><td class="num">{{ valeur(a, unite, dec) }}</td><td class="num">{{ valeur(b, unite, dec) }}</td>
+              <td class="num">{% if a is not none and b is not none %}{{ (b - a)|n(dec) }} {{ unite }}{% endif %}</td><td class="fr-text--xs">{{ note or '' }}</td></tr>
+          {% endfor %}</tbody></table></div>
+        {% else %}
+        <dl class="repere-liste">
+          {% for lib, v, unite, dec, note in gr.lignes %}
+          <div><dt>{{ lib }}{% if note %}<br><span class="fr-text--xs">{{ note }}</span>{% endif %}</dt><dd>{{ valeur(v, unite, dec) }}</dd></div>
+          {% endfor %}
+        </dl>
+        {% endif %}
+      </section>
+    </div>
+    {% endif %}
+
+    {% if gr.tableau %}
+    <div class="fr-col-12"><section class="panneau">
+      <h3 class="fr-h6 fr-mb-1w">{{ gr.titre }}</h3>
+      <div class="fr-table fr-mb-0"><table>
+        <caption class="fr-sr-only">{{ gr.titre }}</caption>
+        <thead><tr><th>Scénario</th><th>Origine</th><th class="num">Actions</th><th class="num">Investissement (M€)</th><th class="num">dont ERC (M€)</th><th class="num">dont aides (M€)</th>
+          <th class="num">Fonctionnement (M€/an)</th><th class="num">Coût public actualisé (M€)</th><th class="num">Volume gagné (Mm³/an)</th><th>Examen</th></tr></thead>
+        <tbody>{% for l in gr.tableau %}
+          <tr><td class="col-scenario"><strong>{{ l.id }}</strong> {{ l.nom }}</td>
+            <td>{% if l.origine == 'programme' %}programme adopté{% elif l.origine == 'agora' %}créé en atelier{% else %}bureau d'études{% endif %}
+              {% if l.statut == 'verifie' %}<span class="fr-badge fr-badge--sm fr-badge--success">vérifié</span>{% endif %}</td>
+            <td class="num">{{ l.n_leviers }}</td><td class="num">{{ l.capex|n(1) }}</td><td class="num">{{ l.erc|n(2) }}</td><td class="num">{{ l.aides|n(1) }}</td>
+            <td class="num">{{ l.om|n(2) }}</td><td class="num">{{ l.cout_public|n(1) }}</td><td class="num">{{ l.vol|n(1) }}</td>
+            <td><a class="fr-link fr-text--sm" href="{{ url_for('examen_scenario', sid=l.id) }}">Coûts et bénéfices</a></td></tr>
+        {% endfor %}</tbody></table></div>
+      <p class="fr-text--xs fr-mb-0">Investissements d'infrastructure (retenues, réutilisation, stockage et substitution du programme) majorés de {{ gr.erc_pct|n(0) }} % pour la séquence éviter-réduire-compenser (guide p. 69-70 ; hypothèse « majoration_erc_pct », testée en sensibilité). Comparaison au scénario sans projet (S0), même année zéro.
+        <a href="{{ url_for('construire_scenario') }}">Créer un scénario en atelier</a>.</p>
+    </section></div>
+    {% endif %}
+
+    {% if gr.tableau_eco %}
+    <div class="fr-col-12"><section class="panneau">
+      <h3 class="fr-h6 fr-mb-1w">{{ gr.titre }}</h3>
+      <div class="fr-table fr-mb-0"><table>
+        <caption class="fr-sr-only">{{ gr.titre }}</caption>
+        <thead><tr><th>Scénario</th><th class="num">VAN économique (M€)</th>
+          <th class="num">VAN financière irrigants (M€)</th>
+          <th>Cas du guide</th><th class="num">TRI économique</th><th class="num">Retour (ans)</th><th class="num">Coût public (€/m³)</th><th class="num">Déficit d'étiage (Mm³)</th></tr></thead>
+        <tbody>{% for l in gr.tableau_eco %}
+          {% set cas = {1: ('Réalisable', 'success'), 2: ('À aider', 'info'), 3: ('À dissuader', 'warning'), 4: ('Non réalisable', 'error')}.get(l.cas) %}
+          <tr><td class="col-scenario"><a href="{{ url_for('examen_scenario', sid=l.id) }}"><strong>{{ l.id }}</strong> {{ l.nom }}</a></td><td class="num">{{ l.van_eco|n(1) }}</td><td class="num">{{ l.van_privee|n(1) }}</td>
+            <td>{% if cas %}<span class="fr-badge fr-badge--sm fr-badge--{{ cas[1] }}">{{ l.cas }}. {{ cas[0] }}</span>{% endif %}</td>
+            <td class="num">{% if l.tri_eco is not none %}{{ (l.tri_eco*100)|n(1) }} %{% else %}–{% endif %}</td>
+            <td class="num">{{ l.retour_eco if l.retour_eco is not none else '–' }}</td>
+            <td class="num">{{ valeur(l.cout_m3, '', 2) }}</td>
+            <td class="num">{{ valeur(l.deficit, '', 1) }}{% if l.respect is not none %} {% if l.respect %}<span class="fr-badge fr-badge--sm fr-badge--success">DOE respecté</span>{% endif %}{% endif %}</td></tr>
+        {% endfor %}</tbody></table></div>
+      <p class="fr-text--xs fr-mb-0">VAN économique : intérêt général, {{ calc.ctx.duree_analyse|n(0) }} ans à {{ (calc.ctx.taux_actualisation_collectif*100)|n(1) }} %. VAN financière : irrigants, {{ calc.ctx.duree_analyse_privee|n(0) }} ans à {{ (calc.ctx.taux_actualisation_prive*100)|n(0) }} %. Coût public par m³ gagné et par an. Cas du guide (p. 31-32) : 1 VAN économique et financière positives ; 2 économique positive, financière négative (à aider) ;
+        3 économique négative, financière positive (à dissuader) ; 4 les deux négatives. Subventions exclues de la VAN économique (transferts).
+        Bénéfices calculés année par année depuis l'année zéro ({{ calc.ctx.annee_zero }}) : simulations en {{ calc.ctx.annee_zero }}, 2040, 2050 et 2070, interpolation linéaire entre elles (guide p. 63 et annexe 5).
+        TRI : taux qui annule la VAN (– s'il n'existe pas : flux tous du même signe). Retour : première année où le cumul actualisé devient positif.
+        Détail : <a href="{{ url_for('analyses', onglet='financier') }}">financements et coût-efficacité</a>, <a href="{{ url_for('analyses', onglet='sensibilite') }}">sensibilité</a>.</p>
+    </section></div>
+    {% endif %}
+
+    {% if gr.tableau_amc %}
+    <div class="fr-col-12"><section class="panneau">
+      <h3 class="fr-h6 fr-mb-1w">{{ gr.titre }}</h3>
+      <div class="fr-table fr-mb-0"><table>
+        <caption class="fr-sr-only">{{ gr.titre }}</caption>
+        <thead><tr><th>Scénario</th><th class="num">Emplois agricoles et des filières</th><th class="num">Exploitations sous le seuil</th>
+          <th class="num">Écart de revenu entre types (équité)</th><th class="num">Eau consommée (Mm³)</th><th class="num">Déficit d'étiage (Mm³)</th></tr></thead>
+        <tbody>{% for l in gr.tableau_amc %}
+          <tr><td><strong>{{ l.id }}</strong> {{ l.nom }}</td><td class="num">{{ l.emplois|n(0) }}</td><td class="num">{{ l.sous_seuil|n(0) }}</td>
+            <td class="num">{{ l.equite|n(2) }}</td><td class="num">{{ l.consommation|n(1) }}</td><td class="num">{{ valeur(l.deficit, '', 1) }}</td></tr>
+        {% endfor %}</tbody></table></div>
+      {% if gr.robustesse %}<p class="fr-text--xs fr-mb-0">Classement multicritère : {{ gr.robustesse }}.{% if gr.copil %} Pondération du COPIL : {{ gr.copil }}.{% endif %}</p>{% endif %}
+    </section></div>
+    {% endif %}
+
+    {% if gr.grille %}
+    <div class="fr-col-12"><section class="panneau">
+      <h3 class="fr-h6 fr-mb-1w">{{ gr.titre }}</h3>
+      {% if gr.grille.rangs %}
+      <div class="fr-table fr-mb-0"><table>
+        <caption class="fr-sr-only">{{ gr.titre }}</caption>
+        <thead><tr>{% for lib, num in gr.grille.entetes %}<th{% if num %} class="num"{% endif %}>{{ lib }}</th>{% endfor %}</tr></thead>
+        <tbody>{% for r in gr.grille.rangs %}<tr>{% for c in r %}{% set num = gr.grille.entetes[loop.index0][1] %}
+          <td{% if num %} class="num"{% endif %}>{% if c is none %}<span class="a-renseigner">à renseigner</span>{% else %}{{ c }}{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody>
+      </table></div>{% endif %}
+      {% if gr.note %}<p class="fr-text--xs fr-mb-0 fr-mt-1w">{{ gr.note }}</p>{% endif %}
+      {% if gr.formulaire == 'actions_ecartees' %}
+      <form method="post" action="{{ url_for('action_ecartee') }}" class="fr-grid-row fr-grid-row--gutters fr-grid-row--bottom fr-mt-1w">
+        <div class="fr-col-12 fr-col-md-5"><div class="fr-input-group fr-mb-0"><label class="fr-label" for="ae-action">Action écartée</label><input class="fr-input" id="ae-action" name="action" required></div></div>
+        <div class="fr-col-12 fr-col-md-5"><div class="fr-input-group fr-mb-0"><label class="fr-label" for="ae-motif">Motif</label><input class="fr-input" id="ae-motif" name="motif" required></div></div>
+        <div class="fr-col-12 fr-col-md-2"><button class="fr-btn fr-btn--secondary">Ajouter</button></div>
+      </form>{% endif %}
+    </section></div>
+    {% endif %}
+  {% endfor %}
+
+  {% if ph.id == 'cadrage' %}
+    <div class="fr-col-12"><section class="panneau">
+      <h3 class="fr-h6 fr-mb-1w">Paramètres du cadrage</h3>
+      <form method="post" action="{{ url_for('maj_cadrage') }}" class="fr-grid-row fr-grid-row--gutters fr-grid-row--bottom">
+        <div class="fr-col-12 fr-col-md-4"><div class="fr-input-group fr-mb-0"><label class="fr-label" for="cad-az">Année zéro<span class="fr-hint-text">mise en œuvre du projet, commune à tous les scénarios (p. 23)</span></label>
+          <input class="fr-input" type="number" min="2024" max="2040" id="cad-az" name="annee_zero" value="{{ calc.ctx.annee_zero }}"></div></div>
+        <div class="fr-col-12 fr-col-md-4"><div class="fr-input-group fr-mb-0"><label class="fr-label" for="cad-ce">Coût de l'étude économique (€ HT)<span class="fr-hint-text">pour juger de la proportionnalité (p. 40-41)</span></label>
+          <input class="fr-input" type="number" min="0" step="1000" id="cad-ce" name="cout_etude" value="{{ e.cout_etude or '' }}"></div></div>
+        <div class="fr-col-12 fr-col-md-4"><button class="fr-btn">Enregistrer et recalculer</button></div>
+      </form>
+    </section></div>
+  {% endif %}
+
+  {% if ph.id == 'autres_effets' %}
+    <div class="fr-col-12"><section class="panneau">
+      <h3 class="fr-h6 fr-mb-1w">Pondération des critères arrêtée par le COPIL</h3>
+      <p class="fr-text--xs">Le guide recommande une grille multicritère pondérée par les parties prenantes ou le COPIL (p. 81, 84). Les poids des collèges restent affichés à côté.</p>
+      <form method="post" action="{{ url_for('maj_poids_copil') }}">
+        <div class="fr-grid-row fr-grid-row--gutters">
+        {% for cid, lib, sens, unite in CRITERES %}
+          <div class="fr-col-6 fr-col-md-4 fr-col-lg-3"><div class="fr-input-group fr-mb-0"><label class="fr-label fr-text--sm" for="pc-{{ cid }}">{{ lib }}</label>
+            <input class="fr-input" type="number" min="0" max="5" step="0.5" id="pc-{{ cid }}" name="{{ cid }}" value="{{ (e.poids_copil or {}).get(cid, '') }}"></div></div>
+        {% endfor %}
+        </div>
+        <ul class="fr-btns-group fr-btns-group--inline-md fr-mt-2w"><li><button class="fr-btn">Enregistrer la pondération</button></li>
+          {% if e.poids_copil %}<li><button class="fr-btn fr-btn--tertiary" name="effacer" value="1">Effacer</button></li>{% endif %}</ul>
+      </form>
+    </section></div>
+  {% endif %}
+
+  {% if ph.id == 'restitution' %}
+    <div class="fr-col-12 fr-col-lg-6"><section class="panneau">
+      <h3 class="fr-h6 fr-mb-1w">Hypothèses et validation</h3>
+      <dl class="repere-liste">
+        {% for lib, ton, nb in n_hyp %}<div><dt><span class="fr-badge fr-badge--sm fr-badge--{{ ton }}">{{ lib }}</span></dt><dd><strong>{{ nb }}</strong></dd></div>{% endfor %}
+      </dl>
+      <a class="fr-link fr-text--sm" href="{{ url_for('hypotheses') }}">Registre des hypothèses</a>
+    </section></div>
+    <div class="fr-col-12 fr-col-lg-6"><section class="panneau">
+      <h3 class="fr-h6 fr-mb-1w">Couverture des exigences du guide</h3>
+      <dl class="repere-liste">
+        <div><dt>Éléments de la grille méthodologique</dt><dd><strong>{{ bilan.total }}</strong></dd></div>
+        <div><dt>Traités par TERRITEAU / partiellement / pas encore</dt><dd><strong>{{ bilan.territeau.oui }}</strong> / {{ bilan.territeau.partiel }} / {{ bilan.territeau.non }}</dd></div>
+        <div><dt>Cochés pour ce PTGE</dt><dd><strong>{{ bilan.coches }}</strong></dd></div>
+      </dl>
+      <a class="fr-link fr-text--sm" href="{{ url_for('methode', onglet='grille') }}">Grille à cocher</a>
+    </section></div>
+  {% endif %}
+  </div>
+
+  <h2 class="fr-h5 fr-mt-4w fr-mb-1w">À compléter</h2>
+  <ul class="fr-text--sm a-completer">{% for x in manques %}<li>{{ x }}</li>{% endfor %}</ul>
+
+  <nav class="phase-suivante fr-mt-4w" aria-label="Partie précédente ou suivante">
+    {% if ph.num > 0 %}{% set p = GUIDE.PHASES[ph.num - 1] %}<a class="fr-btn fr-btn--secondary fr-icon-arrow-left-line fr-btn--icon-left" href="{{ url_for('phase', n=p.num) }}">{{ p.num }}. {{ p.titre }}</a>{% else %}<span></span>{% endif %}
+    {% if ph.num < GUIDE.PHASES|length - 1 %}{% set p = GUIDE.PHASES[ph.num + 1] %}<a class="fr-btn fr-icon-arrow-right-line fr-btn--icon-right" href="{{ url_for('phase', n=p.num) }}">{{ p.num }}. {{ p.titre }}</a>{% endif %}
+  </nav>
+</div>
+{% endblock %}

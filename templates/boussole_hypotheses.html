@@ -3,7 +3,7 @@
 {% block titre %}ANALYSE – Hypothèses{% endblock %}
 {% block contenu %}
 <div class="fr-container fr-mt-4w">
-  {{ m.fil([('ANALYSE', url_for('projet')), ('Hypothèses et référence', None)]) }}
+  {{ m.fil([('Analyse', url_for('phase', n=0)), ('2. Sans projet', url_for('phase', n=2)), ('Hypothèses et trajectoire', None)]) }}
   <h1 class="fr-h3">Hypothèses et scénario de référence</h1>
   {% if message %}<div class="fr-alert fr-alert--{{ 'warning' if 'onflit' in message or 'Non enregistré' in message else 'info' }} fr-alert--sm fr-mb-3w"><p>{{ message }}</p></div>{% endif %}
 

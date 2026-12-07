@@ -225,3 +225,32 @@ Les commentaires de plus de 300 caractères ont été tronqués : le texte compl
 - `etat/projet.json` unique : passer à une base de données, un projet par PTGE, des comptes.
 - Fichiers lourds de la v3 (`AWCr_mm_0_200.tif` 644 Mo, CSV de 22 et 32 Mo) : hors GitHub, précalculés par périmètre.
 - `app_ptge` : pas encore de dépôt git ni de `Procfile`.
+
+## Analyse restructurée selon le guide INRAE 2019 (07/12/2026), étape A : squelette
+- Sept parties dans le menu Analyse (`/analyse/guide/<n>`, `moteur/guide_inrae.py`, `templates/analyse_phase.html`) : 0 Cadrage, 1 Année zéro, 2 Sans projet, 3 Avec projet, 4 Économie et finances, 5 Autres effets, 6 Restitution. Méthode reste à part.
+- Chaque partie : ce que demande le guide (pages citées), où le traiter dans TERRITEAU (rubriques existantes), chiffres du PTGE, à compléter.
+- Les pages existantes sont rangées dans ces parties (menu et fils d'Ariane) ; le bouton Analyse ouvre « 0. Cadrage ».
+- Suite : B. circuit des scénarios (création en Animation, examen en partie 3) ; C. calculs manquants (coût de l'étude ramené à l'unité, représentativité par zone pédoclimatique, ERC, TRI, VAN par action, récupération des coûts, actions écartées).
+
+## Analyse selon le guide INRAE : étapes B et C, annexe 5 et méthode v3 (07/12/2026)
+
+**B. Circuit des scénarios** (Animation crée, Grist enregistre, Analyse examine)
+- Animation > « Construire un scénario » (`/animation/scenario`) : scénarios rangés par provenance (référence, automatiques, plan d'actions Grist, créés en atelier) ; création (nom, description, nature minimal / intermédiaire / maximal, scénario de départ, leviers), modification.
+- `connecteur.ecrire_scenario` (Scenarios + Scenario_leviers, journal, refus pour S0, le programme et un scénario validé) et `ecrire_resultats` (table Resultats, codes du catalogue Indicateurs). Les variantes de séance et les scénarios modifiés en Analyse sont aussi écrits dans Grist.
+- Analyse > fiche d'examen (`/analyse/scenario/<id>`) : coûts par action et porteur (ERC), bénéfices, chronique, VAN par action, récupération des coûts, matrice par acteur, comptes annexe 5 par type, risque ; boutons « vérifié » et « résultats dans Grist ».
+
+**C. Éléments ajoutés**
+- Partie 0 : année zéro paramétrable, coût de l'étude en €/ha irrigué, c€/m³ et €/exploitation, niveau d'analyse selon les seuils RMC.
+- Partie 1 : représentativité de la typologie et classes de déficit d'été (CropWat) par sous-bassin ; comptes des types au format annexe 5.
+- Partie 2 : volume modélisé comparé à la BNPE 2018 par sous-bassin.
+- Partie 3 : majoration ERC (hypothèse `majoration_erc_pct`, 10 % provisoire, testée en sensibilité).
+- Partie 4 : TRI, temps de retour, taux d'aide d'équilibre, récupération des coûts (taux 1 et 2, retenue et REUT), scénarios optimiste / pessimiste, Monte-Carlo (100 tirages à la demande).
+- Partie 5 : dépenses phytosanitaires (répartition annexe 5), pondération du COPIL.
+- Partie 6 : actions écartées et motif, conditions d'un FNTA positif, date et instance de validation des hypothèses.
+
+**Annexe 5 et v3**
+- VAN sur chronique annuelle : simulations à l'année zéro, 2040, 2050, 2070, interpolation linéaire (guide p. 63, annexe 5). L'ancien mode constant reste disponible sans définitions de scénario.
+- Coût de l'eau par type selon sa source (v3) : énergie y compris remplissage pompé, redevance par catégorie (ZRE, retenue collinaire et retenue par pompage en catégorie 1), ASA. Entretien du matériel compté sur l'écart de surface irriguée.
+- `financier.py` : maintenance en % du CAPEX si l'unité l'indique, dimensionnement par unités (pivot), règle de la retenue par pompage.
+- Tests : `tests/test_annexe5_v3.py` (26), connecteur 59.
+- Restent à faire : déficit de printemps, VAN par secteur (lots 4 et 6), corrélations Monte-Carlo, hausse relative de l'énergie, IFT.

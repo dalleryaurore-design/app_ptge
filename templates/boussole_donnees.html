@@ -3,7 +3,7 @@
 {% block titre %}ANALYSE – Données et territoire{% endblock %}
 {% block contenu %}
 <div class="fr-container fr-mt-4w">
-  {{ m.fil([('ANALYSE', url_for('projet')), ('Données et territoire', None)]) }}
+  {{ m.fil([('Analyse', url_for('phase', n=0)), ('0. Cadrage', url_for('phase', n=0)), ('Données et sources', None)]) }}
   <h1 class="fr-h3">Données et territoire · {{ REF.nom }}</h1>
   <p>Référentiel unique du PTGE : toutes les pages d'AGORA et d'ANALYSE affichent ces éléments. Les corrections faites ici sont enregistrées
      dans le registre du PTGE {% if GRIST %}<strong>dans Grist</strong>{% else %}(fichier local : Grist n'est pas configuré sur ce poste){% endif %}.</p>

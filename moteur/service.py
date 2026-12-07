@@ -43,7 +43,8 @@ def ctx_de(data, etat):
 
 def calculer(data, etat) -> Dict[str, Any]:
     """Situation actuelle, référence, scénarios, évaluations et analyse multicritère."""
-    cle = _cle("tout", data.get("id"), data.get("_surcharges"), etat.get("valeurs"), etat.get("reference"), etat.get("scenarios"))
+    cle = _cle("tout", data.get("id"), data.get("_surcharges"), etat.get("valeurs"), etat.get("reference"), etat.get("scenarios"),
+               etat.get("colleges"), etat.get("poids_copil"))
 
     def f():
         ctx = ctx_de(data, etat)
@@ -56,7 +57,7 @@ def calculer(data, etat) -> Dict[str, Any]:
             if s["id"] == "S0":
                 continue
             res[s["id"]] = S.simuler(ctx, s)
-            ev[s["id"]] = S.evaluer(ctx, res[s["id"]], ref)
+            ev[s["id"]] = S.evaluer(ctx, res[s["id"]], ref, s, ref_def)
         # seuils des filières par rapport à la situation actuelle
         base = actuel["annees"]["mediane"]["filieres"]
         for r in list(res.values()) + [actuel]:
@@ -78,7 +79,9 @@ def calculer(data, etat) -> Dict[str, Any]:
             r["point_nodal"] = P.deficit(ctx, r, actuel, r.get("programme"))
         tab = {sid: amc.valeurs(res[sid], ev[sid]) for sid in res}
         scores = amc.normaliser(tab)
-        colleges = etat.get("colleges") or data["colleges"]
+        colleges = list(etat.get("colleges") or data["colleges"])
+        if etat.get("poids_copil"):   # pondération arrêtée par le COPIL (guide p. 81 et 84), à côté de celles des collèges
+            colleges.append({"id": "copil", "libelle": "COPIL (pondération arrêtée)", "poids": etat["poids_copil"]})
         return {"ctx": ctx, "actuel": actuel, "res": res, "ev": ev,
                 "amc": {"valeurs": tab, "scores": scores, "classements": amc.classements(scores, colleges),
                         "non_domines": amc.non_domines(tab), "robustesse": amc.robustesse(scores, colleges)}}
@@ -376,7 +379,7 @@ def evaluer_variante(data, etat, sc) -> Dict[str, Any]:
     calc = calculer(data, etat)
     ctx = calc["ctx"]
     r = S.simuler(ctx, sc)
-    ev = S.evaluer(ctx, r, calc["res"]["S0"])
+    ev = S.evaluer(ctx, r, calc["res"]["S0"], sc, next((s for s in etat["scenarios"] if s["id"] == "S0"), {"id": "S0", "leviers": {}}))
     v = _val(r, "esp")
     return {"indicateurs": {**v, "cout_public": ev["cout_public"] / 1e6, "van_eco": ev["van_eco"] / 1e6,
                             "van_privee": ev["van_privee"] / 1e6, "cout_m3": ev["cout_m3"]},
@@ -427,11 +430,26 @@ def sensibilite_prix(data, etat, sid: str, cle: str = "prix.mais_grain",
         v = dict(etat.get("valeurs") or {})
         v[cle] = round(base * k, 2)
         ctx = S.contexte(data, v, etat.get("reference"))
-        ref = S.simuler(ctx, {"id": "S0", "leviers": {}})
+        rd = {"id": "S0", "leviers": {}}
+        ref = S.simuler(ctx, rd)
         res = S.simuler(ctx, sc) if sid != "S0" else ref
-        ev = S.evaluer(ctx, res, ref) if sid != "S0" else None
+        ev = S.evaluer(ctx, res, ref, sc, rd) if sid != "S0" else None
         pts.append({"facteur": k, "prix": v[cle], "revenu_ref": ref["esp"]["revenu"], "revenu": res["esp"]["revenu"],
                     "nb_sous_seuil": res["esp"]["nb_sous_seuil"], "van_eco": ev["van_eco"] if ev else None,
                     "van_privee": ev["van_privee"] if ev else None})
     signes = {(p["van_eco"] or 0) > 0 for p in pts if p["van_eco"] is not None}
     return {"cle": cle, "base": base, "points": pts, "robuste": len(signes) <= 1}
+
+# ---------------------------------------------------------------------------------------------
+# Risque (guide INRAE p. 79) : encadrement optimiste / pessimiste et Monte-Carlo, à la demande (mis en cache)
+# ---------------------------------------------------------------------------------------------
+def risques(data, etat, sid: str, monte_carlo: bool = False, n: int = 100) -> Dict[str, Any]:
+    from . import risques as K
+    sc = next((s for s in etat["scenarios"] if s["id"] == sid), None)
+    if sc is None or sid == "S0":
+        return {}
+    base = (data.get("id"), data.get("_surcharges"), etat.get("valeurs"), etat.get("reference"), sc)
+    out = {"encadrement": _memo(_cle("encadrement", *base), lambda: K.encadrement(data, etat, sc))}
+    if monte_carlo:
+        out["monte_carlo"] = _memo(_cle("monte_carlo", n, *base), lambda: K.monte_carlo(data, etat, sc, n))
+    return out

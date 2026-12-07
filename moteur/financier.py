@@ -27,7 +27,7 @@ from __future__ import annotations
 import json
 import math
 import os
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 REF_V3 = os.path.join(os.path.dirname(ICI), "donnees", "referentiels", "irrigation_v3.json")
@@ -59,6 +59,35 @@ def annualisation(taux: float, duree: float) -> float:
         return 1.0 / duree
     k = (1 + taux) ** duree
     return taux * k / (k - 1)
+
+
+def maintenance_ha(eq: Dict[str, Any], nom: str) -> float:
+    """Entretien du matériel en €/ha/an. Le référentiel v3 l'exprime en €/ha/an, ou en % du CAPEX quand son unité est « % »
+    (même règle que app_cout_irrigation_v3, calcul.py : ``p.est_pourcentage``)."""
+    p = (eq.get(nom) or {}).get("maintenance_pct") or {}
+    v = _v(eq, nom, "maintenance_pct")
+    if "%" in str(p.get("unite", "")) and "ha" not in str(p.get("unite", "")):
+        return _v(eq, nom, "capex_ha") * (v / 100.0 if v > 1 else v)
+    return v
+
+
+def capex_materiel(eq: Dict[str, Any], nom: str, ha: float) -> float:
+    """CAPEX du matériel pour une surface : par unités entières quand le référentiel donne un prix unitaire et une surface
+    couverte par unité (pivot de 33 ha…), sinon à l'hectare (v3, calcul.py)."""
+    cu, su = _v(eq, nom, "capex_unitaire"), _v(eq, nom, "surface_unitaire")
+    if cu > 0 and su > 0 and ha > 0:
+        return max(1, math.ceil(ha / su - 1e-9)) * cu
+    return _v(eq, nom, "capex_ha") * ha
+
+
+def categorie_redevance(tsrc: str, zre: bool) -> int:
+    """Catégorie de redevance (v3) : 2 en ZRE, 1 hors ZRE ; retenue collinaire en catégorie 1 partout (art. L213-10-9
+    C. env.) ; retenue remplie par pompage en catégorie 1 si le barème de l'agence le prévoit (« retenue_hors_zre »)."""
+    if not zre or tsrc == "retenue_collinaire":
+        return 1
+    if tsrc == "retenue_pompage" and float(referentiel()["redevance"].get("retenue_hors_zre", {}).get("valeur", 0)) >= 0.5:
+        return 1
+    return 2
 
 
 def type_source(nom: str) -> str:
@@ -97,12 +126,12 @@ def compte_irrigation(irr_ha: float, v_prel: float, gain: float, materiel: Dict[
     tot_part = sum(materiel.values()) or 1.0
     for nom, part in materiel.items():
         ha = irr_ha * part / tot_part
-        c = _v(eq, nom, "capex_ha") * ha
+        c = capex_materiel(eq, nom, ha)
         a = annualisation(i_eq, _v(eq, nom, "duree_vie", 15))
         capex_eq += c
         annuite_eq += c * (1 - s_eq) * a
         annuite_eq_sans += c * a
-        maint += _v(eq, nom, "maintenance_pct") * ha  # €/ha/an dans le référentiel
+        maint += maintenance_ha(eq, nom) * ha
         mo += _v(eq, nom, "mo_eur_ha") * ha
         eff_pond += _v(eq, nom, "efficience", 1.0) * part / tot_part
     # --- accès ---
@@ -137,9 +166,7 @@ def compte_irrigation(irr_ha: float, v_prel: float, gain: float, materiel: Dict[
     energie = 0.0 if tsrc == "asa" else v_prel * (1 + part_pompe) * prix_en
     # --- redevance Adour-Garonne ---
     origine = "souterraine" if tsrc == "forage" else "superficielle"
-    cat = 2 if zre else 1
-    if zre and tsrc == "retenue_collinaire":
-        cat = 1  # art. L213-10-9 C. env. : retenue collinaire au tarif de catégorie 1
+    cat = categorie_redevance(tsrc, zre)
     taux_c = float(red_b.get(f"cat{cat}_{origine}", {}).get("valeur", 0.0))
     seuil = float(red_b.get(f"seuil_cat{cat}", {}).get("valeur", 7000.0 if cat == 2 else 10000.0))
     redevance = 0.0 if (tsrc == "asa" or v_prel < seuil) else v_prel * taux_c / 100.0
@@ -168,6 +195,112 @@ def compte_irrigation(irr_ha: float, v_prel: float, gain: float, materiel: Dict[
         "seuil_prix": total / gain_t if gain_t > 0 else None, "prix_moyen": prix_moyen,
         "seuil_prix_sans_subvention": total_sans / gain_t if gain_t > 0 else None,
         "seuil_gain_t": total / prix_moyen if prix_moyen > 0 else None, "gain_t": gain_t,
+    }
+
+
+def couts_eau_type(t: Dict[str, Any], prix_energie_m3: float, redevance_saisie: Optional[float] = None,
+                   redevance_defaut: float = 0.0208) -> Dict[str, float]:
+    """Coût variable unitaire de l'eau d'un type selon sa source (même règles que ``compte_irrigation`` et que la v3).
+
+    * énergie : prix forfaitaire par m³ prélevé, majoré du remplissage pompé d'une retenue ; nulle pour l'ASA (eau livrée
+      sous pression, énergie dans la part volumétrique) ;
+    * redevance : barème de l'agence, catégorie 2 en ZRE, 1 hors ZRE ; retenue collinaire au tarif de catégorie 1
+      (art. L213-10-9 C. env.) ; nulle pour l'ASA (acquittée par le gestionnaire, comprise dans son tarif).
+      ``redevance_saisie`` (valeur locale du projet) remplace le barème pour les prélèvements individuels.
+    Le seuil d'assujettissement (7 000 ou 10 000 m³) n'est pas appliqué : un type moyen le dépasse.
+    """
+    R = referentiel()
+    src = t.get("source_eau") or ""
+    tsrc = type_source(src) if src else ("asa" if t.get("acces") == "asa" else "autre")
+    if t.get("acces") == "asa":
+        tsrc = "asa"
+    part_pompe = _v(R["acces"], src, "part_remplissage_pompe") if tsrc.startswith("retenue") else 0.0
+    energie = 0.0 if tsrc == "asa" else prix_energie_m3 * (1 + part_pompe)
+    if tsrc == "asa":
+        red = 0.0
+    elif redevance_saisie is not None:
+        red = redevance_saisie
+    else:
+        cat = categorie_redevance(tsrc, t.get("zre", True))
+        origine = "souterraine" if tsrc == "forage" else "superficielle"
+        taux_c = R["redevance"].get(f"cat{cat}_{origine}", {}).get("valeur")
+        red = float(taux_c) / 100.0 if taux_c is not None else redevance_defaut
+    return {"energie_m3": energie, "redevance_m3": red, "source": tsrc}
+
+
+def charges_irrigation_ha(materiel: Dict[str, float]) -> Dict[str, float]:
+    """Entretien et main-d'œuvre d'irrigation par hectare irrigué (€/ha/an), moyenne pondérée du parc de matériel (v3)."""
+    eq = referentiel()["equipement"]
+    tot = sum(materiel.values()) or 0.0
+    if not tot:
+        return {"maintenance": 0.0, "main_oeuvre": 0.0}
+    return {"maintenance": sum(maintenance_ha(eq, n) * p for n, p in materiel.items()) / tot,
+            "main_oeuvre": sum(_v(eq, n, "mo_eur_ha") * p for n, p in materiel.items()) / tot}
+
+
+# ---------------------------------------------------------------------------------------------
+# Compte de résultat d'une exploitation type au format de l'annexe 5 du guide INRAE (2019, p. 116-120)
+# ---------------------------------------------------------------------------------------------
+# Détail des charges opérationnelles hors irrigation (€/ha) de l'exemple pédagogique de l'annexe 5 : sert seulement à
+# RÉPARTIR la charge opérationnelle de chaque culture (RICA) entre postes ; le guide prévient que ces valeurs ne sont pas
+# exactes. Irrigation forfaitaire et volumétrique : calculées par le moteur (part fixe ASA, énergie, redevance, tarifs).
+POSTES_OPE = ["Semences", "Engrais", "Phytosanitaires", "Récolte / séchage", "Autres charges opérationnelles", "Assurance récolte"]
+_DETAIL_ANNEXE5 = {"mais": [150, 230, 110, 250, 50, 60], "soja": [50, 90, 70, 90, 44, 50], "ble": [80, 160, 120, 90, 23, 50],
+                   "tournesol": [80, 100, 80, 90, 30, 30], "mais_semence": [300, 250, 110, 400, 60, 100]}
+_FAMILLE = {"mais_grain": "mais", "mais_fourrage": "mais", "sorgho": "mais", "mais_semence": "mais_semence", "soja": "soja",
+            "ble": "ble", "ble_dur": "ble", "orge": "ble", "tournesol": "tournesol", "colza": "tournesol"}
+
+
+def detail_charges_ope(culture: str, charges_ope_ha: float) -> Optional[List[float]]:
+    """Répartition indicative (annexe 5) d'une charge opérationnelle à l'hectare ; None si la culture n'y figure pas."""
+    d = _DETAIL_ANNEXE5.get(_FAMILLE.get(culture, ""))
+    if not d:
+        return None
+    s = sum(d)
+    return [charges_ope_ha * x / s for x in d]
+
+
+def compte_resultat(sim: Dict[str, Any], t: Dict[str, Any], part_ci_structure: float) -> Dict[str, Any]:
+    """Soldes intermédiaires de gestion et valeur ajoutée d'une exploitation type, présentés comme l'annexe 5.
+
+    sim : résultat de ``exploitation.simuler`` pour un type (une année) ; t : fiche du type (charges RICA).
+    La VA est calculée de deux façons, qui doivent coïncider :
+      soustractive : production − consommations intermédiaires (charges opérationnelles, eau, part CI des charges de structure) ;
+      additive (annexe 5) : EBE − aides + charges de structure qui ne sont pas des consommations intermédiaires
+      (fermage, impôts fonciers, charges sociales de l'exploitant, frais de personnel).
+    Le moteur ne distingue pas amortissements et frais financiers : les « annuités » du RICA (remboursements) en tiennent lieu
+    pour passer de l'EBE au revenu disponible.
+    """
+    lignes_cult = []
+    det_tot = [0.0] * len(POSTES_OPE)
+    non_detaille = 0.0
+    for l in sim["lignes"]:
+        ha = l["ha"]
+        d = detail_charges_ope(l["culture"], l["charges_ope"] / ha if ha else 0.0)
+        if d:
+            det_tot = [a + b * ha for a, b in zip(det_tot, d)]
+        else:
+            non_detaille += l["charges_ope"]
+        lignes_cult.append({"libelle": l["libelle"], "ha": ha, "irrigue": l["irrigue"], "rendement": l["rendement"],
+                            "volume_m3_ha": l["apport_mm"] * 10.0 if l["irrigue"] else 0.0,
+                            "prix": l["produit"] / l["production"] if l.get("production") else 0.0,
+                            "produit_ha": l["produit"] / ha if ha else 0.0,
+                            "detail_ha": d, "charges_ope_ha": l["charges_ope"] / ha if ha else 0.0,
+                            "eau_ha": l["eau"] / ha if ha else 0.0, "marge_brute_ha": l["marge_brute"] / ha if ha else 0.0})
+    cs = sim["charges_structure"]
+    non_ci = (1 - part_ci_structure) * cs
+    va_add = sim["ebe"] - sim["aides"] + non_ci
+    return {
+        "cultures": lignes_cult, "postes_ope": list(zip(POSTES_OPE, det_tot)), "ope_non_detaille": non_detaille,
+        # cascade de l'annexe 5 : l'irrigation forfaitaire (part fixe ASA) et l'atelier d'élevage entrent dans la marge brute
+        "produit_ventes": sim["produit"],   # cultures + atelier "produit_cultures": sim["produit_cultures"], "atelier_produit": sim["atelier_produit"],
+        "charges_ope": sim["charges_ope"], "eau_variable": sim["eau_reel"] + sim["eau_transfert"],
+        "eau_transfert": sim["eau_transfert"], "part_fixe": sim["part_fixe"], "atelier_charges": sim["atelier_charges"],
+        "marge_brute": sim["marge_brute"] + sim["atelier_produit"] - sim["atelier_charges"] - sim["part_fixe"], "charges_structure": cs, "structure_ci": part_ci_structure * cs,
+        "structure_non_ci": non_ci, "leviers_om": sim["leviers_om"], "maintenance_irrigation_var": sim.get("maintenance_irrigation_var", 0.0),
+        "aides": sim["aides"], "ebe": sim["ebe"], "revenu": sim["revenu"],
+        "annuites": sim["ebe"] - sim["revenu"],   # annuités RICA + annuités nettes des investissements des leviers
+        "va": sim["va"], "va_additive": va_add, "ecart_va": va_add - sim["va"],
     }
 
 

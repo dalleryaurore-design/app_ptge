@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block titre %}{{ s.id }} · {{ s.nom }} – examen{% endblock %}
+{% block contenu %}
+<div class="fr-container fr-mt-3w analyse-phase">
+  {{ m.fil([('Analyse', url_for('phase', n=0)), ('3. Avec projet', url_for('phase', n=3)), (s.id ~ ' · ' ~ s.nom, None)]) }}
+  {% if message %}<div class="fr-alert fr-alert--info fr-alert--sm fr-mb-2w"><p>{{ message }}</p></div>{% endif %}
+  <p class="fr-text--sm fr-mb-1v">Fiche d'examen · guide INRAE 2019, p. 68-80</p>
+  <h1 class="fr-h3 fr-mb-1w">{{ s.id }} · {{ s.nom }} {{ m.scenario_badge(s) }}</h1>
+  <p class="fr-mb-1w">{{ s.description }}</p>
+  <p class="fr-text--sm">
+    Origine : {% if s.origine == 'programme' %}programme d'actions adopté (livrable, Grist){% elif s.origine == 'agora' or s.cree_atelier %}créé en atelier (Animation){% if s.parent %}, à partir de {{ s.parent }}{% endif %}{% else %}construit par TERRITEAU{% endif %}
+    {% if s.nature %} · nature : changement {{ {'minimal': 'minimal', 'intermediaire': 'intermédiaire', 'maximal': 'maximal'}.get(s.nature, s.nature) }}{% endif %}
+    {% if s.statut_grist %} · statut dans Grist : « {{ s.statut_grist }} »{% endif %}</p>
+
+  {% if sid == 'S0' %}
+  <p>La référence est le scénario sans projet : elle ne s'examine pas, elle sert de point de comparaison. Voir <a href="{{ url_for('phase', n=2) }}">2. Sans projet</a>.</p>
+  {% else %}
+  {% set x = examen %}{% set ev = x.ev %}
+  {% set cas = {1: ('Réalisable', 'success'), 2: ('À aider', 'info'), 3: ('À dissuader', 'warning'), 4: ('Non réalisable', 'error')}[x.cas] %}
+
+  <div class="fr-grid-row fr-grid-row--gutters chiffres">
+    <div class="fr-col-12 fr-col-md-6 fr-col-lg-3"><section class="panneau"><p class="fr-text--xs fr-mb-1v">VAN économique ({{ ev.duree }} ans, {{ (calc.ctx.taux_actualisation_collectif*100)|n(1) }} %)</p>
+      <p class="fr-h4 fr-mb-0">{{ ev.van_eco|mill(1) }} M€</p><p class="fr-text--xs fr-mb-0">TRI {% if ev.tri_eco is not none %}{{ (ev.tri_eco*100)|n(1) }} %{% else %}non défini{% endif %} · retour {{ ev.retour_eco ~ ' ans' if ev.retour_eco else 'non atteint' }}</p></section></div>
+    <div class="fr-col-12 fr-col-md-6 fr-col-lg-3"><section class="panneau"><p class="fr-text--xs fr-mb-1v">FNTA des irrigants ({{ calc.ctx.duree_analyse_privee|n(0) }} ans, {{ (calc.ctx.taux_actualisation_prive*100)|n(0) }} %)</p>
+      <p class="fr-h4 fr-mb-0">{{ ev.van_privee|mill(1) }} M€</p><p class="fr-text--xs fr-mb-0">TRI {% if ev.tri_prive is not none %}{{ (ev.tri_prive*100)|n(1) }} %{% else %}non défini{% endif %} · retour {{ ev.retour_prive ~ ' ans' if ev.retour_prive else 'non atteint' }}</p></section></div>
+    <div class="fr-col-12 fr-col-md-6 fr-col-lg-3"><section class="panneau"><p class="fr-text--xs fr-mb-1v">Cas du guide (p. 31-32)</p>
+      <p class="fr-mb-0"><span class="fr-badge fr-badge--{{ cas[1] }}">{{ x.cas }}. {{ cas[0] }}</span></p>
+      <p class="fr-text--xs fr-mb-0 fr-mt-1v">{% if ev.aide_equilibre_irrigants is not none and ev.van_privee < 0 %}FNTA positif avec une aide de {{ (ev.aide_equilibre_irrigants*100)|n(0) }} % des investissements des exploitants.{% elif ev.van_privee < 0 %}Aucun taux d'aide à l'investissement ne rend le FNTA positif.{% else %}FNTA positif sans aide supplémentaire.{% endif %}</p></section></div>
+    <div class="fr-col-12 fr-col-md-6 fr-col-lg-3"><section class="panneau"><p class="fr-text--xs fr-mb-1v">Coût public actualisé</p>
+      <p class="fr-h4 fr-mb-0">{{ ev.cout_public|mill(1) }} M€</p><p class="fr-text--xs fr-mb-0">{{ ev.vol_gagne|mill(2) }} Mm³/an gagnés{% if ev.cout_m3 %} · coût complet {{ ev.cout_m3|n(2) }} €/m³{% endif %}</p></section></div>
+  </div>
+
+  <h2 class="fr-h5 fr-mt-4w">Coûts par action et par porteur</h2>
+  <div class="fr-table tableau-compact"><table><caption class="fr-sr-only">Coûts</caption>
+    <thead><tr><th>Action</th><th>Porteur</th><th class="num">Investissement (M€)</th><th class="num">dont majoration ERC</th><th class="num">Aides à l'investissement</th>
+      <th class="num">Fonctionnement (M€/an)</th><th class="num">Durée de vie (ans)</th></tr></thead>
+    <tbody>{% for c in x.couts %}<tr><td>{{ c.libelle }}</td><td class="fr-text--xs">{{ c.porteur }}</td><td class="num">{{ c.capex|mill(2) }}</td>
+      <td class="num">{{ c.erc|mill(2) if c.erc else '' }}</td><td class="num">{{ c.aide|mill(2) }}</td><td class="num">{{ c.om|mill(3) }}</td><td class="num">{{ c.duree|n(0) }}</td></tr>{% endfor %}
+      <tr><th>Total</th><td></td><th class="num">{{ ev.capex|mill(2) }}</th><th class="num">{{ ev.erc|mill(2) }}</th><th class="num">{{ ev.aides|mill(2) }}</th><th class="num">{{ ev.om|mill(3) }}</th><td></td></tr></tbody></table></div>
+  <p class="fr-text--xs">Investissements renouvelés à la fin de leur durée de vie, sans valeur résiduelle ni coût de démantèlement (p. 68-69). Gestionnaire d'ouvrage neutre : son fonctionnement est compté une fois, sa part non subventionnée est à la charge de l'usager par le tarif (p. 70).</p>
+
+  <h2 class="fr-h5 fr-mt-3w">Bénéfices : différentiels annuels avec projet − sans projet (horizon {{ calc.res[sid].horizon }})</h2>
+  <div class="fr-table tableau-compact"><table><caption class="fr-sr-only">Bénéfices</caption>
+    <thead><tr><th>Poste</th><th class="num">M€/an</th></tr></thead>
+    <tbody>{% for lib, v in x.benefices %}<tr><td>{% if lib.startswith('=') %}<strong>{{ lib }}</strong>{% else %}{{ lib }}{% endif %}</td><td class="num">{{ v|mill(3) }}</td></tr>{% endfor %}</tbody></table></div>
+
+  {% if x.ancres %}
+  <h2 class="fr-h5 fr-mt-3w">Chronique des bénéfices (annexe 5 : le différentiel change chaque année)</h2>
+  <div class="fr-table tableau-compact"><table><caption class="fr-sr-only">Années simulées</caption>
+    <thead><tr><th>Année simulée</th><th class="num">Flux économique (M€/an)</th><th class="num">dont valeur ajoutée agricole</th><th class="num">dont filières</th><th class="num">ΔEBE des irrigants (M€/an)</th></tr></thead>
+    <tbody>{% for a in x.ancres %}<tr><td>{{ a.annee }}{% if a.annee == x.annee_zero %} (année zéro){% endif %}</td><td class="num">{{ a.eco|mill(3) }}</td><td class="num">{{ a.va|mill(3) }}</td><td class="num">{{ a.va_filieres|mill(3) }}</td><td class="num">{{ a.prive|mill(3) }}</td></tr>{% endfor %}</tbody></table></div>
+  {% if g_chron %}{{ m.graphe(g_chron, 'Flux nets annuels et VAN cumulée') }}{% endif %}
+  <p class="fr-text--xs">Entre deux années simulées, évolution linéaire (guide p. 63) ; au-delà de la dernière, valeur constante. Les investissements apparaissent l'année où ils sont faits ; la montée en charge suit la durée de déploiement des leviers ({{ ev.deploiement }} ans).</p>
+  {% endif %}
+
+  {% if leviers_ce %}
+  <h2 class="fr-h5 fr-mt-3w">VAN par action (chaque levier seul face à la référence)</h2>
+  <div class="fr-table tableau-compact"><table><caption class="fr-sr-only">VAN par action</caption>
+    <thead><tr><th>Action</th><th class="num">VAN économique (M€)</th><th class="num">FNTA irrigants (M€)</th><th class="num">Coût public (M€)</th><th class="num">Volume gagné (Mm³/an)</th><th class="num">Coût (€/m³)</th></tr></thead>
+    <tbody>{% for l in leviers_ce %}<tr><td>{{ l.libelle }}{% if l.van_eco < 0 %} <span class="fr-badge fr-badge--sm fr-badge--warning">à réexaminer</span>{% endif %}</td>
+      <td class="num">{{ l.van_eco|mill(1) }}</td><td class="num">{{ l.van_privee|mill(1) }}</td><td class="num">{{ l.cout_public|mill(1) }}</td><td class="num">{{ l.vol_gagne|mill(2) }}</td><td class="num">{{ l.cout_m3|n(2) if l.cout_m3 is not none else '–' }}</td></tr>{% endfor %}</tbody></table></div>
+  <p class="fr-text--xs">Le guide recommande de retirer du programme une action à VAN négative (p. 77), sauf justification par ses autres effets (partie 5). La somme des VAN par action diffère de la VAN du scénario : les actions interagissent.</p>
+  {% endif %}
+
+  {% if ev.recuperation %}
+  <h2 class="fr-h5 fr-mt-3w">Récupération des coûts (§ 2.4, p. 35-36)</h2>
+  <div class="fr-table tableau-compact"><table><caption class="fr-sr-only">Récupération des coûts</caption>
+    <thead><tr><th>Ouvrage</th><th class="num">Recettes (M€/an)</th><th class="num">Exploitation (M€/an)</th><th class="num">Charges fin. et CCF part non subv. (M€/an)</th><th class="num">Taux 1</th><th class="num">Taux 2</th><th class="num">Tarif d'équilibre taux 2 (€/m³)</th></tr></thead>
+    <tbody>{% for lid, r in ev.recuperation.items() %}<tr><td>{{ r.libelle }} (tarif {{ r.tarif|n(3) }} €/m³)</td><td class="num">{{ r.recettes|mill(2) }}</td><td class="num">{{ r.om|mill(2) }}</td><td class="num">{{ r.ccf_non_subventionnee|mill(2) }}</td>
+      <td class="num">{{ (r.taux_fonctionnement*100)|n(0) if r.taux_fonctionnement is not none else '–' }} %</td><td class="num">{{ (r.taux_complet*100)|n(0) if r.taux_complet is not none else '–' }} %</td>
+      <td class="num">{{ r.tarif_equilibre_complet|n(3) if r.tarif_equilibre_complet else '–' }}</td></tr>{% endfor %}</tbody></table></div>
+  {% endif %}
+
+  {% if acteurs %}
+  <h2 class="fr-h5 fr-mt-3w">Coûts et bénéfices par acteur</h2>
+  <div class="fr-table tableau-compact"><table><caption class="fr-sr-only">Par acteur</caption>
+    <thead><tr><th>Acteur</th><th>Coûts</th><th>Bénéfices</th><th class="num">Solde (M€/an)</th></tr></thead>
+    <tbody>{% for a in acteurs %}<tr><td>{{ a.acteur }}</td><td class="fr-text--xs">{{ a.couts }}</td><td class="fr-text--xs">{{ a.benefices }}</td><td class="num">{{ a.solde|n(2) if a.monetaire else '' }}</td></tr>{% endfor %}</tbody></table></div>
+  {% endif %}
+
+  <h2 class="fr-h5 fr-mt-3w">Comptes des exploitations types au format de l'annexe 5 (année médiane)</h2>
+  <p class="fr-text--xs">Avec projet, et entre parenthèses l'écart à la référence. Valeur ajoutée calculée deux fois : production − consommations intermédiaires, et EBE − aides + charges de structure qui ne sont pas des consommations intermédiaires (fermage, charges sociales, personnel), comme dans l'annexe 5 ; les deux coïncident.</p>
+  <div class="fr-table tableau-compact"><table><caption class="fr-sr-only">Soldes intermédiaires de gestion</caption>
+    <thead><tr><th>€ par exploitation</th>{% for court, c, c0 in comptes %}<th class="num">{{ court }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for cle, lib in [('produit_ventes', 'Produit brut (ventes, atelier compris)'), ('charges_ope', '− Charges opérationnelles hors eau'), ('atelier_charges', '− Charges de l\'atelier d\'élevage'), ('eau_variable', "− Coût variable de l'eau (énergie, redevance, tarifs)"),
+                        ('part_fixe', "− Irrigation forfaitaire (part fixe de l'ASA)"), ('marge_brute', '= Marge brute'), ('charges_structure', '− Charges de structure (RICA)'),
+                        ('leviers_om', '− Fonctionnement des leviers'), ('maintenance_irrigation_var', '− Écart d\'entretien du matériel (v3)'), ('aides', '+ Aides PAC'),
+                        ('ebe', '= Excédent brut d\'exploitation'), ('revenu', '= Revenu disponible (EBE − annuités)'), ('va', 'Valeur ajoutée (soustractive)'), ('va_additive', 'Valeur ajoutée (additive, annexe 5)')] %}
+    <tr><td>{% if lib.startswith('=') or lib.startswith('Valeur') %}<strong>{{ lib }}</strong>{% else %}{{ lib }}{% endif %}</td>
+      {% for court, c, c0 in comptes %}<td class="num">{{ c[cle]|n(0) }}{% if (c[cle] - c0[cle])|abs >= 1 %}<br><span class="fr-text--xs">({{ '%+d'|format((c[cle] - c0[cle])|round|int) }})</span>{% endif %}</td>{% endfor %}</tr>
+    {% endfor %}
+    </tbody></table></div>
+  <p class="fr-text--xs">Fiche détaillée de chaque type, avec les marges par culture et le détail des charges opérationnelles : <a href="{{ url_for('typologie') }}">typologie</a>.</p>
+
+  <h2 class="fr-h5 fr-mt-3w">Risque (p. 79)</h2>
+  {% if risques %}
+  {% set en = risques.encadrement %}
+  <div class="fr-table tableau-compact"><table><caption class="fr-sr-only">Encadrement</caption>
+    <thead><tr><th></th><th class="num">Pessimiste</th><th class="num">Moyen</th><th class="num">Optimiste</th></tr></thead>
+    <tbody><tr><td>VAN économique (M€)</td>{% for k in ['pessimiste', 'moyen', 'optimiste'] %}<td class="num">{{ en[k].van_eco|mill(1) }}</td>{% endfor %}</tr>
+      <tr><td>FNTA des irrigants (M€)</td>{% for k in ['pessimiste', 'moyen', 'optimiste'] %}<td class="num">{{ en[k].van_privee|mill(1) }}</td>{% endfor %}</tr></tbody></table></div>
+  <p class="fr-text--xs">Hypothèses les plus influentes (chacune testée seule entre ses bornes) :
+    {% for t in en.tests[:5] if t.effet > 0 %}{{ t.libelle }} ({{ t.min|n(3) }} à {{ t.max|n(3) }} {{ t.unite }} : VAN de {{ t.van_bas|mill(1) }} à {{ t.van_haut|mill(1) }} M€){% if not loop.last %} ; {% endif %}{% endfor %}.
+    Pessimiste et optimiste réunissent toutes les bornes défavorables ou favorables en même temps : c'est un encadrement large.</p>
+  {% if risques.monte_carlo %}{% set mc = risques.monte_carlo %}
+  <p class="fr-text--sm"><strong>Monte-Carlo ({{ mc.n }} tirages)</strong> : VAN économique P10 {{ mc.van_eco.p10|mill(1) }} · médiane {{ mc.van_eco.p50|mill(1) }} · P90 {{ mc.van_eco.p90|mill(1) }} M€ ;
+    probabilité qu'elle soit positive {{ (mc.van_eco.prob_positive*100)|n(0) }} %. FNTA des irrigants positif dans {{ (mc.van_privee.prob_positive*100)|n(0) }} % des tirages.</p>
+  <p class="fr-text--xs">Tirages indépendants dans une loi triangulaire (borne basse, valeur retenue, borne haute) pour {{ mc.hypotheses|length }} hypothèses ; corrélations non représentées.</p>
+  {% else %}<a class="fr-btn fr-btn--secondary fr-btn--sm" href="{{ url_for('examen_scenario', sid=sid, risques='mc') }}">Lancer 100 tirages de Monte-Carlo (environ 15 secondes)</a>{% endif %}
+  {% else %}
+  <ul class="fr-btns-group fr-btns-group--inline-md fr-btns-group--sm">
+    <li><a class="fr-btn fr-btn--secondary" href="{{ url_for('examen_scenario', sid=sid, risques='enc') }}">Scénarios optimiste et pessimiste (3 s)</a></li>
+    <li><a class="fr-btn fr-btn--tertiary" href="{{ url_for('examen_scenario', sid=sid, risques='mc') }}">Avec Monte-Carlo, 100 tirages (15 s)</a></li></ul>
+  {% endif %}
+  {% endif %}
+
+  <form method="post" action="{{ url_for('examiner_scenario', sid=sid) }}" class="panneau-gris fr-mt-4w">
+    <h2 class="fr-h6">Suites de l'examen</h2>
+    <ul class="fr-btns-group fr-btns-group--inline-md">
+      {% if sid != 'S0' and s.origine != 'programme' and s.statut != 'verifie' %}<li><button class="fr-btn fr-icon-check-line fr-btn--icon-left" name="verifier" value="1">Marquer « vérifié » par le bureau d'études</button></li>{% endif %}
+      <li><button class="fr-btn fr-btn--secondary fr-icon-upload-line fr-btn--icon-left" name="resultats" value="1" {% if not grist %}disabled title="PTGE non ouvert depuis le référentiel Grist"{% endif %}>Enregistrer les résultats dans Grist</button></li>
+      {% if s.origine == 'agora' or s.cree_atelier %}<li><a class="fr-btn fr-btn--tertiary" href="{{ url_for('construire_scenario', ouvert=sid) }}">Modifier dans Animation</a></li>{% endif %}
+    </ul>
+    <p class="fr-text--xs fr-mb-0">Les résultats (VAN, volume prélevé, déficit, critères multicritères) vont dans la table Resultats de Grist, rattachés au scénario, avec la date et l'empreinte des données.
+      {% if not grist %}Ouvrez le PTGE depuis le référentiel pour les enregistrer.{% endif %}</p>
+  </form>
+</div>
+{% endblock %}

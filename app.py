@@ -21,10 +21,12 @@ import time
 
 from flask import Flask, abort, g, jsonify, redirect, render_template, request, send_file, session, url_for
 
-from moteur import accueil as accueil_mod, etat as E, export_excel, financier, referentiel as R, scenario as S, service, textes
+from moteur import accueil as accueil_mod, etat as E, export_excel, financier, guide_inrae as GI, referentiel as R, scenario as S, service, textes
 from moteur.amc import CRITERES
 from referentiel_grist import connecteur as GC
 from referentiel_grist.client import ErreurGrist, Grist
+
+VERSION = "TERRITEAU 0.9 (moteur à chronique annuelle, 07/12/2026)"
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 app = Flask(__name__)
@@ -293,7 +295,7 @@ def contexte_global():
             "CONNECTE": connecte(), "STATUTS": textes.STATUTS, "CONFIANCE": textes.CONFIANCE,
             "ETATS_HYP": textes.ETATS_HYPOTHESE, "EXPL": textes.EXPLICATIONS, "STATUT_CALCUL": accueil_mod.statut_calcul(D()),
             "couleur": couleur, "ANNEES": service.ANNEES, "LIEN_GRIST": lien_grist(), "GRIST_PTGE": D().get("_grist"),
-            "UTILISATEUR": session.get("utilisateur"), "ALERTE_GRIST": g.get("alerte_grist")}
+            "UTILISATEUR": session.get("utilisateur"), "ALERTE_GRIST": g.get("alerte_grist"), "GUIDE": GI}
 
 
 def graphique(type_, labels, datasets, horizontal=False, empile=False, titre_y="", legende=True, ratio=2.2, extra=None):
@@ -511,8 +513,170 @@ def enregistrer_variante():
     sc["origine"], sc["statut"], sc["parent"] = "agora", "exploratoire", base
     sc["seance"] = int(request.form.get("seance") or 0)
     e["scenarios"].append(sc)
+    if lien_grist():
+        _scenario_vers_grist(sc)
     E.enregistrer(e, f"Variante {sc['id']} enregistrée en séance")
     return redirect(url_for("seance", sid=sc["seance"], onglet="comparer") if sc["seance"] else url_for("scenarios"))
+
+
+# ---------------------------------------------------------------------------------------------
+# Circuit des scénarios : Animation construit, Grist enregistre, Analyse examine (décision du 07/12/2026)
+# ---------------------------------------------------------------------------------------------
+NATURES_SCENARIO = [("minimal", "Changement minimal", "ajustements à système constant (pilotage, matériel)"),
+                    ("intermediaire", "Changement intermédiaire", "combinaison d'économies, d'évolution des cultures et d'un peu de stockage"),
+                    ("maximal", "Changement maximal", "transformation profonde des systèmes ou des ressources")]
+
+
+def _scenario_vers_grist(sc: dict) -> str:
+    """Écrit un scénario dans Grist si le PTGE est ouvert depuis le référentiel. Renvoie un message pour l'écran."""
+    lien = lien_grist()
+    if not lien:
+        return "Enregistré dans le registre de l'application (PTGE non ouvert depuis le référentiel Grist)."
+    try:
+        res = GC.ecrire_scenario(referentiel_grist(), lien["ptge_id"], sc, auteur(), lien["droits"],
+                                 service._cle(D().get("hypotheses"), etat().get("valeurs")))
+    except (GC.Refus, ErreurGrist, LookupError) as x:
+        return f"Non enregistré dans Grist : {x}"
+    sc["statut_grist"] = res["statut_validation"]
+    return f"Enregistré dans Grist ({res['action'].lower()}, statut « {res['statut_validation']} », {res['n_leviers']} leviers)."
+
+
+def _leviers_du_formulaire(f) -> dict:
+    lev = {}
+    for l in D()["leviers"]:
+        if f.get(f"on_{l['id']}"):
+            p = {}
+            for k, v0 in l["parametres"].items():
+                raw = f.get(f"{l['id']}__{k}")
+                if isinstance(v0, bool):
+                    p[k] = bool(raw)
+                elif raw not in (None, ""):
+                    x = float(raw.replace(",", ".").replace(" ", ""))
+                    p[k] = x / 100.0 if k in ("adoption", "aide", "substitution") else x
+            lev[l["id"]] = p
+    return lev
+
+
+def _familles_scenarios(e) -> list:
+    """Scénarios rangés par provenance : référence, construits automatiquement, programme du PTGE (Grist), créés en atelier."""
+    sc = service.scenarios_ordonnes(e)
+    return [("Référence (statu quo)", "ce qui se passe sans PTGE : climat, volume prélevable réduit, adaptation spontanée",
+             [s for s in sc if s["id"] == "S0"]),
+            ("Construits automatiquement", "trois scénarios contrastés proposés par TERRITEAU",
+             [s for s in sc if s["id"] != "S0" and s.get("origine") == "boussole" and not s.get("cree_atelier")]),
+            ("Plan d'actions du PTGE", "programme adopté, lu dans les livrables puis dans Grist",
+             [s for s in sc if s.get("origine") == "programme"]),
+            ("Créés en atelier", "construits dans Animation, enregistrés dans Grist, examinés dans Analyse",
+             [s for s in sc if s.get("origine") == "agora" or s.get("cree_atelier")])]
+
+
+@app.route("/animation/scenario", methods=["GET", "POST"])
+def construire_scenario():
+    e = etat()
+    if request.method == "POST":
+        ids = [int(s["id"][1:]) for s in e["scenarios"] if s["id"][:1] == "S" and s["id"][1:].isdigit()]
+        sid = request.form.get("id") or f"S{max(ids, default=0) + 1}"
+        sc = next((s for s in e["scenarios"] if s["id"] == sid), None)
+        if sc is not None and (sc["id"] == "S0" or sc.get("origine") == "programme"):
+            return redirect(url_for("construire_scenario", message="La référence et le programme adopté ne se modifient pas ici."))
+        base = request.form.get("base") or ""
+        if sc is None:
+            parent = next((s for s in e["scenarios"] if s["id"] == base), None)
+            sc = {"id": sid, "origine": "agora", "cree_atelier": True, "leviers": {}}
+            if parent and parent["id"] != "S0":
+                sc["leviers"] = json.loads(json.dumps(parent.get("leviers") or {}))
+                sc["parent"] = parent["id"]
+            e["scenarios"].append(sc)
+        sc["nom"] = request.form.get("nom") or sid
+        sc["description"] = request.form.get("description", "")
+        sc["nature"] = request.form.get("nature") or "intermediaire"
+        sc["ajustement_vp_pct"] = float(request.form.get("ajustement_vp_pct") or 0)
+        sc["statut"] = "propose"
+        sc["seance"] = int(request.form.get("seance") or 0) or sc.get("seance")
+        # modification : les leviers du formulaire font foi ; création : seulement si des leviers ont été cochés
+        if request.form.get("leviers_saisis") and (request.form.get("id") or any(k.startswith("on_") for k in request.form)):
+            sc["leviers"] = _leviers_du_formulaire(request.form)
+        msg = _scenario_vers_grist(sc)
+        E.enregistrer(e, f"Scénario {sid} construit en Animation : {sc['nom']}", auteur())
+        return redirect(url_for("construire_scenario", ouvert=sid, message=f"Scénario {sid} « {sc['nom']} » enregistré. {msg} "
+                                "Il est maintenant disponible dans Analyse, partie 3 « Avec projet », pour examen."))
+    calc = service.calculer(D(), e)
+    return render_template("animation_scenario.html", page="construire_scenario", espace="agora", e=e, calc=calc,
+                           familles=_familles_scenarios(e), leviers=D()["leviers"], natures=NATURES_SCENARIO,
+                           ouvert=request.args.get("ouvert"), message=request.args.get("message"), grist=bool(lien_grist()),
+                           seances=e.get("seances") or [])
+
+
+@app.route("/analyse/scenario/<sid>")
+def examen_scenario(sid):
+    """Fiche d'examen d'un scénario : coûts et bénéfices, VAN, TRI, cas du guide, récupération des coûts."""
+    e = etat()
+    calc = service.calculer(D(), e)
+    sc = next((s for s in e["scenarios"] if s["id"] == sid), None)
+    if sc is None or sid not in calc["res"]:
+        return redirect(url_for("phase", n=3))
+    ctx = {"page": "examen_scenario", "espace": "boussole", "e": e, "calc": calc, "s": sc, "sid": sid,
+           "message": request.args.get("message"), "grist": bool(lien_grist()), "examen": GI.examen(sid, D(), e, calc)}
+    if sid != "S0":
+        ctx["acteurs"] = service.acteurs(calc, sid)
+        ctx["leviers_ce"] = S.cout_efficacite_leviers(calc["ctx"], sc, calc["res"]["S0"],
+                                                      next(s for s in e["scenarios"] if s["id"] == "S0"))
+        if request.args.get("risques"):
+            ctx["risques"] = service.risques(D(), e, sid, monte_carlo=request.args.get("risques") == "mc")
+        ctx["comptes"] = [(t["court"], financier.compte_resultat(calc["res"][sid]["annees"]["mediane"]["types"][tid],
+                                                                 next(x for x in D()["types"] if x["id"] == tid), calc["ctx"]["part_ci_structure"]),
+                           financier.compte_resultat(calc["res"]["S0"]["annees"]["mediane"]["types"][tid],
+                                                     next(x for x in D()["types"] if x["id"] == tid), calc["ctx"]["part_ci_structure"]))
+                          for tid, t in calc["res"][sid]["annees"]["mediane"]["types"].items()]
+        ctx["g_chron"] = _graphique_chronique(ctx["examen"], calc["ctx"]) if ctx["examen"].get("chronique") else None
+    return render_template("analyse_scenario.html", **ctx)
+
+
+def _graphique_chronique(ex, c):
+    ch = ex["chronique"]
+    ev = ex["ev"]
+    cum, s = [], 0.0
+    for t, f in enumerate(ev["flux_net_eco"]):
+        s += f / (1 + c["taux_actualisation_collectif"]) ** t
+        cum.append(round(s / 1e6, 2))
+    an = [ex["annee_zero"]] + ch["annees"][:len(ev["flux_net_eco"]) - 1]
+    return graphique("bar", an, [
+        {"type": "bar", "label": "Flux net économique de l'année (M€)", "data": [round(f / 1e6, 2) for f in ev["flux_net_eco"]],
+         "backgroundColor": "#6a6af4"},
+        {"type": "line", "label": "VAN cumulée (M€)", "data": cum, "borderColor": "#e1000f", "pointRadius": 0, "yAxisID": "y"}],
+        titre_y="M€", ratio=2.8)
+
+
+@app.post("/analyse/scenario/<sid>")
+def examiner_scenario(sid):
+    e = etat()
+    sc = next((s for s in e["scenarios"] if s["id"] == sid), None)
+    if sc is None:
+        return redirect(url_for("phase", n=3))
+    msgs = []
+    if request.form.get("verifier") and sc.get("origine") != "programme" and sid != "S0":
+        sc["statut"] = "verifie"
+        msgs.append("Scénario marqué « vérifié ».")
+        msgs.append(_scenario_vers_grist(sc))
+        E.enregistrer(e, f"Scénario {sid} vérifié en Analyse", auteur())
+    if request.form.get("resultats"):
+        lien = lien_grist()
+        if not lien:
+            msgs.append("Résultats non enregistrés : le PTGE n'est pas ouvert depuis le référentiel Grist.")
+        else:
+            calc = service.calculer(D(), e)
+            try:
+                if sc.get("origine") != "programme" and sid != "S0":
+                    _scenario_vers_grist(sc)
+                res = GC.ecrire_resultats(referentiel_grist(), lien["ptge_id"], sid, GI.resultats_grist(sid, calc),
+                                          calc["res"][sid]["horizon"], auteur(), lien["droits"],
+                                          ident_simulation=service._cle(D().get("hypotheses"), e.get("valeurs"), e.get("reference"), sc),
+                                          version_moteur=VERSION, version_donnees=service._cle(D().get("types")))
+                msgs.append(f"{res['n']} résultats enregistrés dans Grist (table Resultats)."
+                            + (f" Indicateurs absents du catalogue : {', '.join(res['ignores'])}." if res["ignores"] else ""))
+            except (GC.Refus, ErreurGrist, LookupError) as x:
+                msgs.append(f"Résultats non enregistrés dans Grist : {x}")
+    return redirect(url_for("examen_scenario", sid=sid, message=" ".join(msgs) or None))
 
 
 @app.post("/agora/contester")
@@ -1088,6 +1252,8 @@ def maj_scenario():
             lev[l["id"]] = p
     if sid != "S0":
         sc["leviers"] = lev
+        if lien_grist():
+            _scenario_vers_grist(sc)
     E.enregistrer(e, f"Scénario {sid} enregistré")
     return redirect(url_for("scenarios"))
 
@@ -1141,6 +1307,62 @@ def analyses():
             ctx["prix"] = service.sensibilite_prix(D(), e, sc)
         ctx["croise"] = service.croisement_climat(D(), e)
     return render_template("boussole_analyses.html", **ctx)
+
+
+@app.post("/analyse/cadrage")
+def maj_cadrage():
+    """Année zéro (paramétrable par PTGE) et coût de l'étude économique (proportionnalité, guide p. 40-41)."""
+    e = etat()
+    az = request.form.get("annee_zero", "").strip()
+    if az.isdigit() and 2020 <= int(az) <= 2045:
+        e["reference"]["annee_zero"] = int(az)
+    ce = request.form.get("cout_etude", "").replace(" ", "").replace(",", ".")
+    e["cout_etude"] = float(ce) if ce else None
+    E.enregistrer(e, f"Cadrage : année zéro {e['reference'].get('annee_zero', S.ANNEE_DEBUT_ANALYSE)}, coût de l'étude {e['cout_etude'] or 'non renseigné'}", auteur())
+    return redirect(url_for("phase", n=0))
+
+
+@app.post("/analyse/poids-copil")
+def maj_poids_copil():
+    e = etat()
+    if request.form.get("effacer"):
+        e.pop("poids_copil", None)
+    else:
+        p = {}
+        for cid, *_ in CRITERES:
+            v = request.form.get(cid, "").replace(",", ".").strip()
+            if v:
+                p[cid] = float(v)
+        e["poids_copil"] = p or None
+    E.enregistrer(e, "Pondération multicritère du COPIL enregistrée", auteur())
+    return redirect(url_for("phase", n=5))
+
+
+@app.post("/analyse/actions-ecartees")
+def action_ecartee():
+    e = etat()
+    e.setdefault("actions_ecartees", []).append({"action": request.form.get("action", "").strip(), "motif": request.form.get("motif", "").strip(),
+                                                 "date": E.maintenant()[:10], "auteur": auteur()})
+    E.enregistrer(e, f"Action écartée : {request.form.get('action', '')}", auteur())
+    return redirect(url_for("phase", n=6))
+
+
+@app.route("/analyse/guide/<int:n>")
+def phase(n):
+    """Sous-onglet de l'analyse calqué sur une partie du guide INRAE 2019 : ce que demande le guide, chiffres du PTGE, à compléter."""
+    if n not in range(len(GI.PHASES)):
+        return redirect(url_for("phase", n=0))
+    e = etat()
+    calc = service.calculer(D(), e)
+    ctx = {"page": "phase", "espace": "boussole", "e": e, "calc": calc, "phase_num": n, "ph": GI.PHASES[n],
+           "groupes": GI.chiffres(n, D(), e, calc, g.ref), "manques": GI.a_completer(n, D(), e, calc, g.ref), "CRITERES": CRITERES,
+        "message": request.args.get("message")}
+    if n == 6:
+        from moteur import methodologie as MT
+        ctx["bilan"] = MT.bilan_grille(e.get("grille_methode") or {})
+        reg = [v.get("etat") for v in (e.get("hypotheses_registre") or {}).values()]
+        ctx["n_hyp"] = [(textes.ETATS_HYPOTHESE[k][0], textes.ETATS_HYPOTHESE[k][1], reg.count(k)) for k in textes.ETATS_HYPOTHESE]
+    return render_template("analyse_phase.html", **ctx)
 
 
 @app.route("/methode")

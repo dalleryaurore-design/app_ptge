@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block titre %}ANIMATION – Construire un scénario{% endblock %}
+{% macro formulaire_leviers(s, pref) %}
+  <input type="hidden" name="leviers_saisis" value="1">
+  <div class="fr-table tableau-compact"><table><caption>Leviers et paramètres</caption>
+    <thead><tr><th>Levier</th><th>Paramètres</th></tr></thead>
+    <tbody>{% for l in leviers %}{% set p = (s.leviers or {}).get(l.id) if s else none %}
+    <tr><td><div class="fr-checkbox-group fr-checkbox-group--sm"><input type="checkbox" id="{{ pref }}-on-{{ l.id }}" name="on_{{ l.id }}" value="1" {% if p is not none %}checked{% endif %}>
+        <label class="fr-label" for="{{ pref }}-on-{{ l.id }}"><strong>{{ l.libelle }}</strong><span class="fr-hint-text">{{ l.famille }}</span></label></div></td>
+      <td><div style="display:flex;flex-wrap:wrap;gap:.4rem">{% for k, v0 in l.parametres.items() %}{% set v = (p or {}).get(k, v0) %}
+        {% if v0 is sameas true or v0 is sameas false %}
+        <div class="fr-checkbox-group fr-checkbox-group--sm"><input type="checkbox" id="{{ pref }}-{{ l.id }}-{{ k }}" name="{{ l.id }}__{{ k }}" value="1" {% if v %}checked{% endif %}><label class="fr-label fr-text--xs" for="{{ pref }}-{{ l.id }}-{{ k }}">{{ k|replace('_', ' ') }}</label></div>
+        {% else %}
+        <label class="fr-text--xs">{{ {'adoption':'adoption %','aide':'aide %','deploiement':'déploiement (ans)','volume_mm3':'volume (Mm³)','tarif_m3':'tarif (€/m³)','substitution':'substitution %','surcout_m3':'surcoût (€/m³)'}.get(k, k|replace('_', ' ')) }}<br>
+          <input class="fr-input" style="width:6.5rem;padding:.25rem .5rem" name="{{ l.id }}__{{ k }}" value="{{ (v*100)|round(0)|int if k in ['adoption','aide','substitution'] else v }}"></label>
+        {% endif %}{% endfor %}</div></td></tr>
+    {% endfor %}</tbody></table></div>
+{% endmacro %}
+{% block contenu %}
+<div class="fr-container fr-mt-4w">
+  {{ m.fil([('Animation', url_for('animation')), ('Construire un scénario', None)]) }}
+  <h1 class="fr-h3">Construire un scénario avec les acteurs</h1>
+  <p>Animation crée, Analyse examine. Un scénario construit ici est enregistré dans le référentiel Grist{% if not grist %} (lorsque le PTGE est ouvert depuis le référentiel ; ici, dans le registre de l'application){% endif %},
+    avec le statut « proposé ». Le bureau d'études l'examine ensuite dans <a href="{{ url_for('phase', n=3) }}">Analyse, partie 3</a> : coûts, bénéfices, VAN, puis le marque « vérifié ».</p>
+  {% if message %}<div class="fr-alert fr-alert--success fr-alert--sm fr-mb-3w"><p>{{ message }}</p></div>{% endif %}
+
+  <h2 class="fr-h5">Scénarios disponibles</h2>
+  {% for titre, desc, liste in familles %}
+  <h3 class="fr-h6 fr-mb-1v fr-mt-2w">{{ titre }}</h3><p class="fr-text--xs fr-mb-1w">{{ desc }}</p>
+  {% if liste %}
+  <div class="fr-table tableau-compact fr-mb-1w"><table><caption class="fr-sr-only">{{ titre }}</caption>
+    <thead><tr><th>Scénario</th><th>Statut</th><th class="num">Leviers ou actions</th><th class="num">VAN économique (M€)</th><th class="num">Coût public (M€)</th><th class="num">Déficit d'étiage (Mm³)</th><th></th></tr></thead>
+    <tbody>{% for s in liste %}{% set ev = calc.ev.get(s.id) %}{% set pn = (calc.res.get(s.id) or {}).get('point_nodal') %}
+    <tr><td class="col-scenario"><strong>{{ s.id }}</strong> {{ s.nom }}{% if s.parent %} <span class="fr-text--xs">(de {{ s.parent }})</span>{% endif %}</td>
+      <td>{{ m.scenario_badge(s) }}{% if s.statut_grist %} <span class="fr-text--xs">Grist : {{ s.statut_grist }}</span>{% endif %}</td>
+      <td class="num">{{ (s.leviers or {})|length or ((s.programme or {}).actions or [])|length }}</td>
+      <td class="num">{{ ev.van_eco|mill(1) if ev else '–' }}</td><td class="num">{{ ev.cout_public|mill(1) if ev else '–' }}</td>
+      <td class="num">{{ pn.deficit|mill(1) if pn else '–' }}</td>
+      <td class="fr-text--sm">{% if s.id != 'S0' %}<a href="{{ url_for('examen_scenario', sid=s.id) }}">Coûts et bénéfices</a>{% endif %}
+        {% if s.origine == 'agora' or s.cree_atelier %} · <a href="{{ url_for('construire_scenario', ouvert=s.id) }}#modifier">Modifier</a>{% endif %}</td></tr>
+    {% endfor %}</tbody></table></div>
+  {% else %}<p class="fr-text--sm"><em>Aucun pour l'instant.</em></p>{% endif %}
+  {% endfor %}
+
+  {% set so = (familles[3][2]|selectattr('id', 'equalto', ouvert)|list or [none])[0] if ouvert else none %}
+  {% if so %}
+  <section class="panneau fr-mt-4w" id="modifier">
+    <h2 class="fr-h5">Modifier {{ so.id }} · {{ so.nom }}</h2>
+    <form method="post" action="{{ url_for('construire_scenario') }}">
+      <input type="hidden" name="id" value="{{ so.id }}">
+      <div class="fr-grid-row fr-grid-row--gutters">
+        <div class="fr-col-12 fr-col-md-4"><div class="fr-input-group"><label class="fr-label" for="m-nom">Nom</label><input class="fr-input" id="m-nom" name="nom" value="{{ so.nom }}" required></div></div>
+        <div class="fr-col-12 fr-col-md-5"><div class="fr-input-group"><label class="fr-label" for="m-desc">Description</label><input class="fr-input" id="m-desc" name="description" value="{{ so.description }}"></div></div>
+        <div class="fr-col-12 fr-col-md-3"><div class="fr-select-group"><label class="fr-label" for="m-nat">Nature</label><select class="fr-select" id="m-nat" name="nature">
+          {% for k, lib, d in natures %}<option value="{{ k }}" {% if so.nature == k %}selected{% endif %}>{{ lib }}</option>{% endfor %}</select></div></div>
+      </div>
+      {{ formulaire_leviers(so, 'm') }}
+      <button class="fr-btn">Enregistrer{% if grist %} dans Grist{% endif %}</button>
+    </form>
+  </section>
+  {% endif %}
+
+  <section class="panneau fr-mt-4w">
+    <h2 class="fr-h5">Nouveau scénario</h2>
+    <p class="fr-text--sm">Le guide demande de comparer un scénario de changement minimal (actions « classiques ») et un scénario de changement maximal (futur souhaité), et au besoin des intermédiaires (p. 25-26).</p>
+    <form method="post" action="{{ url_for('construire_scenario') }}">
+      <div class="fr-grid-row fr-grid-row--gutters">
+        <div class="fr-col-12 fr-col-md-4"><div class="fr-input-group"><label class="fr-label" for="n-nom">Nom</label><input class="fr-input" id="n-nom" name="nom" required></div></div>
+        <div class="fr-col-12 fr-col-md-8"><div class="fr-input-group"><label class="fr-label" for="n-desc">Description<span class="fr-hint-text">intention, ce qui a été demandé en atelier</span></label><input class="fr-input" id="n-desc" name="description"></div></div>
+        <div class="fr-col-12 fr-col-md-4"><fieldset class="fr-fieldset"><legend class="fr-fieldset__legend fr-text--sm">Nature du changement</legend>
+          {% for k, lib, d in natures %}<div class="fr-fieldset__element"><div class="fr-radio-group fr-radio-group--sm"><input type="radio" id="n-nat-{{ k }}" name="nature" value="{{ k }}" {% if loop.index == 2 %}checked{% endif %}>
+            <label class="fr-label" for="n-nat-{{ k }}">{{ lib }}<span class="fr-hint-text">{{ d }}</span></label></div></div>{% endfor %}</fieldset></div>
+        <div class="fr-col-12 fr-col-md-4"><div class="fr-select-group"><label class="fr-label" for="n-base">Partir de<span class="fr-hint-text">les leviers de ce scénario sont recopiés, puis modifiables</span></label>
+          <select class="fr-select" id="n-base" name="base"><option value="">rien (scénario vide)</option>
+          {% for titre, desc, liste in familles %}{% for s in liste if s.id != 'S0' and s.origine != 'programme' %}<option value="{{ s.id }}">{{ s.id }} · {{ s.nom }}</option>{% endfor %}{% endfor %}</select></div></div>
+        {% if seances %}<div class="fr-col-12 fr-col-md-4"><div class="fr-select-group"><label class="fr-label" for="n-sea">Séance</label><select class="fr-select" id="n-sea" name="seance"><option value="">hors séance</option>
+          {% for se in seances %}<option value="{{ se.id }}">{{ se.date }} · {{ se.titre }}</option>{% endfor %}</select></div></div>{% endif %}
+      </div>
+      <details class="fr-mb-2w"><summary class="fr-text--sm">Choisir directement les leviers (sinon ceux du scénario de départ)</summary>
+        <div data-leviers-optionnels>{{ formulaire_leviers(none, 'n') }}</div>
+        <p class="fr-text--xs">Si vous cochez des leviers ici, ils remplacent ceux du scénario de départ.</p>
+      </details>
+      <button class="fr-btn fr-icon-add-line fr-btn--icon-left">Créer{% if grist %} et enregistrer dans Grist{% endif %}</button>
+    </form>
+  </section>
+  <p class="fr-text--xs fr-mt-2w">Le programme d'actions adopté (lu dans les livrables) et la référence ne se modifient pas ici : ils viennent du référentiel. Les variantes testées en direct pendant une séance (« Animer une séance ») sont aussi enregistrées dans Grist, avec le statut « exploratoire ».</p>
+</div>
+{% endblock %}

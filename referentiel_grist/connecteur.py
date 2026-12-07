@@ -423,6 +423,102 @@ def ecrire_levier(g, ptge_id: int, levier: str, bloc: str, cle: str, valeur: flo
                    f"{levier}.{bloc}.{cle}", valeur, statut_donnee, source, auteur, jeton_attendu, d)
 
 
+STATUT_SCENARIO = {"exploratoire": "exploratoire", "propose": "proposé", "verifie": "vérifié", "valide": "validé",
+                   "abandonne": "abandonné"}
+ORIGINE_SCENARIO = {"agora": "séance AGORA", "boussole": "ANALYSE", "programme": "import", "reference": "ANALYSE"}
+
+
+def ecrire_scenario(g, ptge_id: int, sc: Dict[str, Any], auteur: str, d: Dict[str, bool],
+                    version_reference: str = "") -> Dict[str, Any]:
+    """Crée ou met à jour un scénario dans Grist (table Scenarios, clé Code) et ses leviers (Scenario_leviers).
+
+    La référence S0 et le programme adopté (importé des livrables) ne s'écrivent jamais d'ici. Un scénario validé dans Grist
+    n'est pas modifié : l'écriture est refusée, il faut créer un nouveau scénario."""
+    if not d.get("modifier"):
+        raise Refus("Vous n'avez pas le droit de modifier les données de ce PTGE.")
+    if sc["id"] == "S0" or sc.get("origine") == "programme":
+        raise Refus("La référence et le programme adopté ne s'écrivent pas depuis TERRITEAU.")
+    act = g.lire("Scenarios", {"PTGE": [ptge_id], "Code": [sc["id"]]})
+    act = act[0] if act else None
+    if act and act.get("Statut_validation") == "validé":
+        raise Refus(f"Le scénario {sc['id']} est validé dans Grist : il ne se modifie plus. Enregistrez-le sous un autre nom.")
+    parent = None
+    if sc.get("parent"):
+        p = g.lire("Scenarios", {"PTGE": [ptge_id], "Code": [sc["parent"]]})
+        parent = p[0]["id"] if p else None
+    definition = {k: v for k, v in sc.items() if not k.startswith("_") and k not in ("statut_grist",)}
+    statut = STATUT_SCENARIO.get(sc.get("statut") or "", "proposé")
+    champs = {"Nom": sc.get("nom") or sc["id"], "Description": sc.get("description") or "",
+              "Origine": ORIGINE_SCENARIO.get(sc.get("origine") or "", "ANALYSE"), "Statut_validation": statut,
+              "Ajustement_VP_pct": float(sc.get("ajustement_vp_pct") or 0), "Auteur": auteur, "Date_modification": maintenant(),
+              "Version_reference": version_reference, "Definition_complete": json.dumps(definition, ensure_ascii=False, default=str)}
+    if parent:
+        champs["Scenario_parent"] = parent
+    if act is None:
+        rid = g.ajouter("Scenarios", [{"PTGE": ptge_id, "Code": sc["id"], "Date_creation": maintenant(), **champs}])[0]
+        action = "Création d'un scénario"
+    else:
+        rid = act["id"]
+        g.modifier("Scenarios", [{"id": rid, **champs}])
+        action = "Modification d'un scénario"
+    # leviers : remplacés en bloc (la définition complète fait foi ; ces lignes servent à la lecture dans Grist)
+    anciens = g.lire("Scenario_leviers", {"Scenario": [rid]})
+    if anciens:
+        g.actions([["BulkRemoveRecord", "Scenario_leviers", [r["id"] for r in anciens]]])
+    codes = {r.get("Code"): r["id"] for r in g.lire("Leviers")}
+    lignes = []
+    for lid, p in (sc.get("leviers") or {}).items():
+        if lid not in codes:
+            continue
+        p = p or {}
+        autres = {k: v for k, v in p.items() if k not in ("adoption", "aide", "deploiement", "debut")}
+        lignes.append({"Scenario": rid, "Levier": codes[lid], "Adoption": p.get("adoption"), "Aide": p.get("aide"),
+                       "Deploiement": p.get("deploiement"), "Date_debut": p.get("debut"),
+                       "Parametres_complementaires": json.dumps(autres, ensure_ascii=False) if autres else ""})
+    if lignes:
+        g.ajouter("Scenario_leviers", lignes)
+    _journaliser(g, ptge_id, "Scenarios", sc["id"], act.get("Statut_validation") if act else None, sc.get("nom"), auteur, "",
+                 act.get("Statut_validation") if act else None, statut, action,
+                 origine="séance AGORA" if sc.get("origine") == "agora" else "ANALYSE")
+    _synchro(g, ptge_id, "Scenarios", sc["id"], "ok")
+    return {"statut": "ok", "id": rid, "action": action, "statut_validation": statut, "n_leviers": len(lignes)}
+
+
+def ecrire_resultats(g, ptge_id: int, code_scenario: str, valeurs: List[Tuple[str, float, str, str]], horizon: str,
+                     auteur: str, d: Dict[str, bool], ident_simulation: str = "", version_moteur: str = "",
+                     version_donnees: str = "") -> Dict[str, Any]:
+    """Écrit les résultats d'un scénario (table Resultats) : valeurs = [(code indicateur, valeur, unité, zone)].
+    Les résultats précédents du même scénario, du même horizon et de la même zone sont remplacés (ce sont des calculs, pas
+    des données saisies : ils ne se versionnent pas, la date et l'empreinte des données suffisent à les rattacher)."""
+    if not d.get("modifier"):
+        raise Refus("Vous n'avez pas le droit de modifier les données de ce PTGE.")
+    sc = g.lire("Scenarios", {"PTGE": [ptge_id], "Code": [code_scenario]})
+    if not sc:
+        raise LookupError(f"Scénario {code_scenario} absent de Grist : enregistrez-le d'abord.")
+    rid = sc[0]["id"]
+    ind = {r.get("Code"): r["id"] for r in g.lire("Indicateurs")}
+    anciens = [r for r in g.lire("Resultats", {"Scenario": [rid]}) if (r.get("Horizon") or "") == horizon]
+    if anciens:
+        g.actions([["BulkRemoveRecord", "Resultats", [r["id"] for r in anciens]]])
+    lignes, ignores = [], []
+    for code, v, unite, zone in valeurs:
+        if code not in ind:
+            ignores.append(code)
+            continue
+        if v is None:
+            continue
+        lignes.append({"Scenario": rid, "Indicateur": ind[code], "Zone": zone or "bassin", "Horizon": horizon, "Annee_type": "moyenne",
+                       "Valeur": float(v), "Unite": unite, "Date_calcul": maintenant(), "Identifiant_simulation": ident_simulation,
+                       "Version_moteur": version_moteur, "Version_donnees": version_donnees})
+    if lignes:
+        g.ajouter("Resultats", lignes)
+    g.modifier("Scenarios", [{"id": rid, "Identifiant_simulation": ident_simulation, "Version_moteur": version_moteur}])
+    _journaliser(g, ptge_id, "Resultats", code_scenario, None, f"{len(lignes)} résultats ({horizon})", auteur, "", None, None,
+                 "Enregistrement des résultats d'un scénario")
+    _synchro(g, ptge_id, "Resultats", code_scenario, "ok")
+    return {"statut": "ok", "n": len(lignes), "ignores": ignores}
+
+
 def tracer_ouverture(g, ptge_id: int, auteur: str, n_manques: int) -> None:
     try:
         g.ajouter("Synchronisations", [{"PTGE": ptge_id, "Date": maintenant(), "Sens": "Grist vers TERRITEAU", "Type_objet": "ouverture du PTGE",

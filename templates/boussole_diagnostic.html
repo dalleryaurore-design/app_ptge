@@ -3,7 +3,7 @@
 {% block titre %}ANALYSE – Diagnostic{% endblock %}
 {% block contenu %}
 <div class="fr-container fr-mt-4w">
-  {{ m.fil([('ANALYSE', url_for('projet')), ('Diagnostic', None)]) }}
+  {{ m.fil([('Analyse', url_for('phase', n=0)), ('1. Année zéro', url_for('phase', n=1)), ('Diagnostic', None)]) }}
   <h1 class="fr-h3">Diagnostic : qui dépend de l'eau, et à quel point ?</h1>
   <p class="fr-text--sm">Situation actuelle, année médiane (sauf mention). Données fictives.</p>
 

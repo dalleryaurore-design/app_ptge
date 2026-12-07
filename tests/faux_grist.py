@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 """Faux serveur Grist en mémoire (aucun accès réseau), partagé par les tests du référentiel et du connecteur."""
 
 
@@ -63,7 +63,7 @@ class FauxGrist:
         ids = []
         for x in lignes:
             self._verif(table, x)
-            i = len(self.t[table]["rows"]) + 1
+            i = max(self.t[table]["rows"], default=0) + 1
             self.t[table]["rows"][i] = dict(x)
             ids.append(i)
         return ids

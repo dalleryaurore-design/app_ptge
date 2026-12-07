@@ -139,27 +139,36 @@ def classeur(data: Dict[str, Any], e: Dict[str, Any], calc: Dict[str, Any]) -> b
         if not ev:
             continue
         ws.cell(row=ligne, column=1, value=f"{sid} – {noms.get(sid, '')}").font = Font(bold=True)
-        ws.cell(row=ligne + 1, column=1, value="Flux économique annuel à plein régime (€)")
-        ws.cell(row=ligne + 1, column=2, value=round(ev["flux_eco"], 0)).fill = GRIS
-        ws.cell(row=ligne + 2, column=1, value="Durée de montée en charge (ans)")
-        ws.cell(row=ligne + 2, column=2, value=ev["deploiement"]).fill = GRIS
-        ws.cell(row=ligne + 3, column=1, value="Année")
-        ws.cell(row=ligne + 4, column=1, value="Investissements (€, renouvellements compris)")
-        ws.cell(row=ligne + 5, column=1, value="Flux net (€)")
+        ch = ev.get("chronique") or {}
+        flux = ch.get("eco") or [ev["flux_eco"]] * N
+        a0 = ctx.get("annee_zero", 2026)
+        ws.cell(row=ligne + 1, column=1, value="Durée de montée en charge (ans)")
+        ws.cell(row=ligne + 1, column=2, value=ev["deploiement"]).fill = GRIS
+        ws.cell(row=ligne + 2, column=1, value="Rang de l'année (0 = année zéro)")
+        ws.cell(row=ligne + 3, column=1, value="Année civile")
+        ws.cell(row=ligne + 4, column=1, value="Flux économique de l'année à plein régime (€, chronique interpolée)")
+        ws.cell(row=ligne + 5, column=1, value="Investissements (€, renouvellements et majoration ERC compris)")
+        ws.cell(row=ligne + 6, column=1, value="Valeur résiduelle (€, cadres courts seulement)")
+        ws.cell(row=ligne + 7, column=1, value="Flux net (€)")
         from .scenario import _echeancier
         ech = _echeancier(calc["res"][sid]["couts"]["par_levier"], N)
         for t in range(0, N + 1):
             col = get_column_letter(t + 2)
-            ws.cell(row=ligne + 3, column=t + 2, value=t)
-            ws.cell(row=ligne + 4, column=t + 2, value=round(ech[t], 0)).fill = GRIS
-            ws.cell(row=ligne + 5, column=t + 2,
-                    value=f"=MIN(1,{col}{ligne+3}/$B${ligne+2})*$B${ligne+1}-{col}{ligne+4}" if t > 0 else f"=-{col}{ligne+4}")
+            ws.cell(row=ligne + 2, column=t + 2, value=t)
+            ws.cell(row=ligne + 3, column=t + 2, value=a0 + t)
+            ws.cell(row=ligne + 4, column=t + 2, value=round(flux[t - 1], 0) if t > 0 else 0).fill = GRIS
+            ws.cell(row=ligne + 5, column=t + 2, value=round(ech[t], 0)).fill = GRIS
+            ws.cell(row=ligne + 6, column=t + 2, value=round(ev["valeur_residuelle"], 0) if t == N else 0).fill = GRIS
+            ws.cell(row=ligne + 7, column=t + 2,
+                    value=f"=MIN(1,{col}{ligne+2}/$B${ligne+1})*{col}{ligne+4}-{col}{ligne+5}+{col}{ligne+6}" if t > 0 else f"=-{col}{ligne+5}")
         last = get_column_letter(N + 2)
-        ws.cell(row=ligne + 6, column=1, value="VAN économique (€) – formule du tableur").font = Font(bold=True)
-        ws.cell(row=ligne + 6, column=2, value=f"=B{ligne+5}+NPV($B$1,C{ligne+5}:{last}{ligne+5})").number_format = "#,##0"
-        ws.cell(row=ligne + 7, column=1, value="VAN calculée par l'application (€), pour contrôle")
-        ws.cell(row=ligne + 7, column=2, value=round(ev["van_eco"], 0)).number_format = "#,##0"
-        ligne += 10
+        ws.cell(row=ligne + 8, column=1, value="VAN économique (€) – formule du tableur").font = Font(bold=True)
+        ws.cell(row=ligne + 8, column=2, value=f"=B{ligne+7}+NPV($B$1,C{ligne+7}:{last}{ligne+7})").number_format = "#,##0"
+        ws.cell(row=ligne + 9, column=1, value="VAN calculée par l'application (€), pour contrôle")
+        ws.cell(row=ligne + 9, column=2, value=round(ev["van_eco"], 0)).number_format = "#,##0"
+        ws.cell(row=ligne + 10, column=1, value="TRI économique – formule du tableur")
+        ws.cell(row=ligne + 10, column=2, value=f"=IFERROR(IRR(B{ligne+7}:{last}{ligne+7}),\"non défini\")").number_format = "0.0%"
+        ligne += 13
     ws.column_dimensions["A"].width = 52
 
     # Acteurs

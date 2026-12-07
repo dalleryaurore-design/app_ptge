@@ -43,7 +43,7 @@
       </form>
       <ul class="fr-btns-group">
       <li><a class="fr-btn fr-icon-home-4-line {% if espace == 'accueil' %}espace-actif{% endif %}" href="{{ url_for('accueil') }}">Accueil</a></li>
-      <li><a class="fr-btn fr-icon-compass-3-line {% if espace == 'boussole' %}espace-actif{% endif %}" href="{{ url_for('projet') }}">Analyse</a></li>
+      <li><a class="fr-btn fr-icon-compass-3-line {% if espace == 'boussole' %}espace-actif{% endif %}" href="{{ url_for('phase', n=0) }}">Analyse</a></li>
       <li><a class="fr-btn fr-icon-team-line {% if espace == 'agora' %}espace-actif{% endif %}" href="{{ url_for('animation') }}" title="Animation – espace participatif">Animation</a></li>
     </ul></div></div>
   </div></div></div>
@@ -51,26 +51,20 @@
     <button class="fr-btn--close fr-btn" aria-controls="modal-menu" title="Fermer">Fermer</button>
     <nav class="fr-nav" id="navigation" role="navigation" aria-label="Menu principal"><ul class="fr-nav__list">
       {% if espace == 'boussole' %}
-        {# ANALYSE en cinq étapes ; chaque étape regroupe les pages existantes #}
-        {% for num, titre, pages in [
-          (1, 'Données et diagnostic', [('projet','Présentation du projet'),('donnees','Importer et configurer'),('carte','Carte du territoire'),('typologie','Typologie des exploitations'),('diagnostic','Diagnostic')]),
-          (2, 'Référence sans PTGE', [('hypotheses','Hypothèses et trajectoire tendancielle')]),
-          (3, 'Leviers et scénarios', [('leviers','Catalogue des leviers'),('scenarios','Construire les scénarios')]),
-          (4, 'Résultats et comparaison', [('analyses','Résultats par rubrique')]),
-          (5, 'Rapport', [('rapport','Synthèse et rapport technique'),('methode','Méthode de l\'analyse socio-économique'),('export','Export Excel (formules)')])] %}
-        {% set cibles = pages|map(attribute=0)|list %}
-        {% if pages|length == 1 %}
-        <li class="fr-nav__item"><a class="fr-nav__link" href="{{ url_for(pages[0][0]) }}" {% if page in cibles %}aria-current="page"{% endif %}>{{ num }}. {{ titre }}</a></li>
-        {% else %}
+        {# ANALYSE en sept parties calquées sur le guide INRAE 2019 ; chacune ouvre sa synthèse puis les rubriques qui la traitent #}
+        {% set ph_cour = phase_num if page == 'phase' else GUIDE.phase_de_page(page, onglet if onglet is defined else none) %}
+        {% for p in GUIDE.PHASES %}
         <li class="fr-nav__item">
-          <button class="fr-nav__btn" aria-expanded="false" aria-controls="menu-etape-{{ num }}" {% if page in cibles %}aria-current="true"{% endif %}>{{ num }}. {{ titre }}</button>
-          <div class="fr-collapse fr-menu" id="menu-etape-{{ num }}"><ul class="fr-menu__list">
-            {% for cible, lib in pages %}<li><a class="fr-nav__link" href="{{ url_for(cible) }}" {% if page == cible %}aria-current="page"{% endif %}>{{ lib }}</a></li>{% endfor %}
+          <button class="fr-nav__btn" aria-expanded="false" aria-controls="menu-phase-{{ p.num }}" {% if ph_cour == p.num %}aria-current="true"{% endif %} title="{{ p.titre }}">{{ p.num }}. {{ p.court }}</button>
+          <div class="fr-collapse fr-menu" id="menu-phase-{{ p.num }}"><ul class="fr-menu__list">
+            <li><a class="fr-nav__link" href="{{ url_for('phase', n=p.num) }}" {% if page == 'phase' and phase_num == p.num %}aria-current="page"{% endif %}><strong>Synthèse : ce que demande le guide</strong></a></li>
+            {% for cible, args, lib in p.rubriques %}{% set a = args.copy() %}{% set _ = a.pop('_ancre', none) %}
+            <li><a class="fr-nav__link" href="{{ url_for(cible, **a) }}" {% if page == cible and (not a.onglet or (onglet is defined and onglet == a.onglet)) %}aria-current="page"{% endif %}>{{ lib }}</a></li>{% endfor %}
           </ul></div></li>
-        {% endif %}
         {% endfor %}
+        <li class="fr-nav__item"><a class="fr-nav__link" href="{{ url_for('methode') }}" {% if page == 'methode' %}aria-current="page"{% endif %}>Méthode</a></li>
       {% elif espace == 'agora' %}
-        {% for cible, lib, exp in [('animation','Suivi de la démarche',False),('preparer','Préparer un atelier',False),('seance','Animer une séance',False),('repartition','Répartition de l\'eau',True),('registre','Propositions et engagements',False)] %}
+        {% for cible, lib, exp in [('animation','Suivi de la démarche',False),('preparer','Préparer un atelier',False),('construire_scenario','Construire un scénario',False),('seance','Animer une séance',False),('repartition','Répartition de l\'eau',True),('registre','Propositions et engagements',False)] %}
         <li class="fr-nav__item"><a class="fr-nav__link" href="{{ url_for(cible) }}" {% if page == cible %}aria-current="page"{% endif %}>{{ lib }}{% if exp %} <span class="fr-badge fr-badge--sm fr-badge--new fr-ml-1v">expérimental</span>{% endif %}</a></li>
         {% endfor %}
       {% endif %}

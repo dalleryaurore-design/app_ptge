@@ -4,7 +4,7 @@
 {% block entete %}<link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">{% endblock %}
 {% block contenu %}
 <div class="fr-container fr-mt-4w">
-  {{ m.fil([('ANALYSE', url_for('projet')), ('Carte du territoire', None)]) }}
+  {{ m.fil([('Analyse', url_for('phase', n=0)), ('1. Année zéro', url_for('phase', n=1)), ('Carte du territoire', None)]) }}
   <h1 class="fr-h3">Carte du territoire : {{ conf.nom }}</h1>
   <div class="fr-alert fr-alert--info fr-alert--sm fr-mb-2w"><p>Le <strong>périmètre</strong> est reconstruit à partir des référentiels du Sandre (zones hydrographiques) : il reste à le valider avec la carte officielle du PTGE. Indicateurs disponibles par commune : cultures du RPG, irrigation (RA 2020) et besoins en eau (CropWat). Les prélèvements (BNPE) et les résultats des scénarios par commune restent à ajouter.</p></div>
 

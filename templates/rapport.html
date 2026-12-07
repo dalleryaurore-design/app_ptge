@@ -4,7 +4,7 @@
 {% block contenu %}
 <div class="fr-container fr-mt-4w page-rapport">
   <div class="no-print">
-    {{ m.fil([('ANALYSE', url_for('projet')), ('Rapport et exports', None)]) }}
+    {{ m.fil([('Analyse', url_for('phase', n=0)), ('6. Restitution', url_for('phase', n=6)), ('Rapport et exports', None)]) }}
     <div class="panneau-gris fr-mb-3w fr-grid-row fr-grid-row--middle" style="gap:1rem">
       <div class="fr-segmented fr-segmented--sm"><div class="fr-segmented__elements">
         <div class="fr-segmented__element"><input value="synthese" {% if niveau == 'synthese' %}checked{% endif %} type="radio" id="niv-s" name="niv" onchange="location='?niveau=synthese'"><label class="fr-label" for="niv-s">Synthèse</label></div>

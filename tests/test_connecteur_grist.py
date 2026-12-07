@@ -114,6 +114,38 @@ rc = GC.ecrire_levier(g, gar, "pilotage", "couts", "om_ha", 18, "locale", "Devis
 rd = GC.ecrire_levier(g, gar, "pilotage", "couts", "om_ha", 20, "locale", "Devis", "B", "absente", dr)
 verifie(rc["statut"] == "ok" and rd["statut"] == "conflit", "conflit à la création")
 
+# --- Scénario créé en Animation, enregistré dans Grist, relu, résultats associés -----------------
+sc = {"id": "S9", "nom": "Sobriété et stockage modéré", "description": "Construit en atelier", "origine": "agora", "statut": "propose",
+      "nature": "intermediaire", "parent": "S1", "leviers": {"pilotage": {"adoption": 0.5, "aide": 0.4, "deploiement": 5},
+                                                             "retenue": {"volume_mm3": 1.5, "aide": 0.7, "tarif_m3": 0.1}}}
+rs = GC.ecrire_scenario(g, gar, sc, "Animation (test)", dr)
+ligne = g.t["Scenarios"]["rows"][rs["id"]]
+verifie(rs["statut"] == "ok" and ligne["Origine"] == "séance AGORA" and ligne["Statut_validation"] == "proposé", "scénario écrit, statut proposé")
+verifie(sum(1 for r in g.t["Scenario_leviers"]["rows"].values() if r["Scenario"] == rs["id"]) == 2, "deux leviers écrits")
+sc["leviers"].pop("retenue")
+GC.ecrire_scenario(g, gar, sc, "Animation (test)", dr)
+verifie(sum(1 for r in g.t["Scenario_leviers"]["rows"].values() if r["Scenario"] == rs["id"]) == 1, "leviers remplacés, pas ajoutés")
+d3 = GC.preremplir(GC.charger(g, "PTGE05009"))
+s9 = next((s for s in d3["scenarios"] if s["id"] == "S9"), None)
+verifie(s9 and s9["nom"] == sc["nom"] and list(s9["leviers"]) == ["pilotage"], "scénario relu depuis Grist à l'ouverture")
+rr = GC.ecrire_resultats(g, gar, "S9", [("van_collectivite", -3.2, "M€", "bassin"), ("inconnu", 1, "", "")], "2050", "A", dr)
+rr2 = GC.ecrire_resultats(g, gar, "S9", [("van_collectivite", -3.0, "M€", "bassin")], "2050", "A", dr)
+res9 = [r for r in g.t["Resultats"]["rows"].values() if r["Scenario"] == rs["id"]]
+verifie(rr["n"] == 1 and rr["ignores"] == ["inconnu"] and len(res9) == 1 and res9[0]["Valeur"] == -3.0, "résultats écrits puis remplacés")
+for interdit in ({"id": "S0", "leviers": {}}, {"id": "S4", "origine": "programme", "leviers": {}}):
+    try:
+        GC.ecrire_scenario(g, gar, interdit, "A", dr)
+        verifie(False, "référence ou programme écrits")
+    except GC.Refus:
+        ok += 1
+g.modifier("Scenarios", [{"id": rs["id"], "Statut_validation": "validé"}])
+try:
+    GC.ecrire_scenario(g, gar, sc, "A", dr)
+    verifie(False, "scénario validé modifié")
+except GC.Refus:
+    ok += 1
+g.modifier("Scenarios", [{"id": rs["id"], "Statut_validation": "proposé"}])
+
 # --- Droits d'écriture appliqués par le connecteur ----------------------------------------------
 for qui, ptge in ((lect, gar), (anim, P["PTGE05005"])):
     try:

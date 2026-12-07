@@ -132,14 +132,20 @@ def scenario(prog: Dict[str, Any], data: Dict[str, Any]) -> Dict[str, Any]:
             "a_valider": "Paramètres des leviers traduits : valeurs par défaut de la bibliothèque, à remplacer par des sources primaires (lot 5)."}
 
 
-def couts(prog: Optional[Dict[str, Any]], duree_analyse: float = 40) -> Optional[Dict[str, Any]]:
+NATURES_INFRASTRUCTURE = ("nouveau stockage", "substitution")
+
+
+def couts(prog: Optional[Dict[str, Any]], duree_analyse: float = 40, majoration_erc: float = 0.0) -> Optional[Dict[str, Any]]:
     """Coût des actions non traduites en leviers : investissement unique (durée = durée d'analyse, donc pas de
-    renouvellement), aides plafonnées à 80 %."""
+    renouvellement), aides plafonnées à 80 %. Les infrastructures (nouveau stockage, substitution) sont majorées pour la
+    séquence éviter-réduire-compenser (guide INRAE p. 69-70)."""
     if not prog:
         return None
     hors = [a for a in prog["actions"] if not a["traduite"] and a["cout"]]
-    capex = sum(a["cout"] for a in hors)
-    return {"capex": capex, "aide_capex": sum(a["cout"] * a["taux_aide"] for a in hors), "om": 0.0, "aide_om": 0.0,
+    m = lambda a: 1 + (majoration_erc if a.get("nature") in NATURES_INFRASTRUCTURE else 0.0)  # noqa: E731
+    capex = sum(a["cout"] * m(a) for a in hors)
+    return {"capex": capex, "aide_capex": sum(a["cout"] * m(a) * a["taux_aide"] for a in hors), "om": 0.0, "aide_om": 0.0,
+            "erc": sum(a["cout"] * (m(a) - 1) for a in hors),
             "duree": duree_analyse, "porteur": "Maîtres d'ouvrage du programme"}
 
 
