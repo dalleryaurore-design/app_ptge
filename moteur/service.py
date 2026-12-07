@@ -10,7 +10,7 @@ import json
 from collections import OrderedDict
 from typing import Any, Dict, List, Optional
 
-from . import amc, repartition, scenario as S
+from . import amc, programme as P, repartition, scenario as S
 
 _CACHE: "OrderedDict[str, Any]" = OrderedDict()
 
@@ -73,6 +73,9 @@ def calculer(data, etat) -> Dict[str, Any]:
                     for tid, a in actuel["types_esp"].items()}
             r["ecarts_vs_actuel_pct"] = dist
             r["equite_vs_actuel"] = repartition.indicateurs_equite(dist, poids)["ecart_type_pct"]
+        # indicateur hydrologique : déficit au point nodal (si le PTGE en a un, lu dans ses livrables)
+        for r in res.values():
+            r["point_nodal"] = P.deficit(ctx, r, actuel, r.get("programme"))
         tab = {sid: amc.valeurs(res[sid], ev[sid]) for sid in res}
         scores = amc.normaliser(tab)
         colleges = etat.get("colleges") or data["colleges"]
@@ -97,6 +100,7 @@ INDICATEURS = [
     ("prelev", "Prélèvements dans le milieu à l'étiage", "Mm³", -1, "preleve"),
     ("sous_seuil", "Exploitations sous le seuil de revenu", "", -1, "sous_seuil"),
     ("cout_public", "Coût public (durée d'analyse, actualisé)", "M€", -1, "cout_public"),
+    ("deficit", "Déficit d'étiage au point nodal (1 année sur 5)", "Mm³", -1, "deficit"),
 ]
 
 
@@ -125,7 +129,12 @@ def cartes(calc, etat, annee="esp", ids=None) -> List[Dict[str, Any]]:
         v["cout_public"] = ev["cout_public"] / 1e6 if ev else 0.0
         ref_cp = 0.0
         lignes = []
+        pn, pn0 = calc["res"][s["id"]].get("point_nodal"), calc["res"]["S0"].get("point_nodal")
+        if pn and pn0:
+            v["deficit"], ref["deficit"] = pn["deficit"] / 1e6, pn0["deficit"] / 1e6
         for cle, lib, unite, sens, expl in INDICATEURS:
+            if cle not in v:
+                continue
             r0 = ref_cp if cle == "cout_public" else ref[cle]
             d = v[cle] - r0
             ton = "neutre"
@@ -337,6 +346,8 @@ def variante(data, etat, base_id: str, reglages: Dict[str, Any]) -> Dict[str, An
         for p in lev.values():
             p["aide"] = float(reglages["aide_pct"]) / 100.0
     sc["id"], sc["nom"] = "VAR", "Variante"
+    if sc.get("origine") == "programme":   # une variante du programme adopté est une variante de séance, pas le programme
+        sc["origine"] = "agora"
     return sc
 
 
@@ -351,3 +362,55 @@ def evaluer_variante(data, etat, sc) -> Dict[str, Any]:
             "ref": {**_val(calc["res"]["S0"], "esp"), "cout_public": 0.0},
             "types": [{"court": t["court"], "d_pct": ev["ecarts_revenu_pct"][tid]} for tid, t in r["annees"]["mediane"]["types"].items()],
             "scenario": sc}
+
+
+# ---------------------------------------------------------------------------------------------
+# Croisement avec et sans changement climatique ; sensibilité au prix d'une culture (lot 3, 07/12/2026)
+# ---------------------------------------------------------------------------------------------
+def croisement_climat(data, etat) -> Dict[str, Any]:
+    """Chaque scénario calculé avec le climat de la référence et sans changement climatique (décision Q4). Les écarts
+    sont toujours mesurés à la référence S0 du même climat."""
+    climats = [etat["reference"].get("climat", "central")]
+    if "sans_cc" not in climats and any(t["id"] == "sans_cc" for t in data["trajectoires_climat"]):
+        climats.append("sans_cc")
+    lib = {t["id"]: t["libelle"] for t in data["trajectoires_climat"]}
+    lignes = {}
+    for cl in climats:
+        e2 = json.loads(json.dumps(etat))
+        e2["reference"]["climat"] = cl
+        calc = calculer(data, e2)
+        for s in scenarios_ordonnes(e2):
+            if s["id"] not in calc["res"]:
+                continue
+            r, ev = calc["res"][s["id"]], calc["ev"].get(s["id"])
+            pn = r.get("point_nodal")
+            lignes.setdefault(s["id"], {"id": s["id"], "nom": s["nom"], "climats": {}})["climats"][cl] = {
+                "van_eco": ev["van_eco"] if ev else None, "van_privee": ev["van_privee"] if ev else None,
+                "d_revenu": ev["delta"]["revenu"] if ev else 0.0, "revenu": r["esp"]["revenu"],
+                "prelev": r["esp"]["preleve_milieu_total"], "deficit": pn["deficit"] if pn else None,
+                "respect": pn["respect"] if pn else None}
+    return {"climats": [(c, lib.get(c, c)) for c in climats], "lignes": list(lignes.values())}
+
+
+def sensibilite_prix(data, etat, sid: str, cle: str = "prix.mais_grain",
+                     facteurs=(0.7, 0.85, 1.0, 1.15, 1.3)) -> Dict[str, Any]:
+    """VAN et revenus d'un scénario selon le prix d'une culture (une seule hypothèse varie ; la référence S0 est
+    recalculée au même prix). Répond à la critique du CGAAER (2026) : ne jamais présenter un seul jeu de prix."""
+    ctx0 = ctx_de(data, etat)
+    base = float(ctx0["hyp"].get(cle) or 0)
+    sc = next((s for s in etat["scenarios"] if s["id"] == sid), None)
+    if not base or sc is None:
+        return {"cle": cle, "base": base, "points": []}
+    pts = []
+    for k in facteurs:
+        v = dict(etat.get("valeurs") or {})
+        v[cle] = round(base * k, 2)
+        ctx = S.contexte(data, v, etat.get("reference"))
+        ref = S.simuler(ctx, {"id": "S0", "leviers": {}})
+        res = S.simuler(ctx, sc) if sid != "S0" else ref
+        ev = S.evaluer(ctx, res, ref) if sid != "S0" else None
+        pts.append({"facteur": k, "prix": v[cle], "revenu_ref": ref["esp"]["revenu"], "revenu": res["esp"]["revenu"],
+                    "nb_sous_seuil": res["esp"]["nb_sous_seuil"], "van_eco": ev["van_eco"] if ev else None,
+                    "van_privee": ev["van_privee"] if ev else None})
+    signes = {(p["van_eco"] or 0) > 0 for p in pts if p["van_eco"] is not None}
+    return {"cle": cle, "base": base, "points": pts, "robuste": len(signes) <= 1}

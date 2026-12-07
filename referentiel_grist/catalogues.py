@@ -116,6 +116,8 @@ def territoriaux(data: dict, ptge_id: int) -> Dict[str, list]:
                            "Source_detail": t.get("volume_prelevable_note", ""), "Version": 1}]
     out["Scenarios"], out["Scenario_leviers"] = [], []
     for s in data["scenarios"]:
+        if s.get("origine") == "programme":   # le programme adopté vit dans Programme_actions (jamais de copie figée ici)
+            continue
         out["Scenarios"].append({"PTGE": P, "Code": s["id"], "Nom": s["nom"], "Description": s.get("description", ""),
                                  "Origine": "ANALYSE", "Statut_validation": CYCLE.get(s.get("statut", ""), "exploratoire"),
                                  "Ajustement_VP_pct": s.get("ajustement_vp_pct"), "Auteur": "TERRITEAU (import initial)",

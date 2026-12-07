@@ -315,7 +315,34 @@ def construire():
             h["valeur"] = cultures[h["cle"][5:]]["prix"]
             h["source"] = cultures[h["cle"][5:]]["source_prix"]
     d["hypotheses"] = [h for h in d["hypotheses"] if not h["cle"].startswith("prix.") or h["cle"][5:] in cultures]
+    ajouter_programme(d)
+    ajouter_horizons_climat(d)
     return d
+
+
+def ajouter_horizons_climat(d):
+    """Décisions Q4 et Q5 du 07/12/2026 : climat théorique « sans changement climatique » pour croiser chaque scénario,
+    et horizons de programme 2031 et 2036 (fraction d'horizon interpolée entre 2030 et 2040)."""
+    if not any(t["id"] == "sans_cc" for t in d["trajectoires_climat"]):
+        d["trajectoires_climat"].append({"id": "sans_cc", "libelle": "Sans changement climatique (théorique, climat actuel prolongé)",
+                                         "facteur_besoin": 1.0, "facteur_y0": 1.0, "facteur_ymax": 1.0, "disponibilite": 1.0})
+    h = d["horizons"]
+    pas = (h["2040"] - h["2030"]) / 10
+    h["2031"], h["2036"] = round(h["2030"] + pas, 4), round(h["2030"] + 6 * pas, 4)
+    d["horizons"] = dict(sorted(h.items()))
+
+
+def ajouter_programme(d):
+    """Programme d'actions adopté et point nodal de Marquefave (décisions Q1 et Q3 du 07/12/2026) : lus dans le livrable,
+    fichier donnees/programmes/PTGE05009_ptga_2020.json ; dans Grist, tables Programme_actions et Bilans_hydrologiques."""
+    d["programme_fichier"] = "PTGE05009_ptga_2020.json"
+    d["hypotheses"] = [h for h in d["hypotheses"] if h["cle"] != "efficience_deficit_agricole"] + [{
+        "cle": "efficience_deficit_agricole", "libelle": "Efficience d'une économie d'eau agricole sur le déficit à Marquefave",
+        "categorie": "Eau", "valeur": 0.12, "unite": "", "statut": "locale",
+        "source": "Eaucéa (2020), Analyse financière, économique et effets attendus du PTGA, p. 73 : 1 000 m³ prélevés en moins "
+                  "réduisent le déficit de 70 à 170 m³ (7 % sous 17 Mm³ consommés, 17 % vers 30 Mm³) ; valeur centrale retenue",
+        "annee": 2020, "echelle": "Garonne Amont (Marquefave)", "methode": "Modèle du PGE Garonne-Ariège (SMEAG), scénarios agricoles",
+        "confiance": "moyenne", "min": 0.07, "max": 0.17}]
 
 
 if __name__ == "__main__":

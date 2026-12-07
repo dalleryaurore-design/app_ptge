@@ -20,7 +20,7 @@ from __future__ import annotations
 import json
 from typing import Dict, List, Optional
 
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"   # 1.1.0 (07/12/2026) : programme d'actions, financements, grilles d'aide, bilans hydrologiques
 
 STATUT_DONNEE = ["observée", "locale", "régionale", "nationale", "estimation", "manquante"]
 STATUT_VALIDATION = ["proposé", "en cours", "validé", "contesté", "à vérifier", "obsolète", "rejeté"]
@@ -238,7 +238,24 @@ T.append(Table("Volumes", "B. Territoire et ressource", "Volumes d'eau (unité c
 T.append(Table("Points_nodaux", "B. Territoire et ressource", "Points nodaux et stations de référence.", cle="Code_station", cols=[
     Col("Code_station", "Text", "Code Hydro.", required=True), Col("Nom_station", "Text", "Nom."), Col("Cours_eau", "Text", "Cours d'eau."),
     Col("Sous_bassin", "Ref", "Sous-bassin.", ref="Sous_bassins"), Col("DOE_m3s", "Numeric", "Débit objectif d'étiage."),
-    Col("DCR_m3s", "Numeric", "Débit de crise.")] + meta_simple()))
+    Col("DCR_m3s", "Numeric", "Débit de crise."),
+    Col("Indicateur_reference", "Text", "Indicateur de gestion retenu par le PTGE (ex. déficit quinquennal par rapport au DOE)."),
+    Col("Defaillance_toleree", "Text", "Règle de défaillance du SDAGE (ex. DOE respecté 4 années sur 5)."),
+    Col("Est_reference_PTGE", "Bool", "Point nodal qui sert d'indicateur hydrologique au PTGE (lu par TERRITEAU).")] + meta_simple()))
+T.append(Table("Bilans_hydrologiques", "B. Territoire et ressource",
+               "Déficits et bilans au point nodal lus dans les études (PGE, HMUC, PTGE) : historique, sans PTGE, avec PTGE, avec et sans "
+               "changement climatique. Valeurs d'étude, distinctes des observations brutes.", cols=[
+    Col("Station", "Ref", "Point nodal.", ref="Points_nodaux", required=True),
+    Col("Indicateur", "Choice", "Indicateur.", choices=["déficit quinquennal (m³)", "déficit moyen (m³)", "déficit décennal (m³)",
+        "années de défaillance sur 10", "volume de soutien d'étiage (m³)", "jours sous DOE"]),
+    Col("Situation", "Choice", "Situation décrite.", choices=["historique", "sans PTGE", "avec PTGE", "effet du PTGE", "autre"]),
+    Col("Climat", "Choice", "Climat de la simulation.", choices=["observé", "actuel", "changement climatique"]),
+    Col("Horizon", "Text", "Période ou horizon (ex. 1970-2016, 2030)."),
+    Col("Valeur", "Numeric", "Valeur (m³ pour les déficits, unité canonique)."),
+    Col("Valeur_Mm3", "Numeric", "Valeur en Mm³ (affichage).", formula='round($Valeur / 1e6, 2) if $Valeur and "m³" in ($Indicateur or "") else None'),
+    Col("Methode", "Text", "Modèle ou méthode (ex. modèle du PGE Garonne-Ariège, chronique glissante de 30 ans)."),
+    Col("Livrable", "Ref", "Livrable d'où la valeur est tirée.", ref="Livrables"), Col("Page", "Text", "Page, tableau ou figure.")]
+    + meta_donnee("Bilans_hydrologiques", unite=True)))
 T.append(Table("Observations_hydrologiques", "B. Territoire et ressource", "Séries d'observations (jours sous DOE, déficit, débits) ; jamais écrasées.", cols=[
     Col("Station", "Ref", "Station.", ref="Points_nodaux"),
     Col("Indicateur", "Choice", "Indicateur observé.", choices=["jours sous DOE", "jours sous DCR", "déficit (m³)", "VCN10 (m³/s)", "QMNA5 (m³/s)", "débit moyen (m³/s)"]),
@@ -352,6 +369,50 @@ T.append(Table("Scenarios", "D. Analyse", "Scénarios enregistrés (référence,
     Col("Definition_complete", "Text", "Définition complète au format du moteur (JSON) pour rejouer le scénario."),
     Col("Lien_TERRITEAU", "Text", "Ouvre le scénario dans l'application (droits vérifiés par l'application).", lien=True,
         formula='"https://app-ptge.onrender.com/ptge/" + ($PTGE.Code or "") + "?scenario=" + ($Code or "")')]))
+NATURES_ACTION = ["économie d'eau", "mobilisation de stock existant", "nouveau stockage", "substitution", "solution fondée sur la nature",
+                  "restauration des milieux", "connaissance et suivi", "gouvernance et animation", "autre"]
+FINANCEURS = ["Agence de l'eau", "Région", "Département", "État", "FEADER", "autre fonds européen", "intercommunalité",
+              "maître d'ouvrage", "usagers", "autre"]
+T.append(Table("Programme_actions", "D. Analyse",
+               "Programme d'actions adopté, lu dans les livrables (fiches-actions) : coûts, maîtres d'ouvrage, effets annoncés. "
+               "Source du scénario « PTGE adopté » de TERRITEAU. Saisi « à vérifier ».", cle="Code", cols=[
+    Col("Programme", "Text", "Programme (ex. PTGA Garonne Amont 2020-2025) : distingue un programme initial de sa révision.", required=True),
+    Col("Code", "Text", "Numéro de la fiche-action (ex. C.1.3).", required=True), Col("Intitule", "Text", "Intitulé de l'action."),
+    Col("Axe", "Text", "Axe ou volet du programme."), Col("Sous_axe", "Text", "Sous-axe."),
+    Col("Nature", "Choice", "Nature de l'action (sert à la traduire dans le moteur).", choices=NATURES_ACTION),
+    Col("Usage", "Choice", "Usage principalement concerné.", choices=["irrigation", "eau potable", "industrie", "hydroélectricité", "milieux", "tous usages"]),
+    Col("Levier", "Ref", "Levier du moteur TERRITEAU correspondant (vide si aucun).", ref="Leviers"),
+    Col("Maitre_ouvrage", "Text", "Maître(s) d'ouvrage."), Col("Annee_debut", "Int", "Début."), Col("Annee_fin", "Int", "Fin."),
+    Col("Cout_bas", "Numeric", "Coût, hypothèse basse (€ HT, sur la durée du programme)."),
+    Col("Cout_haut", "Numeric", "Coût, hypothèse haute (€ HT)."),
+    Col("Cout_fonctionnement_annuel", "Numeric", "Coût de fonctionnement annuel après le programme (€/an), s'il est connu."),
+    Col("Economie_annuelle_m3", "Numeric", "Économie d'eau annuelle annoncée (m³ prélevés en moins)."),
+    Col("Economie_etiage_m3", "Numeric", "Dont économie pendant l'étiage (m³)."),
+    Col("Mobilisation_stock_m3", "Numeric", "Volume mobilisé sur la ressource (stocks, soutien d'étiage, substitution) (m³)."),
+    Col("Reduction_deficit_m3", "Numeric", "Effet annoncé sur le déficit au point nodal (m³)."),
+    Col("Point_nodal", "Ref", "Point nodal de l'effet annoncé.", ref="Points_nodaux"),
+    Col("Avancement", "Choice", "Avancement.", choices=["prévu", "engagé", "réalisé", "abandonné", "piste à instruire"]),
+    Col("Livrable", "Ref", "Livrable d'où l'action est tirée.", ref="Livrables"), Col("Page", "Text", "Page ou tableau."),
+    Col("Cout_moyen", "Numeric", "Coût moyen (€ HT).", formula="(($Cout_bas or 0) + ($Cout_haut or $Cout_bas or 0)) / 2 if ($Cout_bas or $Cout_haut) else None")]
+    + meta_donnee("Programme_actions")))
+T.append(Table("Financements", "D. Analyse", "Plan de financement d'une action : un financeur par ligne (taux potentiel ou acquis).", cols=[
+    Col("Action", "Ref", "Action du programme.", ref="Programme_actions", required=True),
+    Col("Financeur", "Choice", "Financeur.", choices=FINANCEURS), Col("Nom_financeur", "Text", "Nom (ex. Département de la Haute-Garonne)."),
+    Col("Taux", "Numeric", "Taux d'aide (0-1)."), Col("Montant", "Numeric", "Montant (€), s'il est connu."),
+    Col("Nature_taux", "Choice", "Nature.", choices=["taux maximum potentiel", "taux retenu", "montant acquis"]),
+    Col("Dispositif", "Text", "Dispositif d'aide (ex. AEAG 11e programme, PDR Midi-Pyrénées)."),
+    Col("Grille", "Ref", "Ligne de la grille d'aide nationale utilisée.", ref="Grilles_aides")] + meta_donnee("Financements")))
+T.append(Table("Grilles_aides", "D. Analyse", "Grilles d'aide des financeurs (taux maximum par type d'action), pour bâtir les plans de financement.",
+               national=True, cols=[
+    Col("Financeur", "Choice", "Financeur.", choices=FINANCEURS), Col("Nom_financeur", "Text", "Nom (ex. Agence de l'eau Adour-Garonne)."),
+    Col("Programme", "Text", "Programme ou règlement (ex. 12e programme 2025-2030).", required=True),
+    Col("Bassin", "Choice", "Bassin (agences de l'eau).", choices=BASSINS), Col("Thematique", "Text", "Thématique ou ligne."),
+    Col("Type_action", "Text", "Type d'action aidée."), Col("Nature_action", "ChoiceList", "Natures d'action concernées.", choices=NATURES_ACTION),
+    Col("Beneficiaires", "Text", "Bénéficiaires éligibles."), Col("Taux_max", "Numeric", "Taux maximum (0-1)."),
+    Col("Plafond", "Text", "Plafond ou assiette."), Col("Conditions", "Text", "Conditions d'éligibilité (zone, économie effective…)."),
+    Col("Annee_debut", "Int", "Début de validité."), Col("Annee_fin", "Int", "Fin de validité."),
+    Col("Source", "Ref", "Source.", ref="Sources"), Col("Source_detail", "Text", "Page, article de la délibération."),
+    Col("Statut_validation", "Choice", "Statut.", choices=STATUT_VALIDATION, trigger='"à vérifier"')]))
 T.append(Table("Scenario_leviers", "D. Analyse", "Leviers mobilisés par un scénario.", cols=[
     Col("Scenario", "Ref", "Scénario.", ref="Scenarios", required=True), Col("Levier", "Ref", "Levier.", ref="Leviers", required=True),
     Col("Adoption", "Numeric", "Taux d'adoption (0-1)."), Col("Aide", "Numeric", "Taux d'aide (0-1)."), Col("Deploiement", "Numeric", "Durée de déploiement (ans)."),

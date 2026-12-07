@@ -115,6 +115,26 @@
     </div>
   </div>
   {% endif %}
+  {% if prix and prix.points %}
+  <h2 class="fr-h5 fr-mt-4w">Prix du maïs grain</h2>
+  <div class="fr-table tableau-compact"><table><caption>{{ sc }} selon le prix du maïs (prix central {{ prix.base|n(0) }} €/t ; S0 recalculée au même prix)</caption>
+    <thead><tr><th class="num">Prix (€/t)</th><th class="num">Écart au central</th><th class="num">Revenu des irrigants S0 (M€/an)</th><th class="num">Revenu {{ sc }} (M€/an)</th><th class="num">VAN irrigants (M€)</th><th class="num">VAN collectivité (M€)</th><th class="num">Exploitations sous le seuil</th></tr></thead>
+    <tbody>{% for p in prix.points %}<tr{% if p.facteur == 1 %} style="font-weight:700"{% endif %}><td class="num">{{ p.prix|n(0) }}</td><td class="num">{{ ((p.facteur - 1)*100)|round(0)|int }} %</td>
+      <td class="num">{{ p.revenu_ref|mill(1) }}</td><td class="num">{{ p.revenu|mill(1) }}</td><td class="num">{{ p.van_privee|mill(1) }}</td><td class="num">{{ p.van_eco|mill(1) }}</td><td class="num">{{ p.nb_sous_seuil|n(0) }}</td></tr>{% endfor %}</tbody></table></div>
+  <p class="fr-text--sm">{% if prix.robuste %}Le signe de la VAN pour la collectivité ne change pas entre −30 % et +30 % sur le prix du maïs.{% else %}Le signe de la VAN pour la collectivité change selon le prix du maïs : la conclusion dépend de cette hypothèse.{% endif %}</p>
+  {% endif %}
+
+  {% if croise %}
+  <h2 class="fr-h5 fr-mt-4w">Avec et sans changement climatique</h2>
+  <p class="fr-text--sm">Chaque scénario est calculé deux fois. Les écarts sont mesurés à la référence S0 du <strong>même</strong> climat. « Sans changement climatique » est un climat théorique (climat actuel prolongé) : il isole ce que le programme apporte indépendamment du réchauffement.</p>
+  <div class="fr-table tableau-compact"><table><caption>Croisement scénario × climat (horizon {{ calc.ctx.reference.horizon }})</caption>
+    <thead><tr><th rowspan="2">Scénario</th>{% for c, lib in croise.climats %}<th colspan="3" class="fr-text--xs">{{ lib }}</th>{% endfor %}</tr>
+      <tr>{% for c, lib in croise.climats %}<th class="num">VAN collectivité (M€)</th><th class="num">Écart de revenu (M€/an)</th><th class="num">Déficit au point nodal (Mm³)</th>{% endfor %}</tr></thead>
+    <tbody>{% for l in croise.lignes %}<tr><td>{{ l.id }} · {{ l.nom }}</td>{% for c, lib in croise.climats %}{% set x = l.climats.get(c) %}
+      <td class="num">{{ x.van_eco|mill(1) if x and x.van_eco is not none else '–' }}</td><td class="num">{{ x.d_revenu|mill(2) if x and l.id != 'S0' else '–' }}</td>
+      <td class="num">{% if x and x.deficit is not none %}{{ x.deficit|mill(1) }}{% if x.respect %} ✓{% endif %}{% else %}–{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+  <p class="fr-text--xs">✓ : DOE respecté 4 années sur 5. Sans changement climatique, le déficit de départ est le déficit historique du livrable.</p>
+  {% endif %}
 {% endif %}
 </div>
 {% endblock %}

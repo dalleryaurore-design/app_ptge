@@ -80,8 +80,14 @@ def classeur(data: Dict[str, Any], e: Dict[str, Any], calc: Dict[str, Any]) -> b
     _entete(ws, ["Indicateur", "Année", "Situation actuelle"] + [f"{i} {noms.get(i, '')}" for i in ids])
     rows = []
     for aid, alib in service.ANNEES:
-        for cle, lib, unite, *_ in service.INDICATEURS[:-1]:
+        for cle, lib, unite, *_ in service.INDICATEURS:
+            if cle in ("cout_public", "deficit"):   # coût public : ligne dédiée ci-dessous ; déficit : ligne dédiée (année 1/5)
+                continue
             rows.append([f"{lib} ({unite})", alib, service._val(calc["actuel"], aid)[cle]] + [service._val(calc["res"][i], aid)[cle] for i in ids])
+    if calc["res"]["S0"].get("point_nodal"):
+        pn = calc["res"]["S0"]["point_nodal"]
+        rows.append([f"Déficit d'étiage à {pn['point']}, 1 année sur 5 (Mm³)", "sèche 1/5", None]
+                    + [(calc["res"][i]["point_nodal"]["deficit"] / 1e6 if calc["res"][i].get("point_nodal") else None) for i in ids])
     for lib, f in [("VAN économique (M€)", lambda ev: ev["van_eco"] / 1e6), ("VAN y compris effets induits (M€)", lambda ev: ev["van_induit"] / 1e6),
                    ("VAN financière des irrigants (M€)", lambda ev: ev["van_privee"] / 1e6), ("Coût public actualisé (M€)", lambda ev: ev["cout_public"] / 1e6),
                    ("Investissements (M€)", lambda ev: ev["capex"] / 1e6), ("Coût par m³ gagné (€/m³)", lambda ev: ev["cout_m3"]),

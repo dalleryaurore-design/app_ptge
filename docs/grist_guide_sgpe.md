@@ -105,3 +105,33 @@ Si l'isolation par ligne n'était pas suffisante, prévoir l'option « un docume
 3. Lancer `python -m referentiel_grist.documenter`.
 
 Le script ne convertit jamais en silence le type d'une colonne existante, et il ne supprime aucune colonne retirée du schéma : il les signale toutes les deux.
+
+## 6. Importer un programme d'actions lu dans un livrable
+
+Le circuit a été décidé le 7 décembre 2026 :
+1. On lit le livrable du PTGE (fiches-actions, annexe des coûts, tableau des effets).
+2. On écrit ce qu'on y lit dans un fichier `donnees/programmes/<code PTGE>_<programme>.json`, avec la page et les écarts relevés.
+3. On l'importe dans Grist au statut « à vérifier ».
+4. Une personne habilitée contrôle chaque ligne.
+5. TERRITEAU lit le programme dans Grist.
+
+Le fichier de Garonne Amont, `PTGE05009_ptga_2020.json`, sert de modèle.
+
+```powershell
+# 1. contrôle du fichier et totaux, sans clé et sans écriture : comparer les totaux avec ceux du livrable
+python -m referentiel_grist.programme --fichier donnees/programmes/PTGE05009_ptga_2020.json --plan
+# 2. structure (schéma 1.1.0 : tables Programme_actions, Financements, Grilles_aides, Bilans_hydrologiques), puis règles d'accès
+python -m referentiel_grist.construire --structure --acces
+# 3. import
+python -m referentiel_grist.programme --fichier donnees/programmes/PTGE05009_ptga_2020.json
+```
+
+Ce que fait l'import :
+- **Tables remplies :**
+  - `Programme_actions` : une ligne par fiche-action ;
+  - `Financements` : une ligne par financeur. Il s'agit des taux maximum potentiels, pas des aides acquises ;
+  - `Bilans_hydrologiques` : les déficits au point nodal ;
+  - `Points_nodaux` : le point de référence du PTGE ;
+  - `Livrables` : le livrable est créé s'il n'existe pas.
+- **Idempotence :** relancer l'import ne crée pas de doublon. Une ligne déjà « validée » n'est jamais modifiée, elle est seulement signalée.
+- **Pages Grist :** dans l'interface, ajouter une page « Programme d'actions » (table `Programme_actions`, avec `Financements` liée en dessous) et une page « Bilans hydrologiques ».

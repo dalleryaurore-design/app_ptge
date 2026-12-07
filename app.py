@@ -960,7 +960,7 @@ def hypotheses():
         traj.append({"label": lib, "data": vals, "borderColor": PALETTE[i], "backgroundColor": PALETTE[i], "tension": 0.2,
                      "borderDash": [] if cid == e["reference"]["climat"] else [6, 4]})
     g_traj = graphique("line", [str(y) for y in yrs], traj, titre_y="VA agriculture + filières (M€/an)", ratio=1.7)
-    return render_template("boussole_hypotheses.html", page="hypotheses", espace="boussole", e=e, hyp=D()["hypotheses"],
+    return render_template("boussole_hypotheses.html", page="hypotheses", espace="boussole", e=e, hyp=D()["hypotheses"], cadres=S.CADRES,
                            data=D(), g_traj=g_traj, cultures=D()["cultures"], message=request.args.get("message"))
 
 
@@ -1028,7 +1028,7 @@ def maj_hypothese():
 @app.post("/analyse/reference")
 def maj_reference():
     e = etat()
-    for k in ("climat", "marche", "intrants", "adaptation", "structures", "horizon", "regle"):
+    for k in ("climat", "marche", "intrants", "adaptation", "structures", "horizon", "regle", "cadre"):
         if request.form.get(k):
             e["reference"][k] = request.form[k]
     E.enregistrer(e, "Paramètres de la référence modifiés")
@@ -1048,6 +1048,8 @@ def maj_scenario():
     e = etat()
     sid = request.form.get("id") or f"S{E.prochain_id([{'id': int(s['id'][1:])} for s in e['scenarios'] if s['id'][1:].isdigit()])}"
     sc = next((s for s in e["scenarios"] if s["id"] == sid), None)
+    if sc and sc.get("origine") == "programme":   # donnée du PTGE (livrable → Grist) : se corrige dans Grist
+        return redirect(url_for("scenarios"))
     if request.form.get("supprimer") and sc and sid != "S0":
         e["scenarios"].remove(sc)
         E.enregistrer(e, f"Scénario {sid} supprimé")
@@ -1117,6 +1119,8 @@ def analyses():
                 {"label": "Hypothèse basse", "data": [round((x["bas"] - x["centre"]) / 1e6, 2) for x in sens], "backgroundColor": "#CE614A"},
                 {"label": "Hypothèse haute", "data": [round((x["haut"] - x["centre"]) / 1e6, 2) for x in sens], "backgroundColor": "#000091"}],
                 horizontal=True, ratio=2.0)
+            ctx["prix"] = service.sensibilite_prix(D(), e, sc)
+        ctx["croise"] = service.croisement_climat(D(), e)
     return render_template("boussole_analyses.html", **ctx)
 
 

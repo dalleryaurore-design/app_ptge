@@ -146,11 +146,21 @@
    "facteur_y0": 0.904,
    "facteur_ymax": 1.0,
    "disponibilite": 1.0
+  },
+  {
+   "id": "sans_cc",
+   "libelle": "Sans changement climatique (théorique, climat actuel prolongé)",
+   "facteur_besoin": 1.0,
+   "facteur_y0": 1.0,
+   "facteur_ymax": 1.0,
+   "disponibilite": 1.0
   }
  ],
  "horizons": {
   "2025": 0.0,
   "2030": 0.25,
+  "2031": 0.285,
+  "2036": 0.46,
   "2040": 0.6,
   "2050": 1.0,
   "2070": 1.5
@@ -1365,6 +1375,21 @@
    "confiance": "moyenne",
    "min": null,
    "max": null
+  },
+  {
+   "cle": "efficience_deficit_agricole",
+   "libelle": "Efficience d'une économie d'eau agricole sur le déficit à Marquefave",
+   "categorie": "Eau",
+   "valeur": 0.12,
+   "unite": "",
+   "statut": "locale",
+   "source": "Eaucéa (2020), Analyse financière, économique et effets attendus du PTGA, p. 73 : 1 000 m³ prélevés en moins réduisent le déficit de 70 à 170 m³ (7 % sous 17 Mm³ consommés, 17 % vers 30 Mm³) ; valeur centrale retenue",
+   "annee": 2020,
+   "echelle": "Garonne Amont (Marquefave)",
+   "methode": "Modèle du PGE Garonne-Ariège (SMEAG), scénarios agricoles",
+   "confiance": "moyenne",
+   "min": 0.07,
+   "max": 0.17
   }
  ],
  "regles_repartition": [
@@ -1573,5 +1598,6 @@
  "marches_note": "Repris du démonstrateur (valeur générique) : à valider pour Garonne Amont",
  "intrants_note": "Repris du démonstrateur (valeur générique) : à valider pour Garonne Amont",
  "structures_note": "Repris du démonstrateur (valeur générique) : à valider pour Garonne Amont",
- "adaptations_note": "Repris du démonstrateur (valeur générique) : à valider pour Garonne Amont"
+ "adaptations_note": "Repris du démonstrateur (valeur générique) : à valider pour Garonne Amont",
+ "programme_fichier": "PTGE05009_ptga_2020.json"
 }

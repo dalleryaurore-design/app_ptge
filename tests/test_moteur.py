@@ -129,6 +129,11 @@ def test_van_formule():
     taux, N, D = CTX["taux_actualisation_collectif"], int(CTX["duree_analyse"]), ev["deploiement"]
     ech = S._echeancier(r["couts"]["par_levier"], N)
     van = sum(min(1, t / D) * ev["flux_eco"] / (1 + taux) ** t for t in range(1, N + 1)) - sum(ech[t] / (1 + taux) ** t for t in range(N + 1))
+    # valeur résiduelle des investissements non amortis en fin de période (amortissement linéaire depuis le dernier renouvellement)
+    vr = sum(d["capex"] * (((N - 1) // int(d["duree"])) * int(d["duree"]) + int(d["duree"]) - N) / int(d["duree"])
+             for d in r["couts"]["par_levier"].values() if d["capex"] > 0)
+    van += vr / (1 + taux) ** N
+    assert math.isclose(vr, ev["valeur_residuelle"], rel_tol=1e-9)
     assert math.isclose(van, ev["van_eco"], rel_tol=1e-9)
 
 

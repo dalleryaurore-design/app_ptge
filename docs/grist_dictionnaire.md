@@ -1,6 +1,6 @@
 # Dictionnaire du référentiel Grist « TERRITEAU – PTGE »
 
-*Généré depuis `referentiel_grist/schema.py` (schéma 1.0.0). Ne pas modifier à la main : modifier le schéma puis relancer `python -m referentiel_grist.documenter`.*
+*Généré depuis `referentiel_grist/schema.py` (schéma 1.1.0). Ne pas modifier à la main : modifier le schéma puis relancer `python -m referentiel_grist.documenter`.*
 
 Conventions : chaque table territoriale porte une colonne **PTGE** (référence directe), filtrée par les règles d'accès. Les tables **nationales** n'en ont pas et sont en lecture seule hors SGPE. **Statut de la donnée** (d'où vient-elle) et **statut de validation** (qu'en a décidé l'instance) sont distincts. Une valeur validée ne se modifie pas : on ajoute une nouvelle ligne (colonne *Remplace*, *Version* + 1). Volumes en m³ (unité canonique).
 
@@ -349,10 +349,46 @@ Points nodaux et stations de référence.
 | `Sous_bassin` | Référence → Sous_bassins |  | Sous-bassin. |
 | `DOE_m3s` | Numérique |  | Débit objectif d'étiage. |
 | `DCR_m3s` | Numérique |  | Débit de crise. |
+| `Indicateur_reference` | Texte |  | Indicateur de gestion retenu par le PTGE (ex. déficit quinquennal par rapport au DOE). |
+| `Defaillance_toleree` | Texte |  | Règle de défaillance du SDAGE (ex. DOE respecté 4 années sur 5). |
+| `Est_reference_PTGE` | Booléen |  | Point nodal qui sert d'indicateur hydrologique au PTGE (lu par TERRITEAU). |
 | `Source` | Référence → Sources |  | Source (table Sources). |
 | `Source_detail` | Texte |  | Précision sur la source. |
 | `Statut_validation` | Choix |  | Statut de validation (« à vérifier » par défaut à la création). Choix : proposé, en cours, validé, contesté, à vérifier, obsolète, rejeté. |
 | `Date_maj` | Date et heure |  | Dernière modification. |
+| `Commentaire` | Texte |  | Commentaire libre. |
+
+### Bilans_hydrologiques
+
+Déficits et bilans au point nodal lus dans les études (PGE, HMUC, PTGE) : historique, sans PTGE, avec PTGE, avec et sans changement climatique. Valeurs d'étude, distinctes des observations brutes.
+
+- Portée : territoriale
+- Règles d'accès : 8 règles de table, règles propres à `Statut_validation`
+
+| Champ | Type | Obligatoire | Description |
+|---|---|---|---|
+| `PTGE` | Référence → PTGE | oui | PTGE auquel la ligne est rattachée (obligatoire). |
+| `Station` | Référence → Points_nodaux | oui | Point nodal. |
+| `Indicateur` | Choix |  | Indicateur. Choix : déficit quinquennal (m³), déficit moyen (m³), déficit décennal (m³), années de défaillance sur 10, volume de soutien d'étiage (m³), jours sous DOE. |
+| `Situation` | Choix |  | Situation décrite. Choix : historique, sans PTGE, avec PTGE, effet du PTGE, autre. |
+| `Climat` | Choix |  | Climat de la simulation. Choix : observé, actuel, changement climatique. |
+| `Horizon` | Texte |  | Période ou horizon (ex. 1970-2016, 2030). |
+| `Valeur` | Numérique |  | Valeur (m³ pour les déficits, unité canonique). |
+| `Valeur_Mm3` | Numérique (formule) |  | Valeur en Mm³ (affichage). |
+| `Methode` | Texte |  | Modèle ou méthode (ex. modèle du PGE Garonne-Ariège, chronique glissante de 30 ans). |
+| `Livrable` | Référence → Livrables |  | Livrable d'où la valeur est tirée. |
+| `Page` | Texte |  | Page, tableau ou figure. |
+| `Unite` | Texte |  | Unité, si elle n'est pas fixée par le catalogue de l'indicateur. |
+| `Source` | Référence → Sources |  | Source de référence (table Sources). |
+| `Source_detail` | Texte |  | Précision sur la source (page, tableau, contact). |
+| `Statut_donnee` | Choix |  | Nature de la donnée : observée, locale, régionale, nationale, estimation, manquante. Choix : observée, locale, régionale, nationale, estimation, manquante. |
+| `Statut_validation` | Choix |  | Décision de l'instance : proposé, en cours, validé, contesté, à vérifier, obsolète, rejeté. « à vérifier » par défaut à la création. Choix : proposé, en cours, validé, contesté, à vérifier, obsolète, rejeté. |
+| `Annee_reference` | Entier |  | Année à laquelle se rapporte la valeur. |
+| `Date_collecte` | Date |  | Date de collecte ou de saisie. |
+| `Date_maj` | Date et heure |  | Dernière modification (mise à jour par l'application ou la formule de déclenchement). |
+| `Auteur` | Texte |  | Personne ou organisme qui a saisi la valeur. |
+| `Version` | Entier |  | Numéro de version de la valeur (1, 2, …). |
+| `Remplace` | Référence → Bilans_hydrologiques |  | Ligne (version précédente) que cette ligne remplace. |
 | `Commentaire` | Texte |  | Commentaire libre. |
 
 ### Observations_hydrologiques
@@ -810,6 +846,107 @@ Scénarios enregistrés (référence, scénarios d'ANALYSE, variantes de séance
 | `Identifiant_simulation` | Texte |  | Identifiant de la dernière simulation enregistrée. |
 | `Definition_complete` | Texte |  | Définition complète au format du moteur (JSON) pour rejouer le scénario. |
 | `Lien_TERRITEAU` | Texte (formule) |  | Ouvre le scénario dans l'application (droits vérifiés par l'application). |
+
+### Programme_actions
+
+Programme d'actions adopté, lu dans les livrables (fiches-actions) : coûts, maîtres d'ouvrage, effets annoncés. Source du scénario « PTGE adopté » de TERRITEAU. Saisi « à vérifier ».
+
+- Portée : territoriale · clé métier : `Code`
+- Règles d'accès : 8 règles de table, règles propres à `Statut_validation`
+
+| Champ | Type | Obligatoire | Description |
+|---|---|---|---|
+| `PTGE` | Référence → PTGE | oui | PTGE auquel la ligne est rattachée (obligatoire). |
+| `Programme` | Texte | oui | Programme (ex. PTGA Garonne Amont 2020-2025) : distingue un programme initial de sa révision. |
+| `Code` | Texte | oui | Numéro de la fiche-action (ex. C.1.3). |
+| `Intitule` | Texte |  | Intitulé de l'action. |
+| `Axe` | Texte |  | Axe ou volet du programme. |
+| `Sous_axe` | Texte |  | Sous-axe. |
+| `Nature` | Choix |  | Nature de l'action (sert à la traduire dans le moteur). Choix : économie d'eau, mobilisation de stock existant, nouveau stockage, substitution, solution fondée sur la nature, restauration des milieux, connaissance et suivi, gouvernance et animation, autre. |
+| `Usage` | Choix |  | Usage principalement concerné. Choix : irrigation, eau potable, industrie, hydroélectricité, milieux, tous usages. |
+| `Levier` | Référence → Leviers |  | Levier du moteur TERRITEAU correspondant (vide si aucun). |
+| `Maitre_ouvrage` | Texte |  | Maître(s) d'ouvrage. |
+| `Annee_debut` | Entier |  | Début. |
+| `Annee_fin` | Entier |  | Fin. |
+| `Cout_bas` | Numérique |  | Coût, hypothèse basse (€ HT, sur la durée du programme). |
+| `Cout_haut` | Numérique |  | Coût, hypothèse haute (€ HT). |
+| `Cout_fonctionnement_annuel` | Numérique |  | Coût de fonctionnement annuel après le programme (€/an), s'il est connu. |
+| `Economie_annuelle_m3` | Numérique |  | Économie d'eau annuelle annoncée (m³ prélevés en moins). |
+| `Economie_etiage_m3` | Numérique |  | Dont économie pendant l'étiage (m³). |
+| `Mobilisation_stock_m3` | Numérique |  | Volume mobilisé sur la ressource (stocks, soutien d'étiage, substitution) (m³). |
+| `Reduction_deficit_m3` | Numérique |  | Effet annoncé sur le déficit au point nodal (m³). |
+| `Point_nodal` | Référence → Points_nodaux |  | Point nodal de l'effet annoncé. |
+| `Avancement` | Choix |  | Avancement. Choix : prévu, engagé, réalisé, abandonné, piste à instruire. |
+| `Livrable` | Référence → Livrables |  | Livrable d'où l'action est tirée. |
+| `Page` | Texte |  | Page ou tableau. |
+| `Cout_moyen` | Numérique (formule) |  | Coût moyen (€ HT). |
+| `Source` | Référence → Sources |  | Source de référence (table Sources). |
+| `Source_detail` | Texte |  | Précision sur la source (page, tableau, contact). |
+| `Statut_donnee` | Choix |  | Nature de la donnée : observée, locale, régionale, nationale, estimation, manquante. Choix : observée, locale, régionale, nationale, estimation, manquante. |
+| `Statut_validation` | Choix |  | Décision de l'instance : proposé, en cours, validé, contesté, à vérifier, obsolète, rejeté. « à vérifier » par défaut à la création. Choix : proposé, en cours, validé, contesté, à vérifier, obsolète, rejeté. |
+| `Annee_reference` | Entier |  | Année à laquelle se rapporte la valeur. |
+| `Date_collecte` | Date |  | Date de collecte ou de saisie. |
+| `Date_maj` | Date et heure |  | Dernière modification (mise à jour par l'application ou la formule de déclenchement). |
+| `Auteur` | Texte |  | Personne ou organisme qui a saisi la valeur. |
+| `Version` | Entier |  | Numéro de version de la valeur (1, 2, …). |
+| `Remplace` | Référence → Programme_actions |  | Ligne (version précédente) que cette ligne remplace. |
+| `Commentaire` | Texte |  | Commentaire libre. |
+
+### Financements
+
+Plan de financement d'une action : un financeur par ligne (taux potentiel ou acquis).
+
+- Portée : territoriale
+- Règles d'accès : 8 règles de table, règles propres à `Statut_validation`
+
+| Champ | Type | Obligatoire | Description |
+|---|---|---|---|
+| `PTGE` | Référence → PTGE | oui | PTGE auquel la ligne est rattachée (obligatoire). |
+| `Action` | Référence → Programme_actions | oui | Action du programme. |
+| `Financeur` | Choix |  | Financeur. Choix : Agence de l'eau, Région, Département, État, FEADER, autre fonds européen, intercommunalité, maître d'ouvrage, usagers, autre. |
+| `Nom_financeur` | Texte |  | Nom (ex. Département de la Haute-Garonne). |
+| `Taux` | Numérique |  | Taux d'aide (0-1). |
+| `Montant` | Numérique |  | Montant (€), s'il est connu. |
+| `Nature_taux` | Choix |  | Nature. Choix : taux maximum potentiel, taux retenu, montant acquis. |
+| `Dispositif` | Texte |  | Dispositif d'aide (ex. AEAG 11e programme, PDR Midi-Pyrénées). |
+| `Grille` | Référence → Grilles_aides |  | Ligne de la grille d'aide nationale utilisée. |
+| `Source` | Référence → Sources |  | Source de référence (table Sources). |
+| `Source_detail` | Texte |  | Précision sur la source (page, tableau, contact). |
+| `Statut_donnee` | Choix |  | Nature de la donnée : observée, locale, régionale, nationale, estimation, manquante. Choix : observée, locale, régionale, nationale, estimation, manquante. |
+| `Statut_validation` | Choix |  | Décision de l'instance : proposé, en cours, validé, contesté, à vérifier, obsolète, rejeté. « à vérifier » par défaut à la création. Choix : proposé, en cours, validé, contesté, à vérifier, obsolète, rejeté. |
+| `Annee_reference` | Entier |  | Année à laquelle se rapporte la valeur. |
+| `Date_collecte` | Date |  | Date de collecte ou de saisie. |
+| `Date_maj` | Date et heure |  | Dernière modification (mise à jour par l'application ou la formule de déclenchement). |
+| `Auteur` | Texte |  | Personne ou organisme qui a saisi la valeur. |
+| `Version` | Entier |  | Numéro de version de la valeur (1, 2, …). |
+| `Remplace` | Référence → Financements |  | Ligne (version précédente) que cette ligne remplace. |
+| `Commentaire` | Texte |  | Commentaire libre. |
+
+### Grilles_aides
+
+Grilles d'aide des financeurs (taux maximum par type d'action), pour bâtir les plans de financement.
+
+- Portée : nationale
+- Règles d'accès : 3 règles de table, règles propres à `Statut_validation`
+
+| Champ | Type | Obligatoire | Description |
+|---|---|---|---|
+| `Financeur` | Choix |  | Financeur. Choix : Agence de l'eau, Région, Département, État, FEADER, autre fonds européen, intercommunalité, maître d'ouvrage, usagers, autre. |
+| `Nom_financeur` | Texte |  | Nom (ex. Agence de l'eau Adour-Garonne). |
+| `Programme` | Texte | oui | Programme ou règlement (ex. 12e programme 2025-2030). |
+| `Bassin` | Choix |  | Bassin (agences de l'eau). Choix : Adour-Garonne, Loire-Bretagne, Rhin-Meuse, Rhône-Méditerranée, Corse, Seine-Normandie, Artois-Picardie, Outre-mer. |
+| `Thematique` | Texte |  | Thématique ou ligne. |
+| `Type_action` | Texte |  | Type d'action aidée. |
+| `Nature_action` | Choix multiple |  | Natures d'action concernées. Choix : économie d'eau, mobilisation de stock existant, nouveau stockage, substitution, solution fondée sur la nature, restauration des milieux, connaissance et suivi, gouvernance et animation, autre. |
+| `Beneficiaires` | Texte |  | Bénéficiaires éligibles. |
+| `Taux_max` | Numérique |  | Taux maximum (0-1). |
+| `Plafond` | Texte |  | Plafond ou assiette. |
+| `Conditions` | Texte |  | Conditions d'éligibilité (zone, économie effective…). |
+| `Annee_debut` | Entier |  | Début de validité. |
+| `Annee_fin` | Entier |  | Fin de validité. |
+| `Source` | Référence → Sources |  | Source. |
+| `Source_detail` | Texte |  | Page, article de la délibération. |
+| `Statut_validation` | Choix |  | Statut. Choix : proposé, en cours, validé, contesté, à vérifier, obsolète, rejeté. |
 
 ### Scenario_leviers
 

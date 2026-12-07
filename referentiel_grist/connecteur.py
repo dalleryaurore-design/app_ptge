@@ -27,6 +27,8 @@ import secrets
 import sys
 from typing import Any, Dict, List, Optional, Tuple
 
+from .client import ErreurGrist
+
 ICI = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ICI not in sys.path:
     sys.path.insert(0, ICI)
@@ -148,7 +150,19 @@ def charger(g, code: str) -> Dict[str, Any]:
         "hypotheses_ref": g.lire("Hypotheses_ref"),
         "leviers_valeurs": [dict(r, _levier=lev.get(r.get("Levier"), {}).get("Code")) for r in g.lire("Leviers_valeurs", f)],
         "scenarios": g.lire("Scenarios", f),
+        **_programme(g, f, lev),
     }
+
+
+def _programme(g, f, lev) -> Dict[str, Any]:
+    """Programme d'actions, financements et point nodal (schéma 1.1.0) ; vide si le document n'a pas encore ces tables."""
+    try:
+        return {"programme": {"actions": g.lire("Programme_actions", f), "financements": g.lire("Financements", f),
+                              "points": g.lire("Points_nodaux", f), "bilans": g.lire("Bilans_hydrologiques", f),
+                              "leviers": {i: r.get("Code") for i, r in lev.items()},
+                              "livrables": {r["id"]: r.get("Titre") or "" for r in g.lire("Livrables", f)}}}
+    except (ErreurGrist, KeyError):
+        return {"programme": None}
 
 
 def jeton(r: Optional[Dict[str, Any]], champ: str = "Valeur_numerique") -> str:
@@ -293,6 +307,22 @@ def preremplir(dossier: Dict[str, Any]) -> Dict[str, Any]:
             d["scenarios"].append(sc)
         elif sc["id"] != "S0" or r.get("Statut_validation") == "validé":
             d["scenarios"][i] = sc
+
+    # Programme d'actions adopté et point nodal : Grist fait foi s'il en a un ; sinon le fichier de lecture du jeu de données
+    pg = dossier.get("programme") or {}
+    prog = None
+    if pg.get("actions"):
+        from moteur import programme as PR
+        prog = PR.depuis_grist(pg["actions"], pg["financements"], pg["points"], pg["bilans"], pg["leviers"], pg["livrables"])
+    if prog:
+        PR.appliquer(d, prog)
+        prov["programme"] = {"origine": "Grist", "statut": prog["statut"], "n": len(prog["actions"]), "nom": prog["programme"]}
+        if not prog["point_nodal"]["bilans"]:
+            manques.append("Point nodal : aucun déficit dans Bilans_hydrologiques – indicateur hydrologique non calculé")
+    elif d.get("point_nodal"):
+        prov["programme"] = {"origine": "fichier de lecture du livrable (pas encore dans Grist)", "statut": "à vérifier"}
+    else:
+        manques.append("Programme d'actions et déficit au point nodal : absents de Grist – pas de scénario « PTGE adopté »")
 
     d.setdefault("abaques", jeu)
     d["_grist"] = {"code": p["Code"], "ptge_id": p["id"], "nom": p.get("Nom"), "jeu": jeu, "gabarit_fictif": gabarit_fictif,

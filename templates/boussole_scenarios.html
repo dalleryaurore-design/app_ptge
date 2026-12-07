@@ -12,8 +12,31 @@
   <section class="fr-accordion fr-mb-1w">
     <h2 class="fr-accordion__title"><button class="fr-accordion__btn" aria-expanded="{{ 'true' if edit == s.id else 'false' }}" aria-controls="sc-{{ s.id }}">
       <span style="color:{{ couleur(s.id, loop.index0) }}">■</span>&nbsp;{{ s.id }} · {{ s.nom }}&nbsp;{{ m.scenario_badge(s) }}
-      {% if ev %}<span class="fr-text--sm fr-ml-2w">VAN {{ ev.van_eco|mill(1) }} M€ · coût public {{ ev.cout_public|mill(1) }} M€</span>{% endif %}</button></h2>
+      {% if ev %}<span class="fr-text--sm fr-ml-2w">VAN {{ ev.van_eco|mill(1) }} M€ · coût public {{ ev.cout_public|mill(1) }} M€</span>{% endif %}
+      {% set pn = (calc.res.get(s.id) or {}).get('point_nodal') %}{% if pn %}<span class="fr-text--sm fr-ml-2w">· déficit à {{ pn.point }} {{ pn.deficit|mill(1) }} Mm³</span>{% endif %}</button></h2>
     <div class="fr-collapse" id="sc-{{ s.id }}">
+      {% if s.origine == 'programme' %}
+      {% set prog = s.programme %}
+      <p class="fr-text--sm">{{ s.description }}</p>
+      <div class="fr-alert fr-alert--info fr-alert--sm fr-mb-2w"><p>Ce scénario est une <strong>donnée du PTGE</strong> : il se corrige dans le
+        référentiel Grist (page « Programme d'actions et financements »), pas ici. {{ s.a_valider }}</p></div>
+      {% if pn %}
+      <h3 class="fr-h6">Déficit d'étiage à {{ pn.point }} (année sèche 1 sur 5, DOE {{ pn.doe_m3s|n(0) }} m³/s)</h3>
+      <div class="fr-table tableau-compact"><table><caption>Décomposition du déficit (Mm³)</caption><tbody>
+        <tr><th>Déficit à usages actuels (horizon {{ calc.res[s.id].horizon }})</th><td class="num">{{ pn.reference_usages_actuels|mill(1) }}</td><td class="fr-text--xs">{{ pn.note_reference }}</td></tr>
+        <tr><th>− baisse des prélèvements agricoles × efficience</th><td class="num">{{ pn.effet_agricole|mill(2) }}</td><td class="fr-text--xs">{{ pn.baisse_prelevements_agricoles|mill(1) }} Mm³ prélevés en moins (calcul TERRITEAU) × {{ (pn.efficience*100)|round(0)|int }} % (hypothèse « efficience_deficit_agricole »)</td></tr>
+        <tr><th>− effets annoncés des actions du programme</th><td class="num">{{ pn.effet_actions|mill(1) }}</td><td class="fr-text--xs">{% for a in pn.actions %}{{ a.code }} {{ a.effet|mill(1) }}{% if not loop.last %} · {% endif %}{% endfor %}</td></tr>
+        <tr><th>= déficit résiduel</th><td class="num"><strong>{{ pn.deficit|mill(1) }}</strong></td><td class="fr-text--xs">{% if pn.respect %}DOE respecté ({{ pn.defaillance }}), marge {{ pn.marge|mill(1) }} Mm³{% else %}DOE non respecté 4 années sur 5 ({{ pn.defaillance }}){% endif %}</td></tr>
+      </tbody></table></div>
+      {% endif %}
+      <div class="fr-table tableau-compact"><table><caption>Actions du programme ({{ prog.actions|length }}) – {{ prog.source }}</caption>
+        <thead><tr><th>Code</th><th>Action</th><th>Nature</th><th>Prise en compte</th><th class="num">Coût moyen (k€ HT)</th><th class="num">Aides (plafond 80 %)</th><th class="num">Effet annoncé sur le déficit (Mm³)</th></tr></thead>
+        <tbody>{% for a in prog.actions %}<tr><td>{{ a.code }}</td><td class="fr-text--xs">{{ a.intitule }}</td><td class="fr-text--xs">{{ a.nature }}</td>
+          <td class="fr-text--xs">{% if a.traduite %}levier « {{ a.levier }} » (calculé par le moteur){% else %}coût et effet du livrable{% endif %}</td>
+          <td class="num">{{ (a.cout/1000)|n(0) if a.cout is not none else 'non chiffré' }}</td>
+          <td class="num">{{ (a.taux_aide*100)|round(0)|int }} %{% if a.taux_aide_brut > a.taux_aide %} <span class="fr-text--xs">({{ (a.taux_aide_brut*100)|round(0)|int }} % recensés)</span>{% endif %}</td>
+          <td class="num">{{ a.effet_deficit_m3|mill(2) if a.effet_deficit_m3 else '' }}</td></tr>{% endfor %}</tbody></table></div>
+      {% else %}
       <form method="post" action="{{ url_for('maj_scenario') }}">
         <input type="hidden" name="id" value="{{ s.id }}">
         <div class="fr-grid-row fr-grid-row--gutters">
@@ -47,6 +70,7 @@
           {% if s.id != 'S0' %}<li><button class="fr-btn fr-btn--tertiary fr-icon-delete-line fr-btn--icon-left" name="supprimer" value="1" onclick="return confirm('Supprimer ce scénario ?')">Supprimer</button></li>{% endif %}
         </ul>
       </form>
+      {% endif %}
     </div>
   </section>
   {% endfor %}

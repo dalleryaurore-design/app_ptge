@@ -27,6 +27,8 @@ import urllib.parse
 import urllib.request
 from typing import Any, Dict, Optional
 
+from . import programme as P
+
 ICI = os.path.dirname(os.path.abspath(__file__))
 DOSSIER = os.path.join(ICI, "..", "etat")
 _VERROU = threading.Lock()
@@ -160,7 +162,7 @@ def charger(data: Dict[str, Any]) -> Dict[str, Any]:
     with _VERROU:
         c = _CACHE.get(t)
         if c and (not grist_actif() or time.time() - c["t"] < DUREE_CACHE):
-            return copy.deepcopy(c["e"])
+            return P.synchroniser(copy.deepcopy(c["e"]), data)
         if grist_actif():
             e, row = _grist_lire(t)
             if e is None:
@@ -176,7 +178,7 @@ def charger(data: Dict[str, Any]) -> Dict[str, Any]:
                 _ecrire_fichier(t, e)
         e.setdefault("territoire", t)
         _CACHE[t] = {"e": e, "t": time.time(), "row": row}
-        return copy.deepcopy(e)
+        return P.synchroniser(copy.deepcopy(e), data)
 
 
 def _ecrire_fichier(t: str, e: Dict[str, Any]) -> None:

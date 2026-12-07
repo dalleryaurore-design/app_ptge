@@ -21,7 +21,7 @@ import json
 import os
 from typing import Any, Dict, List, Optional
 
-from . import courbes, exploitation, repartition
+from . import courbes, exploitation, programme as P, repartition
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 DONNEES = os.path.join(ICI, "..", "donnees")
@@ -50,11 +50,18 @@ def charger_donnees(territoire: Optional[str] = None) -> Dict[str, Any]:
     with open(os.path.join(DONNEES, TERRITOIRES[t]), encoding="utf-8") as f:
         d = json.load(f)
     d.setdefault("id", t)
+    P.charger_fichier(d, DONNEES)   # programme d'actions lu dans un livrable : point nodal et scénario « PTGE adopté »
     return d
 
 
 REFERENCE_DEFAUT = {"climat": "central", "marche": "tendanciel", "intrants": "tendanciel", "adaptation": "moderee",
-                    "structures": "tendance", "horizon": "2050", "regle": "uniforme"}
+                    "structures": "tendance", "horizon": "2050", "regle": "uniforme", "cadre": "long"}
+# Cadre d'analyse (décision Q5 du 07/12/2026) : long terme (durée d'analyse des hypothèses, état à l'horizon choisi) ou
+# programme d'actions sur 5 ou 10 ans à partir de 2026 (état 2031 ou 2036, durée 5 ou 10 ans, valeur résiduelle des
+# investissements non amortis comptée en fin de période).
+ANNEE_DEBUT_ANALYSE = 2026
+CADRES = {"long": ("Long terme (durée d'analyse des hypothèses)", None, None),
+          "p5": ("Programme sur 5 ans (2026-2031)", "2031", 5), "p10": ("Programme sur 10 ans (2026-2036)", "2036", 10)}
 
 
 def contexte(data: Dict[str, Any], valeurs: Optional[Dict[str, Any]] = None,
@@ -76,6 +83,11 @@ def contexte(data: Dict[str, Any], valeurs: Optional[Dict[str, Any]] = None,
         ctx[k] = float(hyp[k])
     ctx["eau"] = dict(data["eau"], energie_m3=ctx["prix_energie_m3"], redevance_m3=ctx["redevance_m3"])
     ctx["reference"] = dict(REFERENCE_DEFAUT, **(reference or {}))
+    _, h_cadre, n_cadre = CADRES.get(ctx["reference"].get("cadre") or "long", CADRES["long"])
+    if h_cadre and h_cadre in data["horizons"]:
+        ctx["reference"]["horizon"] = h_cadre
+        ctx["duree_analyse"] = float(n_cadre)
+        ctx["duree_analyse_privee"] = min(ctx["duree_analyse_privee"], float(n_cadre))
     ctx["leviers"] = {l["id"]: l for l in data["leviers"]}
     ctx["annees"] = data["annees_types"]
     ctx["abaques"] = courbes.lire_abaques(os.path.join(DONNEES, "abaques", data.get("abaques", data.get("id", "demo"))))
@@ -441,13 +453,14 @@ def simuler(ctx, scenario: Dict[str, Any], horizon: Optional[str] = None, regle:
     esp["nb_sous_seuil"] = sum(annees["mediane"]["types"][tid]["n"] for tid, x in types_esp.items() if x["sous_seuil"])
     return {"id": scenario.get("id"), "nom": scenario.get("nom"), "horizon": horizon, "leviers": lev,
             "ajustement_vp_pct": float(scenario.get("ajustement_vp_pct", 0) or 0),
-            "annees": annees, "esp": esp, "types_esp": types_esp, "couts": couts_actions(ctx, lev, annees)}
+            "annees": annees, "esp": esp, "types_esp": types_esp, "programme": scenario.get("programme"),
+            "couts": couts_actions(ctx, lev, annees, scenario.get("programme"))}
 
 
 # ---------------------------------------------------------------------------------------------
 # Coûts des actions et bilans par acteur
 # ---------------------------------------------------------------------------------------------
-def couts_actions(ctx, lev, annees) -> Dict[str, Any]:
+def couts_actions(ctx, lev, annees, prog=None) -> Dict[str, Any]:
     """Investissements, fonctionnement et aides par levier, à l'échelle du territoire."""
     med = annees["mediane"]
     par_levier: Dict[str, Dict[str, float]] = {}
@@ -479,6 +492,8 @@ def couts_actions(ctx, lev, annees) -> Dict[str, Any]:
         p, c = lev["fuites_aep"], L["fuites_aep"]["couts"]
         par_levier["fuites_aep"] = {"capex": c["capex_total"], "aide_capex": c["capex_total"] * p["aide"],
                                     "om": 0.0, "aide_om": 0.0, "duree": c["duree"], "porteur": "Collectivités (eau potable)"}
+    if P.couts(prog):   # actions du programme non traduites en leviers : coût du livrable, aides plafonnées à 80 %
+        par_levier["programme"] = P.couts(prog, ctx["duree_analyse"])
     om_ouvrages = sum(par_levier[k]["om"] for k in ("retenue", "reut", "fuites_aep") if k in par_levier)
     retenue = None
     if "retenue" in par_levier:
@@ -515,6 +530,23 @@ def _echeancier(par_levier, N, filtre=None, net=False):
     return ech
 
 
+def _residuel(par_levier, N, filtre=None, net=False) -> float:
+    """Valeur résiduelle en fin de période (année N) des investissements non amortis : amortissement linéaire sur la
+    durée de vie, à partir du dernier renouvellement (guide INRAE : valeur résiduelle des actifs en fin d'analyse)."""
+    v = 0.0
+    for lid, d in par_levier.items():
+        if filtre and not filtre(lid, d):
+            continue
+        montant = d["capex"] - (d["aide_capex"] if net else 0.0)
+        if montant <= 0 or N <= 0:
+            continue
+        duree = max(int(d["duree"]), 1)
+        reste = ((N - 1) // duree) * duree + duree - N
+        if reste > 0:
+            v += montant * reste / duree
+    return v
+
+
 def evaluer(ctx, res: Dict[str, Any], ref: Dict[str, Any]) -> Dict[str, Any]:
     """Écarts à la référence et indicateurs économiques et financiers."""
     d = {k: res["esp"][k] - ref["esp"][k] for k in res["esp"]}
@@ -528,6 +560,8 @@ def evaluer(ctx, res: Dict[str, Any], ref: Dict[str, Any]) -> Dict[str, Any]:
     flux_eco = d["va"] + d["eau_transfert"] + d["va_filieres"] - couts["om_ouvrages"]
     ech = _echeancier(couts["par_levier"], N)
     van_eco = sum(ramp(t) * flux_eco / (1 + r) ** t for t in range(1, N + 1)) - sum(ech[t] / (1 + r) ** t for t in range(N + 1))
+    residuel = _residuel(couts["par_levier"], N)
+    van_eco += residuel / (1 + r) ** N
     van_induit = van_eco + sum(ramp(t) * d["tertiaire"] / (1 + r) ** t for t in range(1, N + 1))
 
     rp, Np = ctx["taux_actualisation_prive"], int(ctx["duree_analyse_privee"])
@@ -536,6 +570,7 @@ def evaluer(ctx, res: Dict[str, Any], ref: Dict[str, Any]) -> Dict[str, Any]:
                     - ref["types_esp"][tid]["ebe"] * ref["annees"]["mediane"]["types"][tid]["n"] for tid in irrigants)
     ech_p = _echeancier(couts["par_levier"], Np, filtre=lambda lid, x: x["porteur"] == "Exploitants", net=True)
     van_priv = sum(ramp(t) * d_ebe_irr / (1 + rp) ** t for t in range(1, Np + 1)) - sum(ech_p[t] / (1 + rp) ** t for t in range(Np + 1))
+    van_priv += _residuel(couts["par_levier"], Np, filtre=lambda lid, x: x["porteur"] == "Exploitants", net=True) / (1 + rp) ** Np
 
     aides_ech = [0.0] * (N + 1)
     for lid, x in couts["par_levier"].items():
@@ -565,7 +600,7 @@ def evaluer(ctx, res: Dict[str, Any], ref: Dict[str, Any]) -> Dict[str, Any]:
     return {"delta": d, "delta_annees": d_annees, "flux_eco": flux_eco, "van_eco": van_eco, "van_induit": van_induit,
             "van_privee": van_priv, "delta_ebe_irrigants": d_ebe_irr, "cout_public": cout_public,
             "cout_annuel": cout_annuel, "vol_economise": vol_economise, "vol_mobilise": vol_mobilise,
-            "vol_gagne": vol_gagne, "cout_m3": cout_m3, "deploiement": deploiement, "ecarts_revenu_pct": dist,
+            "vol_gagne": vol_gagne, "cout_m3": cout_m3, "deploiement": deploiement, "valeur_residuelle": residuel, "duree": N, "ecarts_revenu_pct": dist,
             "equite": eq, "capex": couts["capex"], "aides": couts["aide_capex"], "om": couts["om"]}
 
 
