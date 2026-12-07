@@ -72,6 +72,24 @@ def charger_ptge_grist(code: str) -> dict:
     return data
 
 
+FORMULAIRES_DEF = [("volumes", "Volumes d'eau", "prélevable, autorisé, prélevé… en m³, avec sa source"),
+                   ("agricoles", "Données agricoles", "exploitations types : SAU, irrigation, matériel, efficience"),
+                   ("economie", "Références économiques", "produit, charges, EBE, revenu par type"),
+                   ("infrastructures", "Infrastructures", "retenues, réseaux collectifs, coûts"),
+                   ("livrables", "Dépôt d'un livrable", "études, comptes rendus, arrêtés")]
+
+
+def formulaires() -> list:
+    """Liens de partage des formulaires Grist, lus dans la variable GRIST_FORMULAIRES (JSON {clé: adresse}) : jamais dans
+    le dépôt public, pour ne pas les exposer à des envois indésirables. Seules les adresses https sont retenues."""
+    try:
+        liens = json.loads(os.environ.get("GRIST_FORMULAIRES") or "{}")
+    except ValueError:
+        return []
+    return [{"cle": k, "titre": t, "objet": o, "url": liens[k]} for k, t, o in FORMULAIRES_DEF
+            if isinstance(liens.get(k), str) and liens[k].startswith("https://")]
+
+
 def auteur() -> str:
     u = session.get("utilisateur") or {}
     return u.get("nom") or u.get("email") or "utilisateur"
@@ -657,7 +675,7 @@ def _nombre(txt):
 
 @app.route("/analyse/donnees")
 def donnees():
-    return render_template("boussole_donnees.html", page="donnees", espace="boussole", e=etat(),
+    return render_template("boussole_donnees.html", page="donnees", espace="boussole", e=etat(), formulaires=formulaires(),
                            message=request.args.get("message"), erreurs=request.args.getlist("erreur"))
 
 

@@ -28,6 +28,19 @@
   </div>
   {% endif %}
 
+  {% if formulaires %}
+  <div class="panneau fr-mb-3w">
+    <h2 class="fr-h5">Compléter le référentiel national</h2>
+    <p class="fr-text--sm">Ces formulaires ajoutent une ligne dans le référentiel Grist{% if GRIST_PTGE %} : choisissez le PTGE <strong>{{ GRIST_PTGE.nom }}</strong>{% endif %}.
+      Chaque réponse arrive au statut « à vérifier » : une personne habilitée la contrôle avant qu'elle soit utilisée dans les calculs.
+      Précisez dans le commentaire le sous-bassin, l'OUGC ou le type d'exploitation concerné.</p>
+    <ul class="fr-btns-group fr-btns-group--inline-md fr-btns-group--sm fr-btns-group--icon-left">
+      {% for f in formulaires %}<li><a class="fr-btn fr-btn--secondary fr-icon-edit-line" href="{{ f.url }}" target="_blank" rel="noopener"
+        title="{{ f.titre }} – {{ f.objet }} (nouvel onglet)">{{ f.titre }}</a></li>{% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+
   <div class="fr-grid-row fr-grid-row--gutters">
     <div class="fr-col-12 fr-col-lg-7">
       <div class="panneau">

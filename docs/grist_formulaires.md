@@ -37,6 +37,16 @@ Points d'attention :
 - **Volumes.** Le volume se saisit **en m³**, jamais en Mm³. Mettre dans la description du champ : « en m³ (1 Mm³ = 1 000 000 m³) ».
 - **Statut de la donnée.** Il est obligatoire, car une estimation ne doit jamais passer pour une observation.
 
+## Afficher les formulaires dans TERRITEAU
+
+Les liens apparaissent dans ANALYSE > « Données et territoire », dans l'encadré « Compléter le référentiel national ». Ils sont lus dans la variable d'environnement `GRIST_FORMULAIRES` (Render > Environment), jamais dans le dépôt public :
+
+```
+{"volumes": "https://…", "agricoles": "https://…", "economie": "https://…", "infrastructures": "https://…", "livrables": "https://…"}
+```
+
+Un formulaire absent de la variable n'est pas affiché. Seules les adresses commençant par `https://` sont retenues.
+
 ## Après une réponse
 
 Les réponses arrivent dans la page correspondante (4. Volumes, 5. Économie agricole, etc.) avec le statut « à vérifier ». Pour les retrouver, filtrer la colonne *Statut validation*.
