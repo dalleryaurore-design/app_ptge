@@ -45,6 +45,39 @@ def referentiel() -> Dict[str, Any]:
     return _REF
 
 
+def empreinte() -> str:
+    """Empreinte des valeurs du référentiel (clé du cache de calcul : une valeur changée dans Grist invalide les résultats)."""
+    import hashlib
+    R = referentiel()
+    vals = [(b, o, p, x.get("valeur")) for b in ("equipement", "acces") for o, ps in R[b].items() for p, x in ps.items()]
+    vals += [(b, p, x.get("valeur")) for b in ("redevance", "energie") for p, x in R[b].items()]
+    return hashlib.sha1(json.dumps(vals, default=str).encode()).hexdigest()[:12]
+
+
+def appliquer_grist(lignes: List[Dict[str, Any]]) -> int:
+    """Remplace les valeurs du référentiel par celles de la table Grist « Referentiel_irrigation » (codes bloc.objet.paramètre).
+    Valeurs nationales : elles valent pour tous les PTGE. Renvoie le nombre de valeurs appliquées."""
+    R = referentiel()
+    n = 0
+    for r in lignes:
+        code, v = r.get("Code") or "", r.get("Valeur")
+        if not isinstance(v, (int, float)):
+            continue
+        morceaux = code.split(".")
+        bloc = morceaux[0]
+        if bloc in ("redevance", "energie") and len(morceaux) == 2:
+            cible = R.get(bloc, {}).get(morceaux[1])
+        elif len(morceaux) == 3:
+            cible = R.get(bloc, {}).get(morceaux[1], {}).get(morceaux[2])
+        else:
+            cible = None
+        if isinstance(cible, dict):
+            cible["valeur"] = v
+            cible["origine"] = "Grist"
+            n += 1
+    return n
+
+
 def _v(bloc: Dict[str, Any], objet: str, code: str, defaut: float = 0.0) -> float:
     try:
         return float(bloc[objet][code]["valeur"])
@@ -238,6 +271,45 @@ def charges_irrigation_ha(materiel: Dict[str, float]) -> Dict[str, float]:
             "main_oeuvre": sum(_v(eq, n, "mo_eur_ha") * p for n, p in materiel.items()) / tot}
 
 
+# Levier « efficience » : conversion d'une part du parc de matériel vers un matériel plus efficient (référentiel v3)
+MATERIELS_CIBLES = ("Pivot", "Rampe", "Goutte-à-goutte surfacique", "Goutte-à-goutte enterré")
+
+
+def conversion_parc(materiel: Dict[str, float], cible: str, adoption: float) -> Optional[Dict[str, Any]]:
+    """Une part ``adoption`` de chaque matériel moins efficient que ``cible`` est remplacée par ``cible``.
+    Renvoie le parc après conversion, la part de surface convertie, l'efficience moyenne avant et après (moyenne pondérée
+    par la surface, comme l'efficience des types), le coût d'investissement et la durée de vie du matériel cible,
+    et les écarts d'entretien et de main-d'œuvre par hectare converti. None si le parc est inconnu."""
+    eq = referentiel()["equipement"]
+    tot = sum(float(v) for v in (materiel or {}).values())
+    if tot <= 0 or cible not in eq:
+        return None
+    avant = {k: float(v) / tot for k, v in materiel.items()}
+    apres = dict(avant)
+    e_c = _v(eq, cible, "efficience")
+    conv = {}
+    for m, p in avant.items():
+        if m != cible and _v(eq, m, "efficience", 1.0) < e_c:
+            x = p * adoption
+            apres[m] -= x
+            apres[cible] = apres.get(cible, 0.0) + x
+            conv[m] = x
+    part = sum(conv.values())
+    eff = lambda parc: sum(_v(eq, m, "efficience") * p for m, p in parc.items())  # noqa: E731
+    moy = lambda f: sum(x * (f(cible) - f(m)) for m, x in conv.items()) / part if part else 0.0  # noqa: E731
+    # énergie de pompage par m³ selon la pression de service (INRAE 2020, pompage individuel) : rapport parc après / avant,
+    # 1 si un matériel du parc n'a pas de valeur
+    kwh = lambda parc: sum(_v(eq, m, "energie_kwh_m3") * p for m, p in parc.items())  # noqa: E731
+    connu = all(_v(eq, m, "energie_kwh_m3") > 0 for m in apres if apres[m] > 1e-12)
+    f_en = kwh(apres) / kwh(avant) if connu and kwh(avant) > 0 else 1.0
+    return {"cible": cible, "parc_avant": avant, "parc_apres": apres, "converti": conv, "part_convertie": part,
+            "facteur_energie": f_en,
+            "efficience_avant": eff(avant), "efficience_apres": eff(apres),
+            "capex_ha": _v(eq, cible, "capex_ha"), "duree": _v(eq, cible, "duree_vie", 15.0),
+            "delta_entretien_ha": moy(lambda m: maintenance_ha(eq, m)),
+            "delta_main_oeuvre_ha": moy(lambda m: _v(eq, m, "mo_eur_ha"))}
+
+
 # ---------------------------------------------------------------------------------------------
 # Compte de résultat d'une exploitation type au format de l'annexe 5 du guide INRAE (2019, p. 116-120)
 # ---------------------------------------------------------------------------------------------
@@ -289,7 +361,8 @@ def compte_resultat(sim: Dict[str, Any], t: Dict[str, Any], part_ci_structure: f
                             "eau_ha": l["eau"] / ha if ha else 0.0, "marge_brute_ha": l["marge_brute"] / ha if ha else 0.0})
     cs = sim["charges_structure"]
     non_ci = (1 - part_ci_structure) * cs
-    va_add = sim["ebe"] - sim["aides"] + non_ci
+    sal = sim.get("mo_salariee_var", 0.0)   # charges de personnel de l'irrigation : rémunération du travail, donc dans la VA
+    va_add = sim["ebe"] - sim["aides"] + non_ci + sal
     return {
         "cultures": lignes_cult, "postes_ope": list(zip(POSTES_OPE, det_tot)), "ope_non_detaille": non_detaille,
         # cascade de l'annexe 5 : l'irrigation forfaitaire (part fixe ASA) et l'atelier d'élevage entrent dans la marge brute
@@ -298,6 +371,7 @@ def compte_resultat(sim: Dict[str, Any], t: Dict[str, Any], part_ci_structure: f
         "eau_transfert": sim["eau_transfert"], "part_fixe": sim["part_fixe"], "atelier_charges": sim["atelier_charges"],
         "marge_brute": sim["marge_brute"] + sim["atelier_produit"] - sim["atelier_charges"] - sim["part_fixe"], "charges_structure": cs, "structure_ci": part_ci_structure * cs,
         "structure_non_ci": non_ci, "leviers_om": sim["leviers_om"], "maintenance_irrigation_var": sim.get("maintenance_irrigation_var", 0.0),
+        "mo_salariee_var": sal, "travail_familial_libere": sim.get("travail_familial_libere", 0.0),
         "aides": sim["aides"], "ebe": sim["ebe"], "revenu": sim["revenu"],
         "annuites": sim["ebe"] - sim["revenu"],   # annuités RICA + annuités nettes des investissements des leviers
         "va": sim["va"], "va_additive": va_add, "ecart_va": va_add - sim["va"],

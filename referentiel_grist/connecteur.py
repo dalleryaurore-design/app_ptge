@@ -151,7 +151,17 @@ def charger(g, code: str) -> Dict[str, Any]:
         "leviers_valeurs": [dict(r, _levier=lev.get(r.get("Levier"), {}).get("Code")) for r in g.lire("Leviers_valeurs", f)],
         "scenarios": g.lire("Scenarios", f),
         **_programme(g, f, lev),
+        "referentiel_irrigation": _lire_facultatif(g, "Referentiel_irrigation"),
+        "livrables": _lire_facultatif(g, "Livrables", f),
     }
+
+
+def _lire_facultatif(g, table: str, filtre: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
+    """Table ajoutée par une version récente du schéma : vide si le document ne l'a pas encore."""
+    try:
+        return g.lire(table, filtre) if filtre else g.lire(table)
+    except (ErreurGrist, KeyError):
+        return []
 
 
 def _programme(g, f, lev) -> Dict[str, Any]:
@@ -324,10 +334,25 @@ def preremplir(dossier: Dict[str, Any]) -> Dict[str, Any]:
     else:
         manques.append("Programme d'actions et déficit au point nodal : absents de Grist – pas de scénario « PTGE adopté »")
 
+    # Référentiel de coûts de l'irrigation (v3) : Grist fait foi (valeurs nationales, hors lignes obsolètes ou rejetées)
+    ri = [r for r in dossier.get("referentiel_irrigation") or [] if r.get("Statut_validation") not in EN_VIGUEUR_EXCLUS]
+    if ri:
+        from moteur import financier as FI
+        n = FI.appliquer_grist(ri)
+        prov["referentiel_irrigation"] = {"origine": "Grist", "n": n,
+                                          "valides": sum(1 for r in ri if r.get("Statut_validation") == "validé")}
+    else:
+        manques.append("Référentiel de coûts de l'irrigation absent de Grist : valeurs du fichier de l'application (v3)")
     d.setdefault("abaques", jeu)
     d["_grist"] = {"code": p["Code"], "ptge_id": p["id"], "nom": p.get("Nom"), "jeu": jeu, "gabarit_fictif": gabarit_fictif,
                    "provenance": prov, "manques": manques, "jetons": jetons, "valeurs": valeurs, "leviers_locaux": leviers_locaux,
                    "charge_le": maintenant()}
+    # Livrables du PTGE (cadrage) : le lien public sert au téléchargement ; une pièce jointe Grist n'est jamais exposée
+    # directement au navigateur (la clé reste côté serveur)
+    d["livrables"] = [{"id": r["id"], "type": r.get("Type") or "", "titre": r.get("Titre") or "", "date": r.get("Date"),
+                       "auteur": r.get("Auteur_ou_bureau_etudes") or "", "url": r.get("URL") or r.get("URL_stockage") or "",
+                       "fichier": bool(r.get("Fichier")), "statut": r.get("Statut") or ""}
+                      for r in dossier.get("livrables") or []]
     return d
 
 

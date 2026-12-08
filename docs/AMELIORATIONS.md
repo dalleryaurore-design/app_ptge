@@ -243,7 +243,7 @@ Les commentaires de plus de 300 caractères ont été tronqués : le texte compl
 - Partie 0 : année zéro paramétrable, coût de l'étude en €/ha irrigué, c€/m³ et €/exploitation, niveau d'analyse selon les seuils RMC.
 - Partie 1 : représentativité de la typologie et classes de déficit d'été (CropWat) par sous-bassin ; comptes des types au format annexe 5.
 - Partie 2 : volume modélisé comparé à la BNPE 2018 par sous-bassin.
-- Partie 3 : majoration ERC (hypothèse `majoration_erc_pct`, 10 % provisoire, testée en sensibilité).
+- Partie 3 : majoration ERC (hypothèse `majoration_erc_pct`, 10 %, fourchette 5 à 16 % tirée de la littérature : voir plus bas).
 - Partie 4 : TRI, temps de retour, taux d'aide d'équilibre, récupération des coûts (taux 1 et 2, retenue et REUT), scénarios optimiste / pessimiste, Monte-Carlo (100 tirages à la demande).
 - Partie 5 : dépenses phytosanitaires (répartition annexe 5), pondération du COPIL.
 - Partie 6 : actions écartées et motif, conditions d'un FNTA positif, date et instance de validation des hypothèses.
@@ -253,4 +253,70 @@ Les commentaires de plus de 300 caractères ont été tronqués : le texte compl
 - Coût de l'eau par type selon sa source (v3) : énergie y compris remplissage pompé, redevance par catégorie (ZRE, retenue collinaire et retenue par pompage en catégorie 1), ASA. Entretien du matériel compté sur l'écart de surface irriguée.
 - `financier.py` : maintenance en % du CAPEX si l'unité l'indique, dimensionnement par unités (pivot), règle de la retenue par pompage.
 - Tests : `tests/test_annexe5_v3.py` (26), connecteur 59.
-- Restent à faire : déficit de printemps, VAN par secteur (lots 4 et 6), corrélations Monte-Carlo, hausse relative de l'énergie, IFT.
+- Restent à faire : déficit de printemps, VAN par secteur (lots 4 et 6), corrélations Monte-Carlo, hausse relative de l'énergie.
+
+## Référentiel de coûts de l'irrigation (v3) dans Grist et coûts ERC (07/12/2026)
+
+**Référentiel v3 dans Grist**
+- Nouvelle table nationale `Referentiel_irrigation` (schéma 1.2.0) : 172 valeurs (matériel 38, accès à la ressource 26, redevances 7, énergie 1, cultures 100), chacune reliée à sa source dans la table `Sources` (30 références ajoutées : CDAF 2025, Arvalis 2018, Serra-Wittling et Molle 2017, AEAG 2025…), avec le détail du calcul (« Precision ») et l'usage dans TERRITEAU.
+- Le connecteur lit la table à l'ouverture d'un PTGE : les valeurs de Grist remplacent celles du fichier `irrigation_v3.json` (repli si la table est absente) ; les lignes obsolètes ou rejetées sont ignorées ; une valeur validée n'est jamais réécrite par `construire.py`. Le cache de calcul tient compte des valeurs du référentiel.
+- Les données de cultures (rendements, Kc, prix) sont versées pour mémoire : TERRITEAU utilise ses propres références agronomiques.
+- Levier « efficience » calculé à partir du parc de matériel de chaque type (fait le 07/12/2026, voir ci-dessous).
+
+**Coûts ERC (littérature)**
+- 5 à 10 % du coût total de l'opération : estimations remises à la commission d'enquête du Sénat, reprises par le CGEDD (rapport n° 011090-01, sept. 2017, § 1.4.5, p. 17), « avec de grosses variations d'un projet à l'autre » ; compensation par l'offre de 40 000 €/ha en France.
+- Barrage de Sivens (retenue en zone humide) : mesures compensatoires estimées à 1,17 M€ (13 ha de zones humides détruits, 19,5 ha compensés), sur 8,44 M€ engagés compensation comprise, soit environ 16 % du reste du projet (CGEDD, rapport n° 009953-01, oct. 2014, p. 27 et 31). La note de bas de page indique que ce montant comprend les acquisitions, la reconquête des milieux, 10 ans d'entretien et le suivi, alors que le texte dit « hors acquisitions foncières » : à vérifier.
+- Hypothèse retenue : 10 % (min 5, max 16), testée en sensibilité (16 % contre 5 %). À remplacer par le coût des mesures de l'étude d'impact du projet quand elle existe (études d'impact de retenues de substitution en Adour-Garonne à recueillir).
+
+**Levier « efficience » calculé sur le parc de matériel (07/12/2026)**
+- Le levier devient « Conversion du matériel d'irrigation » avec un paramètre « matériel cible » (pivot par défaut, rampe, goutte-à-goutte de surface ou enterré), choisi dans Animation.
+- Pour chaque type, une part « adoption » des matériels moins efficients que la cible est remplacée (`financier.conversion_parc`). Effet : efficience moyenne du parc recalculée (référentiel v3). Coût : coût à l'hectare de la cible × hectares convertis, durée de vie de la cible, écart d'entretien. Le gain ou la perte de main-d'œuvre est affiché, hors EBE (en grande partie du travail familial).
+- Garonne Amont : S1 convertit 2 361 ha d'enrouleurs en pivots, 5,0 M€ sur 25 ans (au lieu de 6,1 M€ sur 15 ans appliqués à tous les hectares, pivots compris) ; VAN économique de S1 −12,3 M€ au lieu de −18,7 M€, S3 −24,4 M€ au lieu de −28,6 M€ ; volume économisé inchangé.
+- Si le parc d'un type est inconnu (jeu de démonstration), l'ancienne méthode s'applique (efficience cible, 1 800 €/ha, 15 ans).
+- Écart d'énergie selon la pression de service (ajouté le 07/12/2026) : consommations mesurées en pompage individuel électrique (enrouleur 0,54 ; pivot et rampe 0,43 ; goutte-à-goutte 0,14 kWh/m³), Serra-Wittling et Molle, INRAE 2020, tableau 17 p. 46 (vérifié sur le rapport, HAL hal-03169465) ; économies indicatives du tableau 18 p. 45 : 20 % de l'enrouleur au pivot, 70 % vers le goutte-à-goutte. L'énergie par m³ du type est multipliée par le rapport des consommations du parc après et avant ; l'énergie de remplissage d'une retenue ne change pas ; l'ASA n'est pas concernée (énergie dans son tarif). Effet : VAN de S1 −11,5 M€ au lieu de −12,3 M€, S3 −23,8 M€ au lieu de −24,4 M€.
+- Non pris en compte : valeur de revente du matériel remplacé, coût de pivots non divisibles sur de petites parcelles.
+
+**Main-d'œuvre du levier « efficience » : méthode et choix théoriques (07/12/2026)**
+
+*Données.* Coût de la main-d'œuvre d'irrigation par matériel en €/ha/an, valorisé au barème du référentiel v3 (Arvalis 2018 : pose, dépose, temps de campagne) : enrouleur 57, pivot et rampe 4, goutte-à-goutte de surface 190, couverture intégrale 166. Goutte-à-goutte enterré corrigé de 53 à 26 €/ha/an : 57 × (1 − 55 %), d'après l'économie de temps de 55 % de l'enrouleur au goutte-à-goutte enterré (Serra-Wittling et Molle, INRAE 2020, tableau 22 p. 54, hors installation initiale) ; l'ancienne valeur comptait une pose et une dépose chaque année, sans objet pour un réseau enterré à demeure. Le même tableau confirme l'ordre de grandeur du pivot (−95 % de temps contre −93 % dans la v3).
+
+*Calcul.* Écart de main-d'œuvre = (coût du matériel cible − coût de l'ancien) × hectares convertis. Il est partagé selon la part salariée des UTA du type, (UTA totales − UTA familiales) / UTA totales, tirée des données RICA du type (Garonne Amont : T1 25 %, T2 31 %, T3 16 %, T4 38 %).
+
+*Choix théoriques.*
+1. **Part salariée** : c'est une variation de charges de personnel. Elle entre dans l'EBE, donc dans le revenu et la VAN des irrigants. Elle n'entre pas dans la valeur ajoutée : la VA « rémunère le travail » (salaires, revenus d'exploitation, frais financiers, taxes : guide INRAE 2019, p. 71). Un salaire en moins ne détruit ni ne crée de richesse ; il change le partage de la VA entre l'exploitant et le salarié. Dans le compte de l'annexe 5, la VA additive réintègre ces salaires (VA = EBE − aides + charges de structure hors consommations intermédiaires + salaires de l'irrigation).
+2. **Part familiale** : pas de dépense, donc pas d'effet sur l'EBE. C'est du temps libéré pour l'exploitant et sa famille. Dans le cadre du guide (VAN économique fondée sur la VA, emploi suivi comme indicateur distinct), il n'entre pas dans la VAN : il est affiché dans la fiche d'examen du scénario, en euros au barème.
+3. **Variante coûts-bénéfices** : une analyse coûts-bénéfices stricte compterait le temps libéré à son coût d'opportunité, c'est-à-dire ce qu'il permet de produire ou de gagner ailleurs. Ce coût est incertain : élevé en été, quand l'irrigation concurrence les autres travaux, faible si le temps libéré n'a pas d'autre usage marchand. L'hypothèse `valorisation_travail_familial_pct` (0 % par défaut, de 0 à 100 %) permet de l'ajouter à la VAN économique et à la VAN des irrigants ; elle figure dans l'analyse de sensibilité (100 % contre 0 %). C'est une convention de méthode : elle n'est pas tirée au hasard dans le Monte-Carlo.
+4. **Emplois** : la main-d'œuvre économisée n'est pas convertie en emplois perdus : le temps libéré reste dans l'exploitation (agrandissement, autres ateliers), et le nombre d'UTA du type n'est pas modifié.
+
+*Résultats Garonne Amont* (S1 : 2 361 ha d'enrouleurs passés au pivot) : 29 k€/an de salaires en moins (EBE) et 96 k€/an de travail familial libéré. VAN économique −11,5 M€ (cadre du guide), −9,4 M€ en variante à 100 % ; VAN des irrigants −5,8 M€, −5,0 M€ en variante. S3 : VAN économique −23,8 M€, −22,4 M€ en variante.
+
+*Limites.* Le barème €/ha d'Arvalis mélange temps et taux horaire : le nombre d'heures libérées n'est pas affiché. Le temps d'installation initiale du pivot ou du goutte-à-goutte enterré n'est pas compté (comme dans le tableau 22 de l'INRAE).
+
+## Améliorations possibles
+
+- **IFT (indicateur de fréquence de traitement)** : la partie 5 affiche la dépense phytosanitaire en euros (répartition de l'annexe 5). Ajouter l'IFT par culture et par type (références Agreste, enquête Pratiques culturales en grandes cultures) pour mesurer la pression phytosanitaire indépendamment des prix, et suivre son évolution entre scénarios.
+
+## Refonte de l'interface (07/12/2026)
+
+Demandée par l'utilisatrice (commentaires page par page). Fait :
+
+- **En-tête** : logo entier + titre « TERRITEAU Prototype Outil d'aide à l'analyse socio-économique et à la concertation des PTGE » ; sélecteur « PTGE » réduit ; « Se connecter / s'inscrire » ; puis Accueil, Analyse, Animation. Bandeau jaune « Document de travail » retiré.
+- **Accueil** : titre → frise de la démarche (Gest'eau) → carte pleine largeur du périmètre descriptif (shapefile Gest'eau, `donnees/perimetres/gesteau/`, données publiques Sandre) → Synthèse du territoire (gouttes de source, « à renseigner » cliquable vers le formulaire Grist pour la personne connectée) → statu quo | scénarios analysés → prochaines étapes. Boutons Analyser / Préparer un atelier et colonnes validé / à discuter / engagements retirés de l'accueil. Le rappel « les scénarios ne prédisent pas l'avenir » est passé dans la construction des scénarios (Animation et Analyse).
+- **Analyse** : navigation par liens simples (les menus DSFR ne répondaient pas) ; bandeau bleu retiré ; « Ce que demande le guide » en bas de chaque page, petit, fond gris. Modification réservée aux personnes connectées (`PEUT_MODIFIER`).
+  - 0. Cadrage : livrables du PTGE (table Grist `Livrables`), l'analyse économique existante en tête.
+  - 1. Année zéro : chiffres, carte directe avec choix de l'indicateur et légende de calcul, périmètre dépliable, une case par exploitation type (fiche pleine largeur avec gouttes de sources), puis dépliants représentativité, compte des exploitations types (modèle de l'annexe 5) et volumes par sous-bassin (déplacés depuis Sans projet).
+  - 2. Sans projet : hypothèses en trois colonnes, cadre méthodologique, dépliant Hypothèses (paramètre, valeur, source, modifier ; défaut commun dans Grist, valeur propre au PTGE enregistrée à part), dépliant cultures (prix et charges seulement ; rendement et besoin : OPTIRRIG), graphiques en barres aujourd'hui → sans projet avec l'écart et une explication vulgarisée au clic.
+  - 3. Renommée « Caractérisation des scénarios » : catalogue des leviers (littérature, références manquantes, modification, retour aux valeurs de référence), un cadre par scénario (paramétrage, eau gagnée), création de scénario. Les coûts passent en partie 4.
+  - 4. Sous-onglets « VAN économique (société) » et « VAN financière (acteurs privés) », coûts des scénarios.
+- **BNPE** : chroniques 2012-2024 par sous-bassin via l'API Hub'Eau (`outils/recuperer_bnpe_hubeau.py` → `donnees/prelevements/<id>_bnpe_hubeau.json`), avec méthode vulgarisée du prélevé modélisé. Garonne Amont : 18,2 à 31,1 Mm³ selon les années.
+- **Accordéons** : le script DSFR n'anime pas les accordéons dans TERRITEAU ; `static/js/app.js` gère désormais l'ouverture (scénarios et leviers se déplient). À vérifier dans un navigateur.
+- **Méthode** : trois onglets. « Comment se monte l'étude » fusionne le parcours et la méthode INRAE (trois questions, chemin illustré en huit étapes, quatre cas, schéma interactif « qui paie, qui gagne », schéma coûts-bénéfices et comparatif). Grille à cocher : explication courte au clic sur chaque élément. Glossaire illustré par de petits exemples chiffrés (ordres de grandeur, pas des résultats).
+- **Animation** : étapes de la démarche et ressources du centre de ressources PTGE de Gest'eau (`moteur/ressources_ptge.py`), avec l'outil TERRITEAU de chaque étape.
+- **OPTIRRIG** : note d'intégration `docs/OPTIRRIG.md` (format attendu, questions pour l'INRAE, étapes).
+
+Reste à faire :
+- créer le formulaire Grist « territoire » et l'ajouter à `GRIST_FORMULAIRES` (Render) ;
+- ajouter le lien de l'analyse économique 2020 (Eaucéa, comparaison seulement) dans Grist (`Livrables`, id 362) ;
+- années Serra-Wittling & Molle dans le classeur des leviers : toutes de 2017, incrémentées par erreur (2018…2025) ;
+- trouver des références pour les leviers signalés « référence manquante » ;
+- exploiter les retours d'expérience Gest'eau (partage d'expériences, réunions d'animateurs).

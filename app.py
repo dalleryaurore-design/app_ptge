@@ -15,6 +15,7 @@ import csv
 import hmac
 import io
 import json
+from urllib.parse import quote
 import os
 import re
 import time
@@ -22,6 +23,7 @@ import time
 from flask import Flask, abort, g, jsonify, redirect, render_template, request, send_file, session, url_for
 
 from moteur import accueil as accueil_mod, etat as E, export_excel, financier, guide_inrae as GI, referentiel as R, scenario as S, service, textes
+from moteur.financier import MATERIELS_CIBLES
 from moteur.amc import CRITERES
 from referentiel_grist import connecteur as GC
 from referentiel_grist.client import ErreurGrist, Grist
@@ -74,7 +76,8 @@ def charger_ptge_grist(code: str) -> dict:
     return data
 
 
-FORMULAIRES_DEF = [("volumes", "Volumes d'eau", "prélevable, autorisé, prélevé… en m³, avec sa source"),
+FORMULAIRES_DEF = [("territoire", "Description du territoire", "surface, masses d'eau, point nodal, structure porteuse"),
+                   ("volumes", "Volumes d'eau", "prélevable, autorisé, prélevé… en m³, avec sa source"),
                    ("agricoles", "Données agricoles", "exploitations types : SAU, irrigation, matériel, efficience"),
                    ("economie", "Références économiques", "produit, charges, EBE, revenu par type"),
                    ("infrastructures", "Infrastructures", "retenues, réseaux collectifs, coûts"),
@@ -285,17 +288,31 @@ app.jinja_env.filters["fleche"] = lambda v: "" if v is None or abs(v) < 1e-9 els
 app.jinja_env.filters["tojs"] = lambda v: json.dumps(v, ensure_ascii=False)
 
 
+def date_grist(v):
+    """Date d'une cellule Grist (secondes depuis 1970) ou texte ISO -> « novembre 2020 » ou date lisible."""
+    import datetime as _dt
+    if isinstance(v, (int, float)):
+        d = _dt.datetime.utcfromtimestamp(v)
+        return f"{accueil_mod.MOIS[d.month - 1]} {d.year}"
+    return accueil_mod.date_fr(v) if isinstance(v, str) and v.count("-") == 2 else (v or "")
+
+
+app.jinja_env.filters["date_grist"] = date_grist
+
+
 @app.context_processor
 def contexte_global():
     if "data" not in g:          # pages d'erreur rendues hors cycle normal
         choisir_ptge()
     e = etat()
-    return {"TERRITOIRE": D()["territoire"], "TERRITOIRE_ID": D().get("id", "demo"), "PROTEGE": bool(MOT_DE_PASSE),
+    return {"MATERIELS_CIBLES": MATERIELS_CIBLES, "TERRITOIRE": D()["territoire"], "TERRITOIRE_ID": D().get("id", "demo"), "PROTEGE": bool(MOT_DE_PASSE),
             "REF": g.ref, "PTGES": ptges(), "GRIST": E.grist_actif(), "VALIDATION": R.VALIDATION, "statut_norm": R.statut,
             "CONNECTE": connecte(), "STATUTS": textes.STATUTS, "CONFIANCE": textes.CONFIANCE,
             "ETATS_HYP": textes.ETATS_HYPOTHESE, "EXPL": textes.EXPLICATIONS, "STATUT_CALCUL": accueil_mod.statut_calcul(D()),
             "couleur": couleur, "ANNEES": service.ANNEES, "LIEN_GRIST": lien_grist(), "GRIST_PTGE": D().get("_grist"),
-            "UTILISATEUR": session.get("utilisateur"), "ALERTE_GRIST": g.get("alerte_grist"), "GUIDE": GI}
+            "UTILISATEUR": session.get("utilisateur"), "ALERTE_GRIST": g.get("alerte_grist"), "GUIDE": GI,
+            "REFERENTIEL": Grist.disponible(), "FORMULAIRES": {x["cle"]: x["url"] for x in formulaires()},
+            "PEUT_MODIFIER": connecte()}
 
 
 def graphique(type_, labels, datasets, horizontal=False, empile=False, titre_y="", legende=True, ratio=2.2, extra=None):
@@ -342,23 +359,31 @@ app.jinja_env.globals["libelle_hyp"] = libelle_hyp
 # =============================================================================================
 @app.route("/")
 def accueil():
-    """Le territoire en quatre repères, la carte, la démarche (statuts Gest'eau), l'aperçu « sans nouveau programme »
-    (PTGE calculable seulement), les données à compléter et deux accès directs."""
+    """Titre, démarche (Gest'eau puis Grist), carte du périmètre Gest'eau, synthèse du territoire (sources en gouttes
+    d'information), statu quo et scénarios analysés (PTGE calculable seulement), prochaines étapes."""
     e = etat()
     statut = accueil_mod.statut_calcul(D())
     calc = service.calculer(D(), e)
     pid = D().get("id", "demo")
-    carte = pid if os.path.isfile(os.path.join(PERIMETRES, pid + ".geojson")) else None
+    gest = accueil_mod.fiche_gesteau(D())
+    carte = accueil_mod.perimetre_gesteau(gest)
+    carte_source = ("Contour du PTGE publié dans Gest'eau (Sandre, couche des PTGE), extraction du "
+                    f"{gest['date_txt'] if gest else ''}. Périmètre descriptif, sans valeur réglementaire.")
+    if not carte and os.path.isfile(os.path.join(PERIMETRES, pid + ".geojson")):
+        carte = pid + ".geojson"
+        carte_source = ("Contour reconstitué faute de contour Gest'eau : zones hydrographiques BD Carthage et périmètre de gestion "
+                        "collective de l'OUGC (Sandre). Périmètre descriptif, sans valeur réglementaire.")
     rep = accueil_mod.reperes(D(), g.ref, calc)
     usages = next(b for b in rep if b["id"] == "usages")["repartition"]
     g_usages = graphique("doughnut", [u[0] for u in usages], [{"data": [round(u[1], 1) for u in usages],
                          "backgroundColor": ["#000091", "#7F7F7F", "#18753C", "#C3992A"][:len(usages)]}], ratio=1.9,
                          extra={"plugins": {"legend": {"display": True, "position": "right"}}}) if usages else None
+    manques = accueil_mod.a_completer(D(), g.ref)
     return render_template("accueil.html", page="accueil", espace="accueil", e=e, statut=statut, reperes=rep, g_usages=g_usages,
-                           sans=accueil_mod.sans_programme(calc, statut, e["reference"]["horizon"]), gesteau=accueil_mod.fiche_gesteau(D()),
-                           manques=accueil_mod.a_completer(D(), g.ref), carte=carte, demarche=etape_demarche(e),
-                           n_seances=len(e["seances"]))
-
+                           sans=accueil_mod.sans_programme(calc, statut, e["reference"]["horizon"]), gesteau=gest,
+                           manques=manques, carte=carte, carte_source=carte_source,
+                           scenarios=accueil_mod.scenarios_analyses(calc, e, statut),
+                           etapes=accueil_mod.prochaines_etapes(gest, manques, e))
 
 # =============================================================================================
 # ANIMATION (espace participatif, ex-AGORA)
@@ -368,7 +393,8 @@ def animation():
     """Suivi de la démarche : fonctions d'animation, avancement par étape, sujets validés ou à discuter, séances."""
     e = etat()
     calc = service.calculer(D(), e)
-    return render_template("animation.html", page="animation", espace="agora", e=e, demarche=etape_demarche(e),
+    from moteur import ressources_ptge as RP
+    return render_template("animation.html", page="animation", espace="agora", e=e, demarche=etape_demarche(e), RP=RP,
                            cartes=service.cartes(calc, e), avance=R.avancement(g.ref, e, e["scenarios"], libelle_hyp),
                            ateliers=textes.ATELIERS)
 
@@ -550,6 +576,8 @@ def _leviers_du_formulaire(f) -> dict:
                 raw = f.get(f"{l['id']}__{k}")
                 if isinstance(v0, bool):
                     p[k] = bool(raw)
+                elif isinstance(v0, str):   # choix dans une liste (matériel cible du levier efficience)
+                    p[k] = raw or v0
                 elif raw not in (None, ""):
                     x = float(raw.replace(",", ".").replace(" ", ""))
                     p[k] = x / 100.0 if k in ("adoption", "aide", "substitution") else x
@@ -1058,9 +1086,17 @@ def perimetre_conf(ident="garonne_amont"):
 def carte():
     """Carte du territoire : périmètre réel du PTGE (Sandre), sous-bassins et communes.
     Indicateurs par commune : RPG, irrigation (RA 2020), besoins en eau (CropWat) ; BNPE et résultats de scénarios à venir."""
-    if not os.path.isfile(os.path.join(PERIMETRES, D().get("id", "demo") + ".geojson")):
+    cc = contexte_carte()
+    if cc is None:
         return render_template("base.html", page="carte", espace="boussole",
                                erreur=f"Pas encore de cartographie pour le PTGE {g.ref['nom']} : importez le périmètre dans « Données et territoire ».")
+    return render_template("boussole_carte.html", page="carte", espace="boussole", **cc)
+
+
+def contexte_carte():
+    """Données de la carte du territoire (périmètre Sandre, communes, RPG, RA 2020, besoins) ; None sans cartographie."""
+    if not os.path.isfile(os.path.join(PERIMETRES, D().get("id", "demo") + ".geojson")):
+        return None
     conf = perimetre_conf(D().get("id"))
     with open(os.path.join(PERIMETRES, conf["id"] + ".geojson"), encoding="utf-8") as f:
         geo = json.load(f)
@@ -1087,9 +1123,8 @@ def carte():
         with open(os.path.join(CROPWAT, bes_fichier), encoding="utf-8") as f:
             bes = json.load(f)
         bes.pop("communes", None)                   # le détail communal est chargé par la carte, pas par le gabarit
-    return render_template("boussole_carte.html", page="carte", espace="boussole", conf=conf, sbs=sbs, per=per, nb=nb,
-                           rpg_fichier=rpg_fichier, rpg_sb=rpg_sb, irr=irr, irr_fichier=irr_fichier if irr else None,
-                           bes=bes, bes_fichier=bes_fichier if bes else None)
+    return dict(conf=conf, sbs=sbs, per=per, nb=nb, rpg_fichier=rpg_fichier, rpg_sb=rpg_sb, irr=irr,
+                irr_fichier=irr_fichier if irr else None, bes=bes, bes_fichier=bes_fichier if bes else None)
 
 
 @app.route("/donnees/perimetre/<fichier>")
@@ -1097,7 +1132,9 @@ def perimetre_geojson(fichier):
     """Fichiers cartographiques servis à la page carte (périmètres, agrégats RPG)."""
     if os.path.basename(fichier) != fichier:
         abort(404)
-    if fichier.endswith(".geojson"):
+    if fichier.startswith("PTGE") and fichier.endswith(".geojson"):   # contours Gest'eau (outils/perimetres_gesteau.py)
+        dossier, mime = os.path.join(PERIMETRES, "gesteau"), "application/geo+json"
+    elif fichier.endswith(".geojson"):
         dossier, mime = PERIMETRES, "application/geo+json"
     elif fichier.endswith(("_communes.json", "_sous_bassins.json")):
         dossier, mime = RPG, "application/json"
@@ -1162,12 +1199,14 @@ def _apres_ecriture_grist(cle_jeton: str, res: dict, valeurs: dict = None, levie
 @app.post("/analyse/hypotheses")
 def maj_hypothese():
     e = etat()
+    suite = request.form.get("suite")
+    page = (lambda **kw: _suite_sure(suite) + ("?message=" + quote(kw["message"]) if kw.get("message") else "")) if suite else (lambda **kw: url_for("hypotheses", **kw))
     cle = request.form["cle"]
     lien = lien_grist()
     if lien:
-        retour = url_for("hypotheses") + "#h-" + cle.replace(".", "-")
+        retour = page() + "#h-" + cle.replace(".", "-")
         if request.form.get("retablir"):
-            return redirect(url_for("hypotheses", message="Dans le référentiel, une valeur locale ne s'efface pas : la personne "
+            return redirect(page(message="Dans le référentiel, une valeur locale ne s'efface pas : la personne "
                                     "habilitée à valider la passe à « obsolète » dans Grist, et la référence s'applique de nouveau.") + "#h-" + cle.replace(".", "-"))
         v = float(request.form["valeur"].replace(",", ".").replace(" ", ""))
         st, src = request.form.get("statut", "locale"), request.form.get("source", "")
@@ -1176,9 +1215,9 @@ def maj_hypothese():
             res = GC.ecrire_hypothese(referentiel_grist(), lien["ptge_id"], cle, v, STATUT_GRIST.get(st, "locale"), src, auteur(),
                                       request.form.get("jeton") or D()["_grist"]["jetons"].get("hyp:" + cle), lien["droits"], h.get("unite", ""))
         except (GC.Refus, ErreurGrist) as x:
-            return redirect(url_for("hypotheses", message=f"Non enregistré dans Grist : {x}") + "#h-" + cle.replace(".", "-"))
+            return redirect(page(message=f"Non enregistré dans Grist : {x}") + "#h-" + cle.replace(".", "-"))
         if res["statut"] == "conflit":
-            return redirect(url_for("hypotheses", message=(
+            return redirect(page(message=(
                 f"Conflit : cette valeur a été modifiée par ailleurs depuis l'ouverture de la page (valeur actuelle dans Grist : "
                 f"{res['actuelle']}, par {res['auteur'] or 'inconnu'}, statut {res['statut_validation'] or '–'}). Votre saisie ({v}) "
                 "n'a pas été enregistrée : rechargez la page, vérifiez, puis saisissez de nouveau si besoin.")) + "#h-" + cle.replace(".", "-"))
@@ -1187,7 +1226,7 @@ def maj_hypothese():
         e.setdefault("statuts_valeurs", {})[cle] = st
         e.setdefault("sources_valeurs", {})[cle] = src
         E.enregistrer(e, f"Valeur locale enregistrée dans Grist : {cle} = {v} ({res['action']})", auteur())
-        return redirect(url_for("hypotheses", message=f"Enregistré dans Grist : {res['action']}, statut « {res['statut_validation']} ».") + "#h-" + cle.replace(".", "-"))
+        return redirect(page(message=f"Enregistré dans Grist : {res['action']}, statut « {res['statut_validation']} ».") + "#h-" + cle.replace(".", "-"))
     if request.form.get("retablir"):
         e["valeurs"].pop(cle, None)
         e.setdefault("statuts_valeurs", {}).pop(cle, None)
@@ -1198,7 +1237,7 @@ def maj_hypothese():
         e.setdefault("statuts_valeurs", {})[cle] = request.form.get("statut", "locale")
         e.setdefault("sources_valeurs", {})[cle] = request.form.get("source", "")
         E.enregistrer(e, f"Valeur locale saisie : {cle} = {v}")
-    return redirect(url_for("hypotheses") + "#h-" + cle.replace(".", "-"))
+    return redirect(page() + "#h-" + cle.replace(".", "-"))
 
 
 @app.post("/analyse/reference")
@@ -1208,7 +1247,7 @@ def maj_reference():
         if request.form.get(k):
             e["reference"][k] = request.form[k]
     E.enregistrer(e, "Paramètres de la référence modifiés")
-    return redirect(url_for("hypotheses"))
+    return redirect(_suite_sure(request.form["suite"]) if request.form.get("suite") else url_for("hypotheses"))
 
 
 @app.route("/analyse/scenarios")
@@ -1246,6 +1285,8 @@ def maj_scenario():
                 raw = request.form.get(f"{l['id']}__{k}")
                 if isinstance(v0, bool):
                     p[k] = bool(raw)
+                elif isinstance(v0, str):
+                    p[k] = raw or v0
                 elif raw not in (None, ""):
                     x = float(raw.replace(",", "."))
                     p[k] = x / 100.0 if k in ("adoption", "aide", "substitution") else x
@@ -1357,6 +1398,30 @@ def phase(n):
     ctx = {"page": "phase", "espace": "boussole", "e": e, "calc": calc, "phase_num": n, "ph": GI.PHASES[n],
            "groupes": GI.chiffres(n, D(), e, calc, g.ref), "manques": GI.a_completer(n, D(), e, calc, g.ref), "CRITERES": CRITERES,
         "message": request.args.get("message")}
+    if n == 0:
+        ctx["livrables"] = sorted(D().get("livrables") or [], key=lambda x: x.get("type") != "analyse économique et financière")
+    if n == 1:
+        ctx["carte"] = contexte_carte()
+        ctx["types"] = D()["types"]
+        ctx["act_types"] = calc["actuel"]["annees"]["mediane"]["types"]
+        ctx["cultures"] = D()["cultures"]
+        ctx["SRC_TYPE"] = GI.SOURCES_TYPE
+        vb = next((x for x in ctx["groupes"] if x.get("id") == "volumes_bnpe"), {})
+        ch = vb.get("chronique")
+        ctx["g_bnpe"] = graphique("bar", ch["annees"], [{"label": "Déclaré (BNPE)", "data": [round(v, 1) for v in ch["valeurs"]],
+                                  "backgroundColor": "#000091"}], titre_y="Mm³ prélevés pour l'irrigation", legende=False, ratio=2.6) if ch else None
+    if n == 2:
+        ctx["data"] = D()
+        ctx["cadres"] = S.CADRES
+        ctx["hyp"] = D()["hypotheses"]
+        ctx["cultures"] = D()["cultures"]
+        comp = next((x for x in ctx["groupes"] if x.get("id") == "comparaison"), None)
+        ctx["barres"] = GI.barres_sans_projet(comp, e["reference"]["horizon"]) if comp else []
+    if n == 3:
+        ctx["leviers"] = D()["leviers"]
+        ctx["litterature"] = GI.litterature_leviers()
+        ctx["locaux"] = e.get("leviers_locaux") or {}
+        ctx["scen"] = GI.synthese_scenarios(D(), e, calc)
     if n == 6:
         from moteur import methodologie as MT
         ctx["bilan"] = MT.bilan_grille(e.get("grille_methode") or {})
@@ -1372,7 +1437,8 @@ def methode():
     e = etat()
     coches = e.get("grille_methode") or {}
     return render_template("methode.html", page="methode", espace="boussole", e=e, MT=MT, coches=coches,
-                           bilan=MT.bilan_grille(coches), onglet=request.args.get("onglet", "parcours"))
+                           bilan=MT.bilan_grille(coches),
+                           onglet={"inrae": "parcours", "comparatif": "parcours"}.get(request.args.get("onglet"), request.args.get("onglet", "parcours")))
 
 
 @app.post("/methode/grille")

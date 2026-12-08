@@ -3,7 +3,7 @@
 {% block titre %}ANALYSE – Leviers{% endblock %}
 {% block contenu %}
 <div class="fr-container fr-mt-4w">
-  {{ m.fil([('Analyse', url_for('phase', n=0)), ('3. Avec projet', url_for('phase', n=3)), ('Leviers', None)]) }}
+  {{ m.fil([('Analyse', url_for('phase', n=0)), ('3. Caractérisation des scénarios', url_for('phase', n=3)), ('Leviers', None)]) }}
   <h1 class="fr-h3">Leviers du PTGE {{ REF.nom }}</h1>
   <p>{{ REF.n_leviers }} leviers. Chaque fiche peut être complétée par une donnée locale (coût, effet, paramètre par défaut) avec sa source.
      La saisie est enregistrée {% if GRIST_PTGE %}dans le référentiel national Grist (table Leviers_valeurs, avec historique){% else %}dans le registre du PTGE{% if GRIST %} (Grist){% endif %}{% endif %} et utilisée par tous les calculs ; la valeur d'origine reste visible.</p>

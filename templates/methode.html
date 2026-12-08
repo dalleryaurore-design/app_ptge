@@ -1,6 +1,25 @@
 {% extends "base.html" %}
 {% import "_macros.html" as m with context %}
 {% block titre %}Méthode de l'analyse socio-économique{% endblock %}
+
+{# Petit schéma illustrant un mot du glossaire #}
+{% macro illustration(il) -%}
+{% set maxi = il.barres|map(attribute=1)|map('abs')|max or 1 %}
+<figure class="illus illus-{{ il.type }}" aria-label="{{ il.titre }}">
+  <figcaption class="fr-text--xs fr-mb-1v"><strong>{{ il.titre }}</strong></figcaption>
+  {% if il.type == 'flux' %}
+  <div class="illus-flux">{% for lib, v in il.barres %}
+    <div class="illus-flux-col"><div class="illus-flux-zone"><span class="illus-flux-barre {{ 'neg' if v < 0 else 'pos' }}" style="height:{{ (v|abs / maxi * 100)|round(0) }}%"></span></div><span class="fr-text--xs">{{ lib }}</span></div>{% endfor %}</div>
+  {% else %}
+  {% for x in il.barres %}{% set lib, v = x[0], x[1] %}{% set signe = x[2] if x|length > 2 else '' %}
+  <div class="illus-ligne"><span class="illus-lib fr-text--xs">{{ signe }} {{ lib }}</span>
+    <span class="illus-piste"><span class="illus-barre {{ 'neg' if v < 0 else ('total' if signe == '=' else 'pos') }}" style="width:{{ [(v|abs / maxi * 100)|round(0), 1]|max }}%"></span></span>
+    <span class="illus-val fr-text--xs">{{ v|n(2 if v|abs < 10 and v != 0 else 0) }} {{ il.unite or '€' }}</span></div>
+  {% endfor %}{% endif %}
+  {% if il.note %}<p class="fr-text--xs fr-mb-0 fr-mt-1v">{{ il.note }}</p>{% endif %}
+</figure>
+{%- endmacro %}
+
 {% block contenu %}
 <div class="fr-container fr-mt-4w methode">
   <h1 class="fr-h3">L'analyse socio-économique d'un PTGE, pas à pas</h1>
@@ -9,43 +28,14 @@
     et sur l'<strong>annexe 4 du guide SAGE 2008</strong> (« Analyse économique et SAGE »). Chaque élément renvoie à sa page source.</p>
 
   <div class="fr-tabs fr-mb-3w"><ul class="fr-tabs__list" role="tablist" aria-label="Méthode">
-    {% for o, lib in [('parcours','Comment se monte l\'étude'),('inrae','La méthode INRAE'),('grille','Grille à cocher'),('comparatif','Coûts et bénéfices'),('glossaire','Les mots de l\'économie')] %}
+    {% for o, lib in [('parcours','Comment se monte l\'étude'),('grille','Grille à cocher'),('glossaire','Les mots de l\'économie')] %}
     <li role="presentation"><a class="fr-tabs__tab" href="{{ url_for('methode', onglet=o) }}" role="tab" aria-selected="{{ 'true' if o == onglet else 'false' }}">{{ lib }}</a></li>{% endfor %}
   </ul></div>
 
 {% if onglet == 'parcours' %}
-  <h2 class="fr-h5">Comment un bureau d'études s'y prend</h2>
-  <p class="fr-text--sm">Huit étapes, de la commande à la restitution. Chacune répond à une question simple et produit un livrable que le comité de pilotage valide.
-    Le lien « dans TERRITEAU » ouvre la page de l'application qui traite cette étape.</p>
-  <ol class="frise">
-    {% for et in MT.ETAPES_BE %}
-    <li class="frise-etape">
-      <div class="frise-num">{{ et.num }}</div>
-      <div class="frise-corps">
-        <h3 class="fr-h6 fr-mb-1v">{{ et.titre }}</h3>
-        <p class="frise-question">« {{ et.question }} »</p>
-        <ul class="fr-text--sm fr-mb-1v">{% for f in et.fait %}<li>{{ f }}</li>{% endfor %}</ul>
-        <p class="fr-text--sm fr-mb-1v"><span class="fr-badge fr-badge--sm fr-badge--info fr-badge--no-icon">Livrable</span> {{ et.livrable }}
-          · <a href="{{ url_for(et.territeau) }}">dans TERRITEAU</a></p>
-        <p class="fr-text--xs fr-mb-0 source">{{ et.source }}</p>
-      </div>
-    </li>{% endfor %}
-  </ol>
-  <h3 class="fr-h6 fr-mt-3w">Combien coûte une telle étude ? Quelques repères</h3>
-  <div class="fr-table tableau-compact"><table><caption>Repères de coût et de dimensionnement</caption>
-    <thead><tr><th>Repère</th><th>Ordre de grandeur</th><th>Source</th></tr></thead>
-    <tbody>{% for r in MT.REPERES_COUT %}<tr><td>{{ r[0] }}</td><td>{{ r[1] }}</td><td class="fr-text--xs">{{ r[2] }}</td></tr>{% endfor %}</tbody></table></div>
-  <div class="fr-callout fr-mt-2w"><p class="fr-callout__text fr-text--sm">Le guide INRAE met en garde : simplifier une analyse revient presque toujours à
-    simplifier l'évaluation des <strong>bénéfices</strong>, car les coûts sont faciles à chiffrer. Or c'est sur les bénéfices que les acteurs ont le plus besoin
-    d'information (p. 40-44). Une action irréversible (retenue, transfert, modernisation d'ouvrage) justifie une analyse approfondie.</p></div>
-
-{% elif onglet == 'inrae' %}
-  <h2 class="fr-h5">Ce que demande la méthode INRAE</h2>
-  <p class="fr-text--sm">Le guide ramène l'analyse à <strong>trois questions</strong>, traitées en <strong>cinq phases</strong>, pour classer chaque programme
-    d'actions dans l'un des <strong>quatre cas</strong> ci-dessous.</p>
-
-  <h3 class="fr-h6">Trois questions (annexe 7, fiches pédagogiques)</h3>
-  <div class="fr-grid-row fr-grid-row--gutters fr-mb-2w">
+  {# ---- 1. Les trois questions et les quatre cas (méthode INRAE) ---- #}
+  <h2 class="fr-h5">Ce que cherche l'étude : trois questions</h2>
+  <div class="fr-grid-row fr-grid-row--gutters fr-mb-3w">
     {% for q, rep, src in MT.QUESTIONS_INRAE %}
     <div class="fr-col-12 fr-col-md-4"><div class="carte-question">
       <span class="carte-num">{{ loop.index }}</span>
@@ -55,17 +45,35 @@
     </div></div>{% endfor %}
   </div>
 
-  <h3 class="fr-h6">Cinq phases (§ 3.5)</h3>
-  <div class="phases fr-mb-2w">
-    {% for ph, titre, items, src in MT.PHASES_INRAE %}
-    <div class="phase"><p class="phase-tete"><strong>{{ ph }}</strong><br>{{ titre }}</p>
-      <ul class="fr-text--xs">{% for i in items %}<li>{{ i }}</li>{% endfor %}</ul>
-      <p class="fr-text--xs fr-mb-0 source">{{ src }}</p></div>
-    {% if not loop.last %}<div class="phase-fleche" aria-hidden="true">→</div>{% endif %}
+  {# ---- 2. Le chemin de l'étude ---- #}
+  <h2 class="fr-h5">Le chemin de l'étude, en huit étapes</h2>
+  <p class="fr-text--sm">De la commande à la restitution, chaque étape répond à une question simple et produit un livrable validé par le comité de pilotage.
+    Cliquez sur une étape pour voir ce que fait le bureau d'études. Les cinq phases du guide INRAE sont indiquées sous le chemin.</p>
+  <ol class="chemin" aria-label="Étapes de l'étude">
+    {% for et in MT.ETAPES_BE %}
+    <li><button type="button" class="chemin-etape" data-etape="{{ et.num }}" aria-expanded="{{ 'true' if loop.first else 'false' }}" aria-controls="etape-detail">
+      <span class="chemin-rond"><span class="{{ MT.ETAPES_ICONES[loop.index0] }}" aria-hidden="true"></span></span>
+      <span class="chemin-num">{{ et.num }}</span><span class="chemin-titre">{{ et.titre }}</span></button></li>
     {% endfor %}
+  </ol>
+  <div class="phases-sous-chemin fr-text--xs" aria-label="Phases du guide INRAE">
+    {% for ph, titre, items, src in MT.PHASES_INRAE %}<span title="{{ items|join(' ; ') }} ({{ src }})"><strong>{{ ph }}</strong> {{ titre }}</span>{% endfor %}
+  </div>
+  <div id="etape-detail" class="etape-detail" aria-live="polite">
+    {% for et in MT.ETAPES_BE %}
+    <div data-etape-detail="{{ et.num }}" {% if not loop.first %}hidden{% endif %}>
+      <h3 class="fr-h6 fr-mb-1v">{{ et.num }}. {{ et.titre }}</h3>
+      <p class="frise-question">« {{ et.question }} »</p>
+      <ul class="fr-text--sm fr-mb-1v">{% for f in et.fait %}<li>{{ f }}</li>{% endfor %}</ul>
+      <p class="fr-text--sm fr-mb-1v"><span class="fr-badge fr-badge--sm fr-badge--info fr-badge--no-icon">Livrable</span> {{ et.livrable }}
+        · <a href="{{ url_for(et.territeau) }}">dans TERRITEAU</a></p>
+      <p class="fr-text--xs fr-mb-0 source">{{ et.source }}</p>
+    </div>{% endfor %}
   </div>
 
-  <h3 class="fr-h6">Quatre cas : croiser l'intérêt général et l'intérêt de chaque acteur (§ 2.2, p. 31-32)</h3>
+  {# ---- 3. Quatre cas ---- #}
+  <h2 class="fr-h5 fr-mt-4w">Ce que l'étude conclut : quatre cas</h2>
+  <p class="fr-text--sm">On croise l'intérêt général (analyse économique) et l'intérêt de chaque acteur (analyse financière) (guide § 2.2, p. 31-32).</p>
   <div class="matrice fr-mb-1w">
     <div></div><div class="matrice-axe">Rentable pour les acteurs<br><span class="fr-text--xs">(analyse financière)</span></div><div class="matrice-axe">Non rentable pour les acteurs</div>
     {% for ligne in [MT.CAS[0:2], MT.CAS[2:4]] %}
@@ -73,10 +81,8 @@
     {% for c in ligne %}<div class="matrice-cas cas-{{ c.cas }}"><p class="fr-mb-1v"><strong>Cas {{ c.cas }} · {{ c.verdict }}</strong></p><p class="fr-text--sm fr-mb-0">{{ c.texte }}</p></div>{% endfor %}
     {% endfor %}
   </div>
-  <p class="fr-text--sm">Dans TERRITEAU, la VAN « collectivité » répond à la première question (souhaitable ?), la VAN « irrigants » à la seconde
-    (rentable ?). Le graphique en quadrants de l'onglet <a href="{{ url_for('analyses', onglet='financier') }}">Financements et coût-efficacité</a> place chaque scénario dans l'un de ces cas.</p>
 
-  <h3 class="fr-h6 fr-mt-3w">Les règles de calcul à retenir (§ 3.5.4, p. 73)</h3>
+  {% call m.depliant("Les règles de calcul à retenir", "guide INRAE § 3.5.4, p. 73") %}
   <ul class="fr-text--sm">
     <li>On compare toujours le scénario <strong>avec projet</strong> au scénario <strong>sans projet</strong>, jamais à la situation actuelle.</li>
     <li>Intérêt général : <strong>40 à 50 ans</strong>, taux d'actualisation de <strong>2,5 %</strong>. Acteurs privés : <strong>15 à 20 ans</strong>, <strong>6 à 10 %</strong>.</li>
@@ -85,6 +91,56 @@
     <li>Présenter la VAN par catégorie d'acteurs et faire des analyses de sensibilité ; un effort de pédagogie est demandé.</li>
     <li>Une VAN négative n'est pas une condamnation : certains bénéfices ne se chiffrent pas (guide SAGE, p. 8). On les traite en multicritère.</li>
   </ul>
+  {% endcall %}
+
+  {% call m.depliant("Combien coûte une telle étude ?", "repères de coût et de dimensionnement") %}
+  <div class="fr-table tableau-compact fr-mb-1w"><table><caption class="fr-sr-only">Repères de coût et de dimensionnement</caption>
+    <thead><tr><th>Repère</th><th>Ordre de grandeur</th><th>Source</th></tr></thead>
+    <tbody>{% for r in MT.REPERES_COUT %}<tr><td>{{ r[0] }}</td><td>{{ r[1] }}</td><td class="fr-text--xs">{{ r[2] }}</td></tr>{% endfor %}</tbody></table></div>
+  <p class="fr-text--sm fr-mb-0">Le guide INRAE met en garde : simplifier une analyse revient presque toujours à simplifier l'évaluation des <strong>bénéfices</strong>,
+    car les coûts sont faciles à chiffrer. Or c'est sur les bénéfices que les acteurs ont le plus besoin d'information (p. 40-44).
+    Une action irréversible (retenue, transfert, modernisation d'ouvrage) justifie une analyse approfondie.</p>
+  {% endcall %}
+
+  {# ---- 4. Qui paie, qui gagne ---- #}
+  <h2 class="fr-h5 fr-mt-4w">Qui paie, qui gagne ?</h2>
+  <p class="fr-text--sm">Cliquez sur un acteur pour voir les coûts et les bénéfices qu'un programme d'actions peut lui apporter.</p>
+  <div class="acteurs fr-grid-row fr-grid-row--gutters">
+    <div class="fr-col-12 fr-col-md-7">
+      <div class="acteurs-scene" role="group" aria-label="Acteurs du PTGE">
+        <span class="acteurs-centre" aria-hidden="true">PTGE<br><span>programme d'actions</span></span>
+        {% for a in MT.ACTEURS %}
+        <button type="button" class="acteur" data-acteur="{{ a.id }}" style="left:{{ a.x }}%;top:{{ a.y }}%" aria-pressed="{{ 'true' if loop.first else 'false' }}" aria-controls="acteur-detail">{{ a.nom }}</button>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="fr-col-12 fr-col-md-5"><div id="acteur-detail" class="acteur-detail" aria-live="polite">
+      {% for a in MT.ACTEURS %}
+      <div data-acteur-detail="{{ a.id }}" {% if not loop.first %}hidden{% endif %}>
+        <h3 class="fr-h6 fr-mb-1w">{{ a.nom }}</h3>
+        <p class="fr-text--sm fr-mb-1v cout-tete">Ce que ça lui coûte</p><ul class="fr-text--sm">{% for x in a.couts %}<li>{{ x }}</li>{% endfor %}</ul>
+        <p class="fr-text--sm fr-mb-1v benef-tete">Ce que ça lui apporte</p><ul class="fr-text--sm fr-mb-0">{% for x in a.benefices %}<li>{{ x }}</li>{% endfor %}</ul>
+      </div>{% endfor %}
+    </div></div>
+  </div>
+  <p class="fr-text--xs">Les subventions et les redevances passent d'un acteur à l'autre : elles comptent dans l'analyse financière de chacun, pas dans l'analyse économique de la société.</p>
+
+  {# ---- 5. Schéma coûts-bénéfices (ex-onglet « Coûts et bénéfices ») ---- #}
+  <h2 class="fr-h5 fr-mt-4w">Quels coûts et quels bénéfices, selon les méthodes ?</h2>
+  <div class="schema-cb">
+    <div class="cb-col cb-couts"><p class="fr-h6 fr-mb-1w">Coûts</p><ul class="fr-text--sm">
+      <li>Investissements et leurs renouvellements</li><li>Fonctionnement, entretien, énergie</li><li>Animation, personnel, formation</li>
+      <li>Majoration ERC (ouvrages)</li><li>Pertes de revenu de certains acteurs</li><li>Coût d'opportunité de l'eau</li></ul></div>
+    <div class="cb-balance" aria-hidden="true">⚖</div>
+    <div class="cb-col cb-benefices"><p class="fr-h6 fr-mb-1w">Bénéfices</p><ul class="fr-text--sm">
+      <li>Valeur ajoutée agricole en plus</li><li>Valeur ajoutée des filières, emplois</li><li>Débits d'étiage, déficit évité</li>
+      <li>Coûts évités (traitement de l'eau potable…)</li><li>Effets non chiffrés : environnement, apaisement des conflits</li></ul></div>
+  </div>
+  {% call m.depliant("Comparatif détaillé des méthodes", "guide INRAE 2019, guide SAGE 2008, TERRITEAU") %}
+  <div class="fr-table tableau-compact fr-mb-0"><table><caption class="fr-sr-only">Comparatif des méthodes</caption>
+    <thead><tr><th>Élément</th><th>Guide INRAE 2019</th><th>Guide SAGE 2008 (annexe 4)</th><th>TERRITEAU</th></tr></thead>
+    <tbody>{% for r in MT.COMPARATIF %}<tr><th>{{ r[0] }}</th><td class="fr-text--sm">{{ r[1] }}</td><td class="fr-text--sm">{{ r[2] }}</td><td class="fr-text--sm">{{ r[3] }}</td></tr>{% endfor %}</tbody></table></div>
+  {% endcall %}
 
 {% elif onglet == 'grille' %}
   <h2 class="fr-h5">Grille à cocher : les éléments à prendre en compte</h2>
@@ -95,46 +151,36 @@
       <p class="fr-mb-0"><span class="etiq verte">{{ bilan.territeau.oui }}</span> oui &nbsp; <span class="etiq orange">{{ bilan.territeau.partiel }}</span> en partie
         &nbsp; <span class="etiq grise">{{ bilan.territeau.non }}</span> non</p></div></div>
   </div>
-  <p class="fr-text--sm">Cochez ce que l'étude de votre PTGE traite (ou ce que le cahier des charges demande). La colonne « TERRITEAU » dit honnêtement ce que
-    l'application calcule : ce qu'elle ne fait pas reste à demander au bureau d'études.</p>
+  <p class="fr-text--sm">Cochez ce que l'étude de votre PTGE traite (ou ce que le cahier des charges demande). <strong>Cliquez sur un élément</strong> pour lire en deux phrases
+    de quoi il s'agit. La colonne « TERRITEAU » dit ce que l'application calcule : ce qu'elle ne fait pas reste à demander au bureau d'études.</p>
   <form method="post" action="{{ url_for('maj_grille_methode') }}">
     {% for bloc, items in MT.GRILLE %}
-    <div class="fr-table tableau-compact"><table><caption>{{ bloc }}</caption>
+    <div class="fr-table tableau-compact grille-methode"><table><caption>{{ bloc }}</caption>
       <thead><tr><th style="width:3rem">Traité</th><th>Élément</th><th>Source</th><th>TERRITEAU</th></tr></thead>
       <tbody>{% for id, lib, src, t in items %}
-        <tr><td><div class="fr-checkbox-group fr-checkbox-group--sm"><input type="checkbox" id="g-{{ id }}" name="{{ id }}" value="1" {% if coches.get(id) %}checked{% endif %}>
+        <tr><td><div class="fr-checkbox-group fr-checkbox-group--sm"><input type="checkbox" id="g-{{ id }}" name="{{ id }}" value="1" {% if coches.get(id) %}checked{% endif %} {% if not PEUT_MODIFIER %}disabled{% endif %}>
           <label class="fr-label" for="g-{{ id }}"><span class="fr-sr-only">{{ lib }}</span></label></div></td>
-          <td>{{ lib }}</td><td class="fr-text--xs">{{ src }}</td>
+          <td><details class="grille-expli"><summary>{{ lib }}</summary><p class="fr-text--sm fr-mb-0">{{ MT.EXPLI_GRILLE.get(id, '') }}</p></details></td>
+          <td class="fr-text--xs">{{ src }}</td>
           <td class="fr-text--xs"><span class="etiq {{ {'oui':'verte','partiel':'orange','non':'grise'}[t[0]] }}">{{ {'oui':'oui','partiel':'en partie','non':'non'}[t[0]] }}</span>
             {% if t[1] %}<a href="{{ url_for(t[1]) }}">{{ t[2] or 'voir' }}</a>{% elif t[2] %}{{ t[2] }}{% endif %}</td></tr>{% endfor %}</tbody></table></div>
     {% endfor %}
-    <button class="fr-btn">Enregistrer la grille</button>
+    {% if PEUT_MODIFIER %}<button class="fr-btn">Enregistrer la grille</button>{% else %}<p class="fr-text--xs">Cocher la grille est réservé à l'animateur et au bureau d'études connectés.</p>{% endif %}
   </form>
-
-{% elif onglet == 'comparatif' %}
-  <h2 class="fr-h5">Quels coûts et quels bénéfices, selon les méthodes ?</h2>
-  <p class="fr-text--sm">Les deux guides ne regardent pas tout à fait les mêmes choses : le guide INRAE est centré sur l'agriculture et l'intérêt général ;
-    le guide SAGE couvre tous les usages et la récupération des coûts. La dernière colonne indique ce que TERRITEAU prend en compte aujourd'hui.</p>
-  <div class="fr-table tableau-compact"><table><caption>Comparatif des méthodes</caption>
-    <thead><tr><th>Élément</th><th>Guide INRAE 2019</th><th>Guide SAGE 2008 (annexe 4)</th><th>TERRITEAU</th></tr></thead>
-    <tbody>{% for r in MT.COMPARATIF %}<tr><th>{{ r[0] }}</th><td class="fr-text--sm">{{ r[1] }}</td><td class="fr-text--sm">{{ r[2] }}</td><td class="fr-text--sm">{{ r[3] }}</td></tr>{% endfor %}</tbody></table></div>
-  <div class="schema-cb fr-mt-3w">
-    <div class="cb-col cb-couts"><p class="fr-h6 fr-mb-1w">Coûts</p><ul class="fr-text--sm">
-      <li>Investissements et leurs renouvellements</li><li>Fonctionnement, entretien, énergie</li><li>Animation, personnel, formation</li>
-      <li>Majoration ERC (ouvrages)</li><li>Pertes de revenu de certains acteurs</li><li>Coût d'opportunité de l'eau</li></ul></div>
-    <div class="cb-balance" aria-hidden="true">⚖</div>
-    <div class="cb-col cb-benefices"><p class="fr-h6 fr-mb-1w">Bénéfices</p><ul class="fr-text--sm">
-      <li>Valeur ajoutée agricole en plus</li><li>Valeur ajoutée des filières, emplois</li><li>Débits d'étiage, déficit évité</li>
-      <li>Coûts évités (traitement de l'eau potable…)</li><li>Effets non chiffrés : environnement, apaisement des conflits</li></ul></div>
-  </div>
-  <p class="fr-text--xs fr-mt-1w">Les subventions et les redevances n'apparaissent dans aucune des deux colonnes de l'analyse économique : ce sont des transferts entre acteurs.
-    Elles comptent en revanche dans l'analyse financière de chaque acteur.</p>
 
 {% elif onglet == 'glossaire' %}
   <h2 class="fr-h5">Les mots de l'économie, en clair</h2>
-  <dl class="glossaire">
-    {% for mot, defi in MT.GLOSSAIRE %}<dt>{{ mot }}</dt><dd class="fr-text--sm">{{ defi }}</dd>{% endfor %}
-  </dl>
+  <p class="fr-text--sm">Les définitions des termes qu'on rencontre dans une étude économique de PTGE. Certains sont illustrés par un petit exemple chiffré (ordres de grandeur, pas des résultats du PTGE).</p>
+  <div class="glossaire-grille">
+    {% for mot, defi in MT.GLOSSAIRE %}
+    <article class="glossaire-carte{% if MT.ILLUSTRATIONS.get(mot) %} glossaire-illustre{% endif %}" id="mot-{{ loop.index }}">
+      <h3 class="fr-h6 fr-mb-1v">{{ mot }}</h3>
+      <p class="fr-text--sm fr-mb-1w">{{ defi }}</p>
+      {% if MT.ILLUSTRATIONS.get(mot) %}{{ illustration(MT.ILLUSTRATIONS[mot]) }}{% endif %}
+    </article>
+    {% endfor %}
+  </div>
 {% endif %}
 </div>
 {% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/methode.js') }}"></script>{% endblock %}

@@ -4,124 +4,113 @@
 {% block entete %}{% if carte %}<link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">{% endif %}{% endblock %}
 {% block contenu %}
 <div class="fr-container fr-mt-4w accueil">
-  <div class="fr-grid-row fr-grid-row--gutters fr-grid-row--middle fr-mb-1w">
-    <div class="fr-col-12 fr-col-md-8">
-      <h1 class="fr-h2 fr-mb-1v">PTGE {{ REF.nom }}</h1>
-      <p class="fr-mb-0"><span class="fr-badge fr-badge--{{ statut.ton }} fr-badge--sm" title="{{ statut.explication }}">{{ statut.libelle }}</span>
-        {% if gesteau and gesteau.porteur %}<span class="fr-text--sm fr-ml-1w">Porté par {{ gesteau.porteur }}</span>{% elif REF.structure_porteuse %}<span class="fr-text--sm fr-ml-1w">{{ REF.structure_porteuse }}</span>{% endif %}</p>
-    </div>
-    <div class="fr-col-12 fr-col-md-4">
-      <div class="acces-directs">
-        <a class="fr-btn fr-icon-compass-3-line fr-btn--icon-left" href="{{ url_for('phase', n=0) }}">Analyser</a>
-        <a class="fr-btn fr-btn--secondary fr-icon-calendar-event-line fr-btn--icon-left" href="{{ url_for('preparer') }}">Préparer un atelier</a>
-      </div>
-    </div>
-  </div>
+  {# --- 1. Titre --- #}
+  <h1 class="fr-h2 fr-mb-1v">PTGE {{ REF.nom }}</h1>
+  <p class="fr-mb-2w"><span class="fr-badge fr-badge--{{ statut.ton }} fr-badge--sm">{{ statut.libelle }}</span>{{ m.source(statut.explication, "Que veut dire ce statut ?") }}
+    {% if gesteau and gesteau.porteur %}<span class="fr-text--sm fr-ml-1w">Porté par {{ gesteau.porteur }}</span>{% elif REF.structure_porteuse %}<span class="fr-text--sm fr-ml-1w">{{ REF.structure_porteuse }}</span>{% endif %}</p>
 
-  <div class="fr-grid-row fr-grid-row--gutters">
-    {# --- Le territoire en quatre repères (encadré bleu dépliable) --- #}
-    <div class="fr-col-12 {% if carte %}fr-col-lg-7{% endif %}">
-      <details class="encadre-reperes" open>
-        <summary><span class="fr-h5 fr-mb-0">Le territoire en quatre repères</span>
-          <span class="fr-text--sm">Comprendre le territoire, la ressource en eau, les usages et les enjeux économiques</span></summary>
-        <div class="reperes-grille">
-          {% for b in reperes %}
-          <section class="repere repere-{{ b.id }}">
-            <h2 class="fr-h6 fr-mb-0"><span class="{{ b.icone }} fr-icon--sm" aria-hidden="true"></span> {{ loop.index }}. {{ b.titre }}</h2>
-            <p class="fr-text--xs repere-sous-titre">{{ b.sous_titre }}</p>
-            {% if b.jauge %}{% set j = b.jauge %}{% set maxi = [j.besoin or 0, j.prelevable, j.preleve]|max %}
-            <div class="jauge" role="img" aria-label="Prélevé par l'irrigation {{ j.preleve|n(1) }} Mm³ ; volume prélevable {{ j.prelevable|n(1) }} Mm³{% if j.besoin %} ; besoin des cultures en année sèche {{ j.besoin|n(1) }} Mm³{% endif %}">
-              <div class="jauge-barre" style="width:{{ (j.preleve / maxi * 100)|round(1) }}%"></div>
-              <div class="jauge-repere" style="left:{{ (j.prelevable / maxi * 100)|round(1) }}%" title="Volume prélevable"></div>
-            </div>
-            <p class="fr-text--xs fr-mb-1w">Barre : prélevé par l'irrigation ({{ j.preleve|n(1) }} Mm³) · trait : volume prélevable{% if j.besoin %} · pleine largeur : besoin en année sèche ({{ j.besoin|n(1) }} Mm³){% endif %}</p>
-            {% endif %}
-            {% if b.id == 'usages' and g_usages %}<div class="repere-graphe"><canvas data-graph='{{ g_usages }}' role="img" aria-label="Répartition des prélèvements par usage"></canvas></div>{% endif %}
-            <dl class="repere-liste">
-              {% for lib, v, unite, dec in b.indicateurs %}
-              <div><dt>{{ lib }}</dt><dd>{% if v is none or v == '' %}<span class="a-renseigner">à renseigner</span>{% elif dec is none %}{{ v }}{% else %}<strong>{{ v|n(dec) }}</strong> {{ unite }}{% endif %}</dd></div>
-              {% endfor %}
-            </dl>
-          </section>
-          {% endfor %}
-        </div>
-        <p class="fr-text--xs fr-mb-0 fr-mt-1w">Données disponibles selon leur périmètre, leur année et leur niveau de validation (sources dans
-          <a href="{{ url_for('donnees') }}">Données et diagnostic</a>). « À renseigner » signale une donnée manquante, pas une valeur nulle.</p>
-      </details>
-    </div>
-
-    {# --- Carte : visible même quand l'encadré est replié --- #}
-    {% if carte %}
-    <div class="fr-col-12 fr-col-lg-5">
-      <div class="panneau carte-accueil-bloc">
-        <div id="carte-accueil" class="carte-accueil" role="img" aria-label="Carte du périmètre du PTGE {{ REF.nom }} et de ses sous-bassins"></div>
-        <p class="fr-text--xs fr-mb-0 fr-mt-1v">Périmètre descriptif, sans valeur réglementaire (Sandre ; contour Gest'eau à venir).
-          <a href="{{ url_for('carte') }}">Carte complète et indicateurs par commune</a></p>
-      </div>
-    </div>
+  {# --- 2. Où en est la démarche --- #}
+  <section class="fr-mb-3w" aria-labelledby="t-demarche">
+    <h2 id="t-demarche" class="fr-h5 fr-mb-1w">Où en est la démarche ?</h2>
+    {% if gesteau %}
+    <ol class="frise-gesteau" aria-label="Étapes de la démarche PTGE (Gest'eau)">
+      {% for ph in gesteau.phases %}
+      <li class="{% if gesteau.rang is not none and loop.index0 < gesteau.rang %}passee{% elif loop.index0 == gesteau.rang %}courante{% endif %}"
+          {% if loop.index0 == gesteau.rang %}aria-current="step"{% endif %}><span>{{ ph }}</span></li>
+      {% endfor %}
+    </ol>
+    <p class="fr-text--xs fr-mb-0">État publié par Gest'eau : <strong>{{ gesteau.etat }}</strong> · mis à jour le {{ gesteau.date_txt }}
+      {% if gesteau.validation %} · approuvé par le préfet le {{ gesteau.validation }}{% endif %}
+      {{ m.source("Étape lue dans le recensement national des PTGE (Gest'eau), puis complétée dans le référentiel Grist à partir des livrables du PTGE trouvés sur Gest'eau ou en ligne.") }}
+      · <a href="{{ gesteau.lien }}" target="_blank" rel="noopener">fiche Gest'eau</a></p>
+    {% else %}
+    <p class="fr-text--sm">{% if statut.code == 'demonstration' %}Territoire fictif : pas de fiche Gest'eau.{% else %}Fiche Gest'eau non rattachée.{% endif %}</p>
     {% endif %}
-  </div>
+  </section>
+</div>
 
-  {# --- Que se passerait-il sans nouveau programme d'actions ? --- #}
-  <h2 class="fr-h5 fr-mt-4w fr-mb-1w">Que se passerait-il sans nouveau programme d'actions ?</h2>
-  {% if sans %}
-  <p class="fr-text--sm fr-mb-2w">Premier aperçu du scénario de référence : aujourd'hui, puis en {{ sans.horizon }} avec le changement climatique et la baisse
-    réglementaire des volumes{% if statut.code == 'demonstration' %} (territoire <strong>fictif</strong>){% endif %}.</p>
-  <div class="fr-grid-row fr-grid-row--gutters">
-    {% for k in sans.indicateurs %}
-    <div class="fr-col-12 fr-col-md-4"><div class="tuile-kpi">
-      <p class="libelle fr-mb-1v">{{ k.libelle }} {{ m.expl(k.expl) }}</p>
-      <p class="fr-mb-0"><span class="fr-text--sm">Aujourd'hui</span> <strong>{{ k.actuel|n(k.dec) }}</strong> {{ k.unite }}</p>
-      <p class="valeur fr-mb-0">{{ k.ref|n(k.dec) }} <span class="unite">{{ k.unite }} en {{ sans.horizon }}</span></p>
-      <p class="comparaison fr-mb-0">{{ m.delta(k.ref - k.actuel, k.sens, k.dec) }}</p>
-    </div></div>
-    {% endfor %}
-  </div>
-  {% else %}
-  <div class="fr-callout fr-callout--blue-cumulus"><p class="fr-callout__text fr-text--md"><strong>Simulation à compléter.</strong>
-    Les données minimales (typologie des exploitations, volumes, bilan hydrologique) ne sont pas encore réunies : aucun chiffre n'est affiché
-    plutôt que des valeurs par défaut présentées comme des résultats.</p></div>
-  {% endif %}
+{# --- 3. Carte du périmètre, sur toute la largeur de la fenêtre --- #}
+{% if carte %}
+<section class="fr-mb-3w" aria-label="Carte du périmètre">
+  <div id="carte-accueil" class="carte-accueil carte-accueil-large" role="img" aria-label="Carte du périmètre descriptif du PTGE {{ REF.nom }}"></div>
+  <div class="fr-container"><p class="legende-perimetre fr-mb-0"><span class="legende-trait" aria-hidden="true"></span> Périmètre descriptif du PTGE
+    {{ m.source(carte_source, "Source du périmètre") }}</p></div>
+</section>
+{% endif %}
 
-  <div class="fr-grid-row fr-grid-row--gutters fr-mt-3w">
-    {# --- Démarche : statuts Gest'eau --- #}
-    <div class="fr-col-12 fr-col-lg-7">
-      <h2 class="fr-h5 fr-mb-1w">Où en est la démarche ?</h2>
-      {% if gesteau %}
-      <ol class="frise-gesteau" aria-label="Étapes de la démarche PTGE (Gest'eau)">
-        {% for ph in gesteau.phases %}
-        <li class="{% if gesteau.rang is not none and loop.index0 < gesteau.rang %}passee{% elif loop.index0 == gesteau.rang %}courante{% endif %}"
-            {% if loop.index0 == gesteau.rang %}aria-current="step"{% endif %}><span>{{ ph }}</span></li>
-        {% endfor %}
-      </ol>
-      <p class="fr-text--xs">État publié par Gest'eau : <strong>{{ gesteau.etat }}</strong> · mis à jour le {{ gesteau.date_txt }}
-        {% if gesteau.validation %} · approuvé par le préfet le {{ gesteau.validation }}{% endif %}
-        · <a href="{{ gesteau.lien }}" target="_blank" rel="noopener">fiche Gest'eau</a></p>
-      {% else %}
-      <p class="fr-text--sm">{% if statut.code == 'demonstration' %}Territoire fictif : pas de fiche Gest'eau.{% else %}Fiche Gest'eau non rattachée.{% endif %}</p>
-      {% endif %}
-      <div class="avancement-mini">
-        <a href="{{ url_for('animation') }}"><span class="etiq verte">{{ demarche.valides|length + demarche.enjeux_val|length }}</span> sujets validés</a>
-        <a href="{{ url_for('seance', onglet='sujets') }}"><span class="etiq orange">{{ demarche.a_discuter|length + demarche.enjeux_deb|length }}</span> à discuter</a>
-        <a href="{{ url_for('animation') }}#seances"><span class="etiq">{{ n_seances }}</span> séance{{ 's' if n_seances > 1 }}</a>
-        <a href="{{ url_for('registre') }}"><span class="etiq grise">{{ demarche.engagements|length }}</span> engagement{{ 's' if demarche.engagements|length > 1 }}</a>
+<div class="fr-container accueil">
+  {% if statut.code == 'demonstration' %}<p class="fr-text--sm fr-mb-2w"><strong>Démonstration :</strong> territoire et valeurs fictifs.</p>{% endif %}
+
+  {# --- 4. Synthèse du territoire --- #}
+  <section class="synthese-territoire fr-mb-3w" aria-labelledby="t-synthese">
+    <h2 id="t-synthese" class="fr-h5 fr-mb-2w">Synthèse du territoire</h2>
+    <div class="reperes-grille">
+      {% for b in reperes %}
+      <section class="repere repere-{{ b.id }}">
+        <h3 class="fr-h6 fr-mb-1w"><span class="{{ b.icone }} fr-icon--sm" aria-hidden="true"></span> {{ b.titre }}</h3>
+        {% if b.jauge %}{% set j = b.jauge %}{% set maxi = [j.besoin or 0, j.prelevable, j.preleve]|max %}
+        <div class="jauge" role="img" aria-label="Prélevé par l'irrigation {{ j.preleve|n(1) }} Mm³ ; volume prélevable {{ j.prelevable|n(1) }} Mm³{% if j.besoin %} ; besoin des cultures en année sèche {{ j.besoin|n(1) }} Mm³{% endif %}">
+          <div class="jauge-barre" style="width:{{ (j.preleve / maxi * 100)|round(1) }}%"></div>
+          <div class="jauge-repere" style="left:{{ (j.prelevable / maxi * 100)|round(1) }}%" title="Volume prélevable"></div>
+        </div>
+        <p class="fr-text--xs fr-mb-1w">Barre : prélevé par l'irrigation ({{ j.preleve|n(1) }} Mm³) · trait : volume prélevable{% if j.besoin %} · pleine largeur : besoin en année sèche ({{ j.besoin|n(1) }} Mm³){% endif %}</p>
+        {% endif %}
+        {% if b.id == 'usages' and g_usages %}<div class="repere-graphe"><canvas data-graph='{{ g_usages }}' role="img" aria-label="Répartition des prélèvements par usage"></canvas></div>{% endif %}
+        <dl class="repere-liste">
+          {% for x in b.indicateurs %}
+          <div><dt>{{ x.lib }} {{ m.source(x.src) }}</dt>
+            <dd>{% if x.v is none or x.v == '' %}{{ m.a_renseigner(x.form) }}{% elif x.dec is none %}{{ x.v }}{% else %}<strong>{{ x.v|n(x.dec) }}</strong> {{ x.unite }}{% endif %}</dd></div>
+          {% endfor %}
+        </dl>
+      </section>
+      {% endfor %}
+    </div>
+  </section>
+
+  {# --- 5. Sans nouveau programme | scénarios analysés --- #}
+  <div class="fr-grid-row fr-grid-row--gutters fr-mb-3w">
+    <div class="fr-col-12 fr-col-lg-6"><section class="bloc-accueil" aria-labelledby="t-sans">
+      <h2 id="t-sans" class="fr-h5 fr-mb-1v">Que se passerait-il sans nouveau programme d'actions ?</h2>
+      <p class="fr-text--sm fr-mb-2w">Scénario statu quo : en {{ e.reference.horizon }}, en suivant les évolutions actuelles, avec le climat de {{ e.reference.horizon }} et la baisse réglementaire des volumes.</p>
+      {% if sans %}
+      {% for k in sans.indicateurs %}
+      <div class="fr-mb-2w">
+        <p class="fr-text--sm fr-mb-0"><strong>{{ k.libelle }}</strong> {{ m.source(k.src) }}</p>
+        <p class="fr-mb-0">Aujourd'hui <strong>{{ k.actuel|n(k.dec) }}</strong> {{ k.unite }} → en {{ sans.horizon }} <strong>{{ k.ref|n(k.dec) }}</strong> {{ k.unite }}
+          <span class="fr-ml-1w">{{ m.delta(k.ref - k.actuel, k.sens, k.dec) }}</span></p>
       </div>
-    </div>
-
-    {# --- Données à compléter --- #}
-    <div class="fr-col-12 fr-col-lg-5">
-      <h2 class="fr-h5 fr-mb-1w">Principales données à compléter</h2>
-      {% if manques %}
-      <ul class="fr-text--sm">{% for x in manques[:6] %}<li>{{ x }}</li>{% endfor %}
-        {% if manques|length > 6 %}<li><em>et {{ manques|length - 6 }} autres</em></li>{% endif %}</ul>
-      {% else %}<p class="fr-text--sm">Aucune donnée minimale manquante.</p>{% endif %}
-      <a class="fr-link fr-text--sm fr-icon-arrow-right-line fr-link--icon-right" href="{{ url_for('donnees') }}">Compléter les données</a>
-    </div>
+      {% endfor %}
+      <a class="fr-link fr-text--sm fr-icon-arrow-right-line fr-link--icon-right" href="{{ url_for('phase', n=2) }}">Détail dans l'Analyse</a>
+      {% else %}
+      <p class="fr-text--sm"><strong>Simulation à compléter.</strong> Les données minimales (typologie des exploitations, volumes, bilan
+        hydrologique) ne sont pas encore réunies : aucun chiffre n'est affiché plutôt que des valeurs par défaut présentées comme des résultats.</p>
+      {% endif %}
+    </section></div>
+    <div class="fr-col-12 fr-col-lg-6"><section class="bloc-accueil" aria-labelledby="t-scen">
+      <h2 id="t-scen" class="fr-h5 fr-mb-1v">Les différents scénarios analysés</h2>
+      <p class="fr-text--sm fr-mb-2w">Synthèse des scénarios étudiés dans l'Analyse, comparés au statu quo en {{ e.reference.horizon }}.</p>
+      {% if scenarios %}
+      <div class="scen-ligne fr-text--xs"><span></span><span>Eau gagnée {{ m.source("Volume d'eau prélevée en moins (économies) ou mobilisée en plus (stockage, substitution) par rapport au statu quo, en année moyenne.") }}</span>
+        <span>VAN économique {{ m.source("Valeur actuelle nette pour la société : somme, sur la durée de l'analyse, des gains de valeur ajoutée moins les coûts des actions, chaque année future comptant un peu moins que la précédente (actualisation). Positive : le scénario crée plus de richesse qu'il n'en coûte.") }}</span></div>
+      {% for s in scenarios %}
+      <div class="scen-ligne"><span><strong>{{ s.nom }}</strong> {{ m.validation(s.statut) }}</span>
+        <span>{% if s.vol_gagne is not none %}{{ s.vol_gagne|n(1) }} Mm³{% else %}–{% endif %}</span>
+        <span>{% if s.van_eco is not none %}{{ s.van_eco|n(1, True) }} M€{% else %}–{% endif %}</span></div>
+      {% endfor %}
+      <a class="fr-link fr-text--sm fr-icon-arrow-right-line fr-link--icon-right" href="{{ url_for('phase', n=4) }}">Comparer dans l'Analyse</a>
+      {% else %}<p class="fr-text--sm">Aucun scénario chiffré pour l'instant.</p>{% endif %}
+    </section></div>
   </div>
 
-  <p class="fr-text--sm note-limites fr-mt-4w"><span class="fr-icon-information-line fr-icon--sm" aria-hidden="true"></span>
-    Les scénarios ne prédisent pas l'avenir : ils servent à tester collectivement des hypothèses et ne fixent pas les droits à l'eau.
-    <a href="{{ url_for('methode') }}">Comment l'analyse est construite</a></p>
+  {# --- 6. Prochaines étapes --- #}
+  <section class="fr-mb-3w" aria-labelledby="t-suite">
+    <h2 id="t-suite" class="fr-h5 fr-mb-1w">Prochaines étapes pour le PTGE</h2>
+    {% if etapes %}
+    <ul class="fr-text--sm">{% for x in etapes %}<li>{{ x.quoi }}</li>{% endfor %}
+      {% if manques|length > 5 %}<li><em>et {{ manques|length - 5 }} autres données à compléter</em></li>{% endif %}</ul>
+    {% else %}<p class="fr-text--sm">Aucune étape en attente.</p>{% endif %}
+    {% if PEUT_MODIFIER %}<a class="fr-link fr-text--sm fr-icon-arrow-right-line fr-link--icon-right" href="{{ url_for('donnees') }}">Compléter les données</a>{% endif %}
+  </section>
 
   {% if REF.fictif %}<form method="post" action="{{ url_for('reinitialiser') }}" class="fr-mt-2w no-print" onsubmit="return confirm('Revenir au projet de démonstration initial ? Les saisies seront effacées.');">
     <button class="fr-btn fr-btn--tertiary fr-btn--sm fr-icon-refresh-line fr-btn--icon-left">Réinitialiser la démonstration</button>
@@ -130,6 +119,6 @@
 {% endblock %}
 {% block scripts %}{% if carte %}
 <script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}"></script>
-<script>window.CARTE_ACCUEIL = "{{ url_for('perimetre_geojson', fichier=carte ~ '.geojson') }}";</script>
+<script>window.CARTE_ACCUEIL = "{{ url_for('perimetre_geojson', fichier=carte) }}";</script>
 <script src="{{ url_for('static', filename='js/carte-accueil.js') }}"></script>
 {% endif %}{% endblock %}

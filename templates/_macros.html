@@ -35,3 +35,34 @@
 {% for lib, href in items %}<li>{% if href %}<a class="fr-breadcrumb__link" href="{{ href }}">{{ lib }}</a>{% else %}<a class="fr-breadcrumb__link" aria-current="page">{{ lib }}</a>{% endif %}</li>{% endfor %}
 </ol></div></nav>
 {%- endmacro %}
+
+{# Goutte d'information : au survol ou au clic, la source du chiffre et la méthode de calcul (texte vulgarisé) #}
+{% macro source(texte, titre='Source et méthode') -%}
+{% if texte %}<span class="source-goutte"><button type="button" class="source-btn" aria-expanded="false"><span class="fr-icon-drop-line fr-icon--xs" aria-hidden="true"></span><span class="fr-sr-only">{{ titre }}</span></button><span class="source-bulle" role="tooltip"><strong>{{ titre }}</strong><br>{{ texte }}</span></span>{% endif %}
+{%- endmacro %}
+
+{# Encadré « Ce que demande le guide » : en bas de page, petit, fond gris, pleine largeur #}
+{% macro guide_bas(phase) -%}
+<section class="guide-bas no-print" aria-label="Ce que demande le guide INRAE">
+  <div class="fr-container">
+    <p class="guide-bas-titre"><span class="fr-icon-book-2-line fr-icon--sm" aria-hidden="true"></span> Ce que demande le guide INRAE (2019) · {{ phase.partie }}</p>
+    {{ caller() }}
+  </div>
+</section>
+{%- endmacro %}
+
+{# Bloc dépliable (fermé par défaut) #}
+{% macro depliant(titre, sous_titre='', ouvert=False, id='') -%}
+<details class="depliant"{% if ouvert %} open{% endif %}{% if id %} id="{{ id }}"{% endif %}>
+  <summary><span class="depliant-titre">{{ titre }}</span>{% if sous_titre %} <span class="depliant-sous-titre">{{ sous_titre }}</span>{% endif %}</summary>
+  <div class="depliant-corps">{{ caller() }}</div>
+</details>
+{%- endmacro %}
+
+{# Donnée manquante : la personne habilitée ouvre le formulaire Grist qui la complète #}
+{% macro a_renseigner(cle_formulaire='') -%}
+{% set url = FORMULAIRES.get(cle_formulaire) if cle_formulaire else none %}
+{% if PEUT_MODIFIER and url %}<a class="a-renseigner" href="{{ url }}" target="_blank" rel="noopener" title="Compléter dans le formulaire Grist (nouvel onglet)">à renseigner ✎</a>
+{% elif PEUT_MODIFIER %}<a class="a-renseigner" href="{{ url_for('donnees') }}" title="Compléter dans « Données et sources »">à renseigner ✎</a>
+{% else %}<span class="a-renseigner" title="Donnée manquante : la personne en charge du PTGE peut la compléter après s'être connectée">à renseigner</span>{% endif %}
+{%- endmacro %}

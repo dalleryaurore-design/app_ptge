@@ -3,7 +3,7 @@
 {% block titre %}{{ s.id }} · {{ s.nom }} – examen{% endblock %}
 {% block contenu %}
 <div class="fr-container fr-mt-3w analyse-phase">
-  {{ m.fil([('Analyse', url_for('phase', n=0)), ('3. Avec projet', url_for('phase', n=3)), (s.id ~ ' · ' ~ s.nom, None)]) }}
+  {{ m.fil([('Analyse', url_for('phase', n=0)), ('3. Caractérisation des scénarios', url_for('phase', n=3)), (s.id ~ ' · ' ~ s.nom, None)]) }}
   {% if message %}<div class="fr-alert fr-alert--info fr-alert--sm fr-mb-2w"><p>{{ message }}</p></div>{% endif %}
   <p class="fr-text--sm fr-mb-1v">Fiche d'examen · guide INRAE 2019, p. 68-80</p>
   <h1 class="fr-h3 fr-mb-1w">{{ s.id }} · {{ s.nom }} {{ m.scenario_badge(s) }}</h1>

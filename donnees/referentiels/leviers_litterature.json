@@ -1,0 +1,91 @@
+{
+ "meta": {
+  "objet": "Références de la littérature pour le catalogue des leviers : fourchette d'économie d'eau, coûts, sources. Sert de valeur de référence (bouton « Réinitialiser ») ; les valeurs propres à un PTGE sont saisies dans Grist (table Leviers_valeurs).",
+  "source_principale": "Classeur SGPE « 14_equipements-leviers_couts-economies.xlsx » (gestion quantitative de l'eau, feuilles « leviers », « changement_mode », « pilotage »), qui compile les références citées ci-dessous.",
+  "date": "2026-12-07",
+  "unite_gain": "% du volume d'irrigation sur les surfaces où le levier est adopté",
+  "a_verifier": "Dans la feuille « changement_mode », les années de Serra-Wittling et Molle (2017) s'incrémentent ligne à ligne (2018, 2019… 2025) : il s'agit d'une même publication (INRAE, hal-02608073)."
+ },
+ "leviers": {
+  "pilotage": {
+   "gain": {"bas": 15, "centre": 17, "haut": 20},
+   "gain_note": "Tensiomètres ou sondes capacitives ; potentiel total du pilotage (sondes, modèles d'évapotranspiration, alertes, télérelève) : 20 à 40 %.",
+   "source_gain": "Serra-Wittling et Molle (2017), Évaluation des économies d'eau à la parcelle réalisables par la modernisation de l'irrigation, INRAE, hal-02608073 ; classeur SGPE, feuille « leviers ».",
+   "cout": "Sonde : 80 à 1 300 € l'unité ; boîtier : 500 €.",
+   "source_cout": "Classeur SGPE « leviers_adaptation_couts.xlsx », feuille Leviers (pilotage).",
+   "manque": ["Coût annuel du conseil et de l'abonnement (15 €/ha/an dans TERRITEAU) : source à trouver"]
+  },
+  "efficience": {
+   "gain": {"bas": 5, "centre": 15, "haut": 25},
+   "gain_note": "Enrouleur → pivot (maïs) ; enrouleur → goutte-à-goutte de surface : 15 à 27 % ; enrouleur → goutte-à-goutte enterré : 18 à 37 %. Environ 10 % en année sèche, 25 % en année humide.",
+   "source_gain": "Serra-Wittling et Molle (2017), INRAE, hal-02608073 ; classeur SGPE, feuille « changement_mode ».",
+   "cout": "Coût, durée de vie, entretien et main-d'œuvre de chaque matériel ; énergie par m³.",
+   "source_cout": "Référentiel de coûts de l'irrigation v3 (table Grist Referentiel_irrigation : Arvalis 2018, barèmes) ; énergie : Serra-Wittling et Molle, INRAE 2020.",
+   "manque": []
+  },
+  "esquive": {
+   "gain": null,
+   "gain_note": "TERRITEAU retient 15 % de besoin en moins sur les surfaces concernées.",
+   "source_gain": "",
+   "cout": "Pas de coût direct.",
+   "source_cout": "",
+   "manque": ["Économie d'eau de l'esquive (variétés précoces, semis avancés) : aucune référence dans le classeur SGPE ; à chercher (Arvalis, essais régionaux)", "Baisse du rendement maximal (3 %) et hausse du rendement en sec (8 %) : à sourcer"]
+  },
+  "sorgho": {
+   "gain": {"bas": 12, "centre": 18, "haut": 25},
+   "gain_note": "Sorgho grain en substitution du maïs ; adoption actuelle 2 %, cible 15 % ; coût d'activation 0,085 € par m³ économisé.",
+   "source_gain": "Arvalis / INRAE, d'après le classeur SGPE, feuille « leviers » ; AEAG (2020), Économies d'eau en irrigation, action 10 : substitution du maïs irrigué par d'autres cultures.",
+   "cout": "Écart de marge calculé par le modèle (prix et rendement du sorgho).",
+   "source_cout": "Prix FranceAgriMer, charges RICA (hypothèses du territoire).",
+   "manque": ["Décote de prix sans contrat de débouché (10 %) : à sourcer auprès des coopératives"]
+  },
+  "soja": {
+   "gain": {"bas": 5, "centre": 8, "haut": 13},
+   "gain_note": "Légumineuses (soja, pois chiche) ; adoption actuelle 5 %, cible 18 %.",
+   "source_gain": "INRAE (Leenhardt), d'après le classeur SGPE, feuille « leviers ».",
+   "cout": "Écart de marge calculé par le modèle.",
+   "source_cout": "Prix FranceAgriMer, charges RICA.",
+   "manque": ["Économie d'azote sur la culture suivante : non chiffrée"]
+  },
+  "sols": {
+   "gain": {"bas": 5, "centre": 8, "haut": 15},
+   "gain_note": "Couverts végétaux d'interculture ; apports de matière organique : 3 à 10 % ; potentiel total de l'agriculture de conservation : 18 à 42 %.",
+   "source_gain": "INRAE (Explore 2), ITAB et chambres d'agriculture, d'après le classeur SGPE, feuille « leviers ».",
+   "cout": "Coût d'activation 0,085 à 0,10 € par m³ économisé.",
+   "source_cout": "Classeur SGPE, feuille « leviers ».",
+   "manque": ["Coût annuel des couverts (60 €/ha/an dans TERRITEAU) : source à trouver"]
+  },
+  "retenue": {
+   "gain": null,
+   "gain_note": "Le gain est le volume stocké, rempli en hiver (95 % une année médiane, 60 % une année sur dix dans TERRITEAU).",
+   "source_gain": "",
+   "cout": "6,5 € par m³ stocké dans TERRITEAU. Retenue de Sivens : 8,44 M€ engagés pour 1,5 Mm³, soit environ 5,6 €/m³. Coût d'activation (annualisé) : 1,15 à 1,5 € par m³ mobilisé.",
+   "source_cout": "Rapport CGEDD n° 009953-01 (2014) sur le projet de Sivens ; classeur SGPE, feuille « leviers » (INRAE, impact des retenues ; HCSP 2025).",
+   "manque": ["Coût d'investissement par m³ propre au territoire : études d'impact des projets de retenues à recueillir", "Taux de remplissage selon l'année : à sourcer (gestionnaires)"]
+  },
+  "reut": {
+   "gain": null,
+   "gain_note": "Le gain est le volume d'eaux usées traitées réutilisé.",
+   "source_gain": "",
+   "cout": "Coût d'activation 0,9 à 1,45 € par m³ selon l'usage (espaces verts, légumes, grandes cultures).",
+   "source_cout": "Seux et Voltz ; Plan Eau 2023 ; CGDD 2025, d'après le classeur SGPE, feuille « leviers ».",
+   "manque": ["Investissement (3,5 M€) et fonctionnement (0,25 €/m³) retenus dans TERRITEAU : source à trouver"]
+  },
+  "fuites_aep": {
+   "gain": {"bas": 4, "centre": 7, "haut": 12},
+   "gain_note": "Réduction des fuites des réseaux collectifs. Programme Garonne Amont, action A.1.2 : 2 Mm³ par an économisés, dont 0,83 Mm³ à l'étiage.",
+   "source_gain": "Classeur SGPE, feuille « leviers » (source non précisée) ; livrable « Analyse financière, économique et effets attendus du PTGE Garonne Amont » (2020).",
+   "cout": "5 M€ d'investissement dans TERRITEAU.",
+   "source_cout": "",
+   "manque": ["Source de la fourchette de 4 à 12 %", "Coût de l'investissement : à relier au plan de renouvellement des réseaux (92 M€ sur 10 ans cités par le livrable, p. 57)"]
+  },
+  "tarification": {
+   "gain": null,
+   "gain_note": "Les exploitants renoncent aux derniers m³, les moins rentables (valeur marginale de l'eau calculée par le modèle).",
+   "source_gain": "Hypothèse de travail (mission CGAAER, levier 3).",
+   "cout": "Transfert des irrigants vers le gestionnaire.",
+   "source_cout": "",
+   "manque": ["Élasticité-prix de la demande en eau d'irrigation : référence à trouver (travaux INRAE, G-EAU)"]
+  }
+ }
+}

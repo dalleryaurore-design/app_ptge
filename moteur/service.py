@@ -10,6 +10,7 @@ import json
 from collections import OrderedDict
 from typing import Any, Dict, List, Optional
 
+from . import financier as F
 from . import amc, programme as P, repartition, scenario as S
 
 _CACHE: "OrderedDict[str, Any]" = OrderedDict()
@@ -44,7 +45,7 @@ def ctx_de(data, etat):
 def calculer(data, etat) -> Dict[str, Any]:
     """Situation actuelle, référence, scénarios, évaluations et analyse multicritère."""
     cle = _cle("tout", data.get("id"), data.get("_surcharges"), etat.get("valeurs"), etat.get("reference"), etat.get("scenarios"),
-               etat.get("colleges"), etat.get("poids_copil"))
+               etat.get("colleges"), etat.get("poids_copil"), F.empreinte())
 
     def f():
         ctx = ctx_de(data, etat)

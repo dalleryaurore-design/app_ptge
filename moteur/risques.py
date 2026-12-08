@@ -19,7 +19,8 @@ from typing import Any, Dict, List, Optional
 from . import scenario as S
 
 CONVENTIONS = ("taux_actualisation_collectif", "taux_actualisation_prive", "duree_analyse", "duree_analyse_privee",
-               "seuil_revenu_par_uta_familiale", "multiplicateur_tertiaire", "part_consommee", "reduction_reglementaire_pct")
+               "seuil_revenu_par_uta_familiale", "multiplicateur_tertiaire", "part_consommee", "reduction_reglementaire_pct",
+               "valorisation_travail_familial_pct")
 
 
 def incertaines(data: Dict[str, Any], valeurs: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:

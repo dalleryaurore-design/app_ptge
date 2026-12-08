@@ -3,8 +3,10 @@
 {% block titre %}ANALYSE – Scénarios{% endblock %}
 {% block contenu %}
 <div class="fr-container fr-mt-4w">
-  {{ m.fil([('Analyse', url_for('phase', n=0)), ('3. Avec projet', url_for('phase', n=3)), ('Scénarios', None)]) }}
+  {{ m.fil([('Analyse', url_for('phase', n=0)), ('3. Caractérisation des scénarios', url_for('phase', n=3)), ('Scénarios', None)]) }}
   <h1 class="fr-h3">Composer les scénarios</h1>
+  <div class="fr-notice fr-notice--info fr-mb-2w"><div class="fr-container"><div class="fr-notice__body"><p class="fr-notice__title fr-text--sm">
+    Les scénarios ne prédisent pas l'avenir : ils servent à tester collectivement des hypothèses et ne fixent pas les droits à l'eau.</p></div></div></div>
   <p>Un scénario combine des leviers, chacun avec un taux d'adoption, un taux d'aide et une durée de déploiement. Les variantes construites en séance dans AGORA arrivent ici avec le statut « exploratoire » : le bureau d'études les vérifie avant de les présenter comme résultats.</p>
 
   {% for s in scenarios %}
@@ -56,6 +58,8 @@
               {% set v = (p or {}).get(k, v0) %}
               {% if v0 is sameas true or v0 is sameas false %}
               <div class="fr-checkbox-group fr-checkbox-group--sm"><input type="checkbox" id="{{ s.id }}-{{ l.id }}-{{ k }}" name="{{ l.id }}__{{ k }}" value="1" {% if v %}checked{% endif %}><label class="fr-label fr-text--xs" for="{{ s.id }}-{{ l.id }}-{{ k }}">{{ k|replace('_', ' ') }}</label></div>
+              {% elif v0 is string %}
+              <label class="fr-text--xs">{{ k|replace('_', ' ') }}<br><select class="fr-select" style="width:auto;padding:.25rem 2rem .25rem .5rem" name="{{ l.id }}__{{ k }}">{% for o in MATERIELS_CIBLES %}<option value="{{ o }}" {% if v == o %}selected{% endif %}>{{ o }}</option>{% endfor %}</select></label>
               {% else %}
               <label class="fr-text--xs">{{ {'adoption':'adoption %','aide':'aide %','deploiement':'déploiement (ans)','volume_mm3':'volume (Mm³)','tarif_m3':'tarif (€/m³)','substitution':'substitution %','surcout_m3':'surcoût (€/m³)'}.get(k, k) }}<br>
                 <input class="fr-input" style="width:6.5rem;padding:.25rem .5rem" name="{{ l.id }}__{{ k }}" value="{{ (v*100)|round(0)|int if k in ['adoption','aide','substitution'] else v }}"></label>

@@ -71,7 +71,48 @@ def nationaux() -> List[Tuple[str, str, list]]:
             "Conditions": l.get("conditions", ""), "Source_detail": l.get("source", ""), "Actif": True,
             "Parametres_defaut": json.dumps({k: l.get(k) for k in ("parametres", "effet", "couts")}, ensure_ascii=False)}
            for l in d["leviers"]]
-    return [("Sources", "Code_source", sources), ("Indicateurs", "Code", ind), ("Hypotheses_ref", "Code", hyp), ("Leviers", "Code", lev)]
+    src_v3, ref_v3 = referentiel_irrigation()
+    sources += [s for s in src_v3 if s["Code_source"] not in {x["Code_source"] for x in sources}]
+    return [("Sources", "Code_source", sources), ("Indicateurs", "Code", ind), ("Hypotheses_ref", "Code", hyp), ("Leviers", "Code", lev),
+            ("Referentiel_irrigation", "Code", ref_v3)]
+
+
+BLOCS_V3 = {"equipement": "matériel d'irrigation", "acces": "accès à la ressource", "redevance": "redevance", "energie": "énergie",
+            "cultures": "culture"}
+USAGE_V3 = {
+    "redevance": "Coût de l'eau de chaque type : redevance selon la catégorie (ZRE, retenue collinaire, retenue par pompage)",
+    "part_remplissage_pompe": "Coût de l'eau de chaque type : énergie du remplissage pompé d'une retenue",
+    "maintenance_pct": "Entretien du matériel, compté sur l'écart de surface irriguée ; compte d'irrigation par type",
+    "mo_eur_ha": ("Levier « efficience » : écart de main-d'œuvre entre ancien et nouveau matériel, partagé selon les UTA salariées "
+                  "(EBE) et familiales (temps libéré, hors VAN sauf variante) ; compte d'irrigation par type"),
+    "energie_kwh_m3": ("Levier « efficience » : l'énergie par m³ du type est multipliée par le rapport des consommations du parc après "
+                       "et avant conversion (le prix de l'énergie au m³ reste l'hypothèse du PTGE)"),
+    "prix_energie_m3": "Valeur par défaut ; le moteur utilise l'hypothèse « prix_energie_m3 » du PTGE",
+}
+
+
+def referentiel_irrigation():
+    """Sources et lignes du référentiel v3 (donnees/referentiels/irrigation_v3.json, extrait de l'Excel de la v3)."""
+    with open(os.path.join(ICI, "donnees", "referentiels", "irrigation_v3.json"), encoding="utf-8") as f:
+        r = json.load(f)
+    sources = [{"Code_source": k, "Nom": v.get("complet") or v.get("court") or k, "Organisme": v.get("court") or "",
+                "Lien": v.get("url") or "", "Type_donnees": "Référence du référentiel de coûts de l'irrigation (v3)"}
+               for k, v in r["references"].items()]
+    lignes = []
+    for bloc in ("equipement", "acces", "redevance", "energie", "cultures"):
+        items = r[bloc].items() if bloc in ("equipement", "acces", "cultures") else [("", r[bloc])]
+        for objet, params in items:
+            for p, x in params.items():
+                if not isinstance(x, dict) or not isinstance(x.get("valeur"), (int, float)):
+                    continue
+                usage = USAGE_V3.get(p) or USAGE_V3.get(bloc) or (
+                    "Non utilisé : TERRITEAU a ses propres références agronomiques (abaques, CropWat)" if bloc == "cultures"
+                    else "Compte d'irrigation par type (affiché, n'entre pas dans la VAN)")
+                lignes.append({"Code": ".".join(z for z in (bloc, objet, p) if z), "Bloc": BLOCS_V3[bloc], "Objet": objet or "Adour-Garonne" if bloc == "redevance" else objet,
+                               "Parametre": p, "Libelle": x.get("libelle") or p, "Valeur": float(x["valeur"]), "Unite": x.get("unite") or "",
+                               "Code_source": x.get("ref") or "", "Precision": x.get("precision") or "", "Usage_TERRITEAU": usage,
+                               "Statut_validation": "proposé"})
+    return sources, lignes
 
 
 def toutes():

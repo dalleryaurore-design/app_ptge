@@ -114,6 +114,21 @@ rc = GC.ecrire_levier(g, gar, "pilotage", "couts", "om_ha", 18, "locale", "Devis
 rd = GC.ecrire_levier(g, gar, "pilotage", "couts", "om_ha", 20, "locale", "Devis", "B", "absente", dr)
 verifie(rc["statut"] == "ok" and rd["statut"] == "conflit", "conflit à la création")
 
+# --- Référentiel de coûts de l'irrigation (v3) dans Grist, avec ses sources, relu par le moteur ------
+from moteur import financier as FI  # noqa: E402
+ri = list(g.t["Referentiel_irrigation"]["rows"].values())
+src = {i: r["Code_source"] for i, r in g.t["Sources"]["rows"].items()}
+verifie(len(ri) > 150 and all(r.get("Source") and src[r["Source"]] == r["Code_source"] for r in ri if r.get("Code_source")),
+        "référentiel v3 versé, chaque valeur reliée à sa source")
+verifie(any(src[r["Source"]] == "CDAF_2025" for r in ri if r.get("Source")), "références bibliographiques présentes (CDAF 2025…)")
+i_red = next(i for i, r in g.t["Referentiel_irrigation"]["rows"].items() if r["Code"] == "redevance.cat2_superficielle")
+g.modifier("Referentiel_irrigation", [{"id": i_red, "Valeur": 2.5}])
+GC.preremplir(GC.charger(g, "PTGE05009"))
+verifie(abs(FI.couts_eau_type({"acces": "individuel", "source_eau": "Pompage sur cours d'eau", "zre": True}, 0.07)["redevance_m3"] - 0.025) < 1e-9,
+        "une valeur modifiée dans Grist est utilisée par le moteur")
+g.modifier("Referentiel_irrigation", [{"id": i_red, "Valeur": 2.08}])
+GC.preremplir(GC.charger(g, "PTGE05009"))
+
 # --- Scénario créé en Animation, enregistré dans Grist, relu, résultats associés -----------------
 sc = {"id": "S9", "nom": "Sobriété et stockage modéré", "description": "Construit en atelier", "origine": "agora", "statut": "propose",
       "nature": "intermediaire", "parent": "S1", "leviers": {"pilotage": {"adoption": 0.5, "aide": 0.4, "deploiement": 5},

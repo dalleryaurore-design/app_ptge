@@ -170,6 +170,12 @@ def catalogues(g) -> None:
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     from . import catalogues as C
     for table, cle, lignes in C.toutes():
+        if table == "Referentiel_irrigation":   # lien vers le catalogue des sources (référence Grist), par le code de la source
+            src = {r.get("Code_source"): r["id"] for r in g.lire("Sources")}
+            lignes = [dict(x, Source=src[x["Code_source"]]) if x.get("Code_source") in src else x for x in lignes]
+            deja = {r.get("Code"): r for r in g.lire(table)}
+            # une valeur validée dans Grist n'est jamais réécrite par l'import
+            lignes = [x for x in lignes if (deja.get(x["Code"]) or {}).get("Statut_validation") != "validé"]
         g.fusionner(table, [cle], lignes)
         print(f"{table} : {len(lignes)} lignes")
 

@@ -11,6 +11,8 @@
       <td><div style="display:flex;flex-wrap:wrap;gap:.4rem">{% for k, v0 in l.parametres.items() %}{% set v = (p or {}).get(k, v0) %}
         {% if v0 is sameas true or v0 is sameas false %}
         <div class="fr-checkbox-group fr-checkbox-group--sm"><input type="checkbox" id="{{ pref }}-{{ l.id }}-{{ k }}" name="{{ l.id }}__{{ k }}" value="1" {% if v %}checked{% endif %}><label class="fr-label fr-text--xs" for="{{ pref }}-{{ l.id }}-{{ k }}">{{ k|replace('_', ' ') }}</label></div>
+        {% elif v0 is string %}
+        <label class="fr-text--xs">{{ k|replace('_', ' ') }}<br><select class="fr-select" style="width:auto;padding:.25rem 2rem .25rem .5rem" name="{{ l.id }}__{{ k }}">{% for o in MATERIELS_CIBLES %}<option value="{{ o }}" {% if v == o %}selected{% endif %}>{{ o }}</option>{% endfor %}</select></label>
         {% else %}
         <label class="fr-text--xs">{{ {'adoption':'adoption %','aide':'aide %','deploiement':'déploiement (ans)','volume_mm3':'volume (Mm³)','tarif_m3':'tarif (€/m³)','substitution':'substitution %','surcout_m3':'surcoût (€/m³)'}.get(k, k|replace('_', ' ')) }}<br>
           <input class="fr-input" style="width:6.5rem;padding:.25rem .5rem" name="{{ l.id }}__{{ k }}" value="{{ (v*100)|round(0)|int if k in ['adoption','aide','substitution'] else v }}"></label>
@@ -21,6 +23,8 @@
 <div class="fr-container fr-mt-4w">
   {{ m.fil([('Animation', url_for('animation')), ('Construire un scénario', None)]) }}
   <h1 class="fr-h3">Construire un scénario avec les acteurs</h1>
+  <div class="fr-notice fr-notice--info fr-mb-2w"><div class="fr-container"><div class="fr-notice__body"><p class="fr-notice__title fr-text--sm">
+    Les scénarios ne prédisent pas l'avenir : ils servent à tester collectivement des hypothèses et ne fixent pas les droits à l'eau.</p></div></div></div>
   <p>Animation crée, Analyse examine. Un scénario construit ici est enregistré dans le référentiel Grist{% if not grist %} (lorsque le PTGE est ouvert depuis le référentiel ; ici, dans le registre de l'application){% endif %},
     avec le statut « proposé ». Le bureau d'études l'examine ensuite dans <a href="{{ url_for('phase', n=3) }}">Analyse, partie 3</a> : coûts, bénéfices, VAN, puis le marque « vérifié ».</p>
   {% if message %}<div class="fr-alert fr-alert--success fr-alert--sm fr-mb-3w"><p>{{ message }}</p></div>{% endif %}

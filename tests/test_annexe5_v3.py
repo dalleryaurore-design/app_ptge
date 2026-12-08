@@ -29,7 +29,7 @@ for sid in ("S0", "S3"):
         assert abs(cr["marge_brute"] - (cr["produit_ventes"] - cr["charges_ope"] - cr["eau_variable"] - cr["part_fixe"]
                                         - cr["atelier_charges"])) < 1, (sid, tid)
         assert abs(cr["ebe"] - (cr["marge_brute"] - cr["charges_structure"] - cr["leviers_om"] - cr["maintenance_irrigation_var"]
-                                + cr["aides"])) < 1, ("cascade EBE", sid, tid)
+                                - cr["mo_salariee_var"] + cr["aides"])) < 1, ("cascade EBE", sid, tid)
 verifie(True, "VA calculée par addition (annexe 5) = VA calculée par soustraction, tous types")
 det = F.detail_charges_ope("mais_grain", 891)
 verifie(abs(sum(det) - 891) < 1e-6 and det[2] / 891 > 0.1, "charges opérationnelles réparties selon l'annexe 5 (phytosanitaires inclus)")
@@ -93,6 +93,40 @@ ch_irr = F.charges_irrigation_ha({"Enrouleur-canon": 0.6, "Pivot": 0.4})
 verifie(abs(ch_irr["maintenance"] - (0.6 * 61 + 0.4 * 74)) < 1e-9, "entretien pondéré du parc de matériel")
 a0 = c["actuel"]["annees"]["mediane"]["types"]
 verifie(all(abs(x.get("maintenance_irrigation_var", 0)) < 1e-6 for x in a0.values()), "pas d'écart d'entretien dans la situation actuelle")
+
+# --- Levier efficience calculé sur le parc de matériel (v3) --------------------------------------------------------------
+cp = F.conversion_parc({"Enrouleur-canon": 0.6, "Pivot": 0.4}, "Pivot", 0.3)
+verifie(abs(cp["part_convertie"] - 0.18) < 1e-9 and abs(cp["efficience_apres"] - cp["efficience_avant"] - 0.18 * (0.92 - 0.875)) < 1e-9,
+        "conversion : seuls les enrouleurs passent au pivot, gain d'efficience au prorata")
+verifie(cp["capex_ha"] == 2121 and cp["duree"] == 25 and abs(cp["delta_entretien_ha"] - (74 - 61)) < 1e-9 and cp["delta_main_oeuvre_ha"] == 4 - 57,
+        "coût, durée, entretien et main-d'œuvre du matériel cible (référentiel v3)")
+verifie(abs(cp["facteur_energie"] - (0.42 * 0.54 + 0.58 * 0.43) / (0.6 * 0.54 + 0.4 * 0.43)) < 1e-9,
+        "énergie par m³ : rapport des consommations du parc après et avant (INRAE 2020)")
+verifie(F.conversion_parc({"Pivot": 1.0}, "Pivot", 0.5)["part_convertie"] == 0 and F.conversion_parc({}, "Pivot", 0.5) is None,
+        "rien à convertir pour un parc déjà au pivot ; parc inconnu : ancienne méthode")
+pl = c["res"]["S1"]["couts"]["par_levier"]["efficience"]
+verifie(pl["materiel_cible"] == "Pivot" and pl["duree"] == 25 and abs(pl["capex"] - 2121 * pl["ha_convertis"]) < 1, "coût du levier = hectares convertis × coût du pivot")
+e4 = E.initial(d)
+s1 = next(s for s in e4["scenarios"] if s["id"] == "S1")
+s1["leviers"]["efficience"]["materiel_cible"] = "Goutte-à-goutte enterré"
+c4 = service.calculer(d, e4)
+pg = c4["res"]["S1"]["couts"]["par_levier"]["efficience"]
+verifie(pg["ha_convertis"] > pl["ha_convertis"] and pg["duree"] == 15 and c4["ev"]["S1"]["vol_gagne"] > c["ev"]["S1"]["vol_gagne"],
+        "goutte-à-goutte enterré : plus d'hectares convertis (pivots compris), plus d'eau économisée")
+
+# Main-d'œuvre : part salariée dans l'EBE (pas dans la VA), part familiale hors VAN sauf variante
+for tid, x in c["res"]["S1"]["annees"]["mediane"]["types"].items():
+    cr = F.compte_resultat(x, next(t for t in d["types"] if t["id"] == tid), c["ctx"]["part_ci_structure"])
+    assert abs(cr["ecart_va"]) < 1e-6, ("VA avec salaires", tid)
+t1 = c["res"]["S1"]["annees"]["mediane"]["types"]["T4"]
+verifie(t1["mo_salariee_var"] < 0 and t1["travail_familial_libere"] > 0
+        and abs(t1["mo_salariee_var"] / (t1["mo_salariee_var"] - t1["travail_familial_libere"]) - (1 - 1.2 / 1.92)) < 1e-9,
+        "gain de main-d'œuvre partagé selon les UTA salariées et familiales du type")
+e5 = E.initial(d)
+e5["valeurs"]["valorisation_travail_familial_pct"] = 100
+c5 = service.calculer(d, e5)
+verifie(c5["ev"]["S1"]["van_eco"] > c["ev"]["S1"]["van_eco"] and c["ctx"]["valorisation_travail_familial"] == 0,
+        "variante : le temps familial libéré valorisé augmente la VAN ; 0 % par défaut (cadre du guide)")
 
 # --- Risque ---------------------------------------------------------------------------------------------------------------
 enc = K.encadrement(d, e, next(s for s in e["scenarios"] if s["id"] == "S3"))

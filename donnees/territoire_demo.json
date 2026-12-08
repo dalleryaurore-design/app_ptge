@@ -806,9 +806,10 @@
   {
    "id": "efficience",
    "famille": "Amélioration de l'efficience",
-   "libelle": "Matériel efficient (rampes, goutte-à-goutte)",
+   "libelle": "Conversion du matériel d'irrigation (vers pivot, rampe ou goutte-à-goutte)",
    "parametres": {
     "adoption": 0.3,
+    "materiel_cible": "Pivot",
     "aide": 0.4,
     "deploiement": 8,
     "gel_surfaces": true
@@ -823,13 +824,13 @@
    },
    "hydro": "Réduit le volume prélevé pour un même apport à la plante ; ne réduit pas la consommation de la culture. Sans gel des surfaces, une partie du gain sert à irriguer plus (effet rebond).",
    "agro": "Pas d'effet direct sur le rendement.",
-   "eco": "Investissement par hectare, entretien.",
+   "eco": "Calculé à partir du parc de matériel de chaque type (référentiel v3, table Grist Referentiel_irrigation) : une part « adoption » des matériels moins efficients que le matériel cible (enrouleur, couverture intégrale) est remplacée ; investissement = coût à l'hectare du matériel cible × hectares convertis ; durée = sa durée de vie ; entretien = écart d'entretien entre l'ancien et le nouveau matériel. Le gain de main-d'œuvre est affiché, hors EBE. Les valeurs « couts » et « efficience_cible » ne servent que si le parc d'un type est inconnu.",
    "financeurs": "Agence de l'eau, FEADER",
    "conditions": "Gel des surfaces irriguées pour éviter l'effet rebond.",
    "synergies": "Pilotage",
    "incompatibilites": "",
    "statut": "nationale",
-   "source": "Référentiel de coûts SGPE (app_cout_irrigation_v3), valeurs arrondies"
+   "source": "Référentiel de coûts de l'irrigation v3 (CDAF 2025 ; Serra-Wittling et Molle 2017 ; Granier et Deumier 2013 ; UMT-Eau 2015 ; Arvalis 2018) ; repli : valeurs arrondies de app_cout_irrigation_v3"
   },
   {
    "id": "esquive",
@@ -1143,13 +1144,28 @@
    "valeur": 10,
    "unite": "%",
    "statut": "estimation",
-   "source": "Guide INRAE 2019, p. 69-70 : majoration « à définir localement » avec les services de l'État et l'agence de l'eau, avec un test de sensibilité. 10 % : valeur provisoire de TERRITEAU, à valider.",
+   "source": "Guide INRAE 2019, p. 69-70 (majoration à définir localement, avec test de sensibilité). Fourchette tirée de la littérature : 5 à 10 % du coût total de l'opération selon les estimations remises au Sénat (CGEDD, rapport n° 011090-01, Mesures de compensation et intervention des conservatoires d'espaces naturels, sept. 2017, § 1.4.5, p. 17) ; environ 16 % pour le barrage de Sivens, retenue en zone humide (mesures compensatoires 1,17 M€ pour 13 ha de zones humides détruits et 19,5 ha compensés, sur un montant engagé de 8,44 M€ compensation comprise : CGEDD, rapport n° 009953-01, Expertise du projet de barrage de Sivens, oct. 2014, p. 27 et 31). Valeur centrale 10 % (haut de la fourchette du Sénat). À remplacer par le coût des mesures de l'étude d'impact quand elle existe.",
    "annee": 2026,
    "echelle": "Territoire",
-   "methode": "Dire d'expert",
+   "methode": "Revue de littérature",
    "confiance": "faible",
+   "min": 5,
+   "max": 16
+  },
+  {
+   "cle": "valorisation_travail_familial_pct",
+   "libelle": "Part de la valeur du travail familial libéré comptée comme bénéfice (coût d'opportunité)",
+   "categorie": "Économie",
+   "valeur": 0,
+   "unite": "%",
+   "statut": "nationale",
+   "source": "Choix méthodologique. Guide INRAE 2019, p. 71 : la valeur ajoutée rémunère le travail (salaires, revenus d'exploitation) ; le travail n'est donc pas une charge de la VAN économique. 0 % : cadre du guide (temps libéré affiché, hors VAN). 100 % : variante d'analyse coûts-bénéfices où le temps familial libéré vaut le coût de la main-d'œuvre du référentiel v3 (Arvalis 2018). Testé en sensibilité.",
+   "annee": 2026,
+   "echelle": "Territoire",
+   "methode": "Convention",
+   "confiance": "moyenne",
    "min": 0,
-   "max": 25
+   "max": 100
   },
   {
    "cle": "taux_actualisation_prive",

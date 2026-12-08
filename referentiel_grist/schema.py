@@ -20,7 +20,7 @@ from __future__ import annotations
 import json
 from typing import Dict, List, Optional
 
-SCHEMA_VERSION = "1.1.0"   # 1.1.0 (07/12/2026) : programme d'actions, financements, grilles d'aide, bilans hydrologiques
+SCHEMA_VERSION = "1.2.0"   # 1.2.0 (07/12/2026) : référentiel de coûts de l'irrigation (v3) ; 1.1.0 (07/12/2026) : programme d'actions, financements, grilles d'aide, bilans hydrologiques
 
 STATUT_DONNEE = ["observée", "locale", "régionale", "nationale", "estimation", "manquante"]
 STATUT_VALIDATION = ["proposé", "en cours", "validé", "contesté", "à vérifier", "obsolète", "rejeté"]
@@ -340,6 +340,19 @@ T.append(Table("Hypotheses_ref", "D. Analyse", "Catalogue des hypothèses et val
     Col("Source_detail", "Text", "Précision."), Col("Methode", "Text", "Méthode."),
     Col("Statut_donnee", "Choice", "Nature de la valeur par défaut.", choices=STATUT_DONNEE),
     Col("Niveau_confiance", "Choice", "Confiance.", choices=["élevée", "moyenne", "faible"]), Col("Horizon_application", "Text", "Horizon.")]))
+T.append(Table("Referentiel_irrigation", "C. Économie agricole",
+               "Référentiel de coûts de l'irrigation de la méthode app_cout_irrigation_v3 (SGPE) : matériel, accès à la ressource, "
+               "redevances, énergie, références par culture. Une ligne par paramètre, avec sa source bibliographique. "
+               "TERRITEAU lit ces valeurs à l'ouverture d'un PTGE (elles remplacent celles du fichier de l'application).",
+               national=True, cle="Code", cols=[
+    Col("Code", "Text", "Code stable : bloc.objet.paramètre (ex. equipement.Pivot.capex_ha).", required=True),
+    Col("Bloc", "Choice", "Famille de paramètres.", choices=["matériel d'irrigation", "accès à la ressource", "redevance", "énergie", "culture"]),
+    Col("Objet", "Text", "Équipement, type d'accès, agence, culture."), Col("Parametre", "Text", "Paramètre (clé du moteur)."),
+    Col("Libelle", "Text", "Libellé."), Col("Valeur", "Numeric", "Valeur retenue."), Col("Unite", "Text", "Unité."),
+    Col("Source", "Ref", "Source (catalogue Sources).", ref="Sources"), Col("Code_source", "Text", "Code de la source (copie stable)."),
+    Col("Precision", "Text", "Détail du calcul, valeurs alternatives, anciennes valeurs."),
+    Col("Usage_TERRITEAU", "Text", "Où la valeur intervient dans les calculs de TERRITEAU."),
+    Col("Statut_validation", "Choice", "Statut.", choices=STATUT_VALIDATION), Col("Date_maj", "DateTime", "Dernière mise à jour.")]))
 T.append(Table("Hypotheses", "D. Analyse", "Valeurs locales (PTGE renseigné) ou nationales retenues (PTGE vide). Les valeurs locales priment sans effacer les nationales.",
                ptge=False, cols=[
     Col("PTGE", "Ref", "PTGE (vide = valeur nationale).", ref="PTGE"),

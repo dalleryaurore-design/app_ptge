@@ -46,3 +46,53 @@
     r.addEventListener("input", maj); maj();
   });
 })();
+
+/* Gouttes d'information : un clic ouvre ou ferme la bulle ; Échap ou un clic ailleurs la ferme */
+(function () {
+  "use strict";
+  document.addEventListener("click", ev => {
+    const b = ev.target.closest(".source-btn");
+    document.querySelectorAll(".source-goutte.ouvert").forEach(g => { if (!b || g !== b.parentElement) { g.classList.remove("ouvert"); g.firstElementChild.setAttribute("aria-expanded", "false"); } });
+    if (!b) return;
+    ev.preventDefault();
+    const o = b.parentElement.classList.toggle("ouvert");
+    b.setAttribute("aria-expanded", o ? "true" : "false");
+  });
+  document.addEventListener("keydown", ev => {
+    if (ev.key === "Escape") document.querySelectorAll(".source-goutte.ouvert").forEach(g => g.classList.remove("ouvert"));
+  });
+  // Les graphiques d'un bloc dépliable s'affichent à l'ouverture
+  document.addEventListener("toggle", ev => { if (ev.target.open && window.graphiques) window.graphiques(ev.target); }, true);
+})();
+/* Accordéons DSFR : ouverture gérée ici, car le script DSFR ne les anime pas dans TERRITEAU
+   (constaté le 07/12/2026 : scénarios et leviers ne se dépliaient pas). Le clic est intercepté
+   avant le DSFR pour éviter une double bascule. */
+(function () {
+  "use strict";
+  function regler(btn, ouvert) {
+    var el = document.getElementById(btn.getAttribute("aria-controls"));
+    if (!el) { return; }
+    btn.setAttribute("aria-expanded", ouvert ? "true" : "false");
+    el.classList.toggle("fr-collapse--expanded", ouvert);
+    el.style.setProperty("--collapse", "0px");
+    el.style.setProperty("--collapse-max-height", ouvert ? "none" : "0px");
+    el.style.maxHeight = ouvert ? "none" : "0px";
+    el.style.overflow = ouvert ? "visible" : "hidden";
+    el.style.visibility = ouvert ? "visible" : "hidden";
+    if (ouvert && window.graphiques) { window.graphiques(el); }
+  }
+  function init() {
+    document.querySelectorAll(".fr-accordion__btn[aria-controls]").forEach(function (b) {
+      regler(b, b.getAttribute("aria-expanded") === "true");
+    });
+  }
+  document.addEventListener("click", function (ev) {
+    var b = ev.target.closest ? ev.target.closest(".fr-accordion__btn[aria-controls]") : null;
+    if (!b) { return; }
+    ev.preventDefault();
+    ev.stopPropagation();
+    regler(b, b.getAttribute("aria-expanded") !== "true");
+  }, true);
+  if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", init); } else { init(); }
+  window.addEventListener("load", init);
+})();

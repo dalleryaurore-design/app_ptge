@@ -219,3 +219,87 @@ def bilan_grille(coches: dict) -> dict:
     tous = [x for _, items in GRILLE for x in items]
     return {"total": len(tous), "coches": sum(1 for x in tous if coches.get(x[0])),
             "territeau": {s: sum(1 for x in tous if x[3][0] == s) for s in ("oui", "partiel", "non")}}
+
+
+# --- Refonte du 07/12/2026 : textes courts pour l'animateur ----------------------------------------------
+# Un paragraphe vulgarisé par élément de la grille à cocher (affiché au clic)
+EXPLI_GRILLE = {
+    "perimetre": "On choisit un territoire qui a du sens pour l'eau (un bassin versant, avec ses nappes), pas seulement des limites administratives. On liste aussi tous ceux qui sont concernés : irrigants, communes, pêcheurs, industriels, financeurs.",
+    "annee_zero": "C'est la photo de départ : la situation l'année où le programme commence. Tous les calculs partent de là ; il faut donc que le comité la reconnaisse comme juste.",
+    "proportion": "Inutile de dépenser autant pour étudier un petit programme réversible que pour une grande retenue. Plus une action est coûteuse et difficile à défaire, plus l'analyse doit être poussée.",
+    "calendrier": "Si l'économie arrive après les choix techniques, elle ne sert qu'à justifier. Menée en même temps, elle aide à choisir les actions.",
+    "sans_projet": "Ce qui arriverait si on ne faisait rien de nouveau. Attention : ce n'est pas « rien ne change ». Le climat se réchauffe, les volumes autorisés baissent, les agriculteurs s'adaptent d'eux-mêmes.",
+    "vp_respectes": "Aucun scénario ne peut prévoir de prélever plus que ce que la loi autorise, même le scénario sans projet. C'est une règle, pas une option.",
+    "contraste": "Des scénarios trop proches ne permettent pas de choisir. Mieux vaut comparer des voies vraiment différentes : sobriété, changement de cultures, stockage…",
+    "cc": "Le climat de 2050 ne sera pas celui d'aujourd'hui. Chaque scénario, y compris celui sans projet, doit en tenir compte : besoins en eau plus forts, rivières plus basses l'été.",
+    "actions_localisees": "Une action n'est chiffrable que si l'on sait où elle a lieu, qui la porte et combien d'eau elle concerne. « Économiser l'eau » ne suffit pas ; « équiper 40 exploitations de tel sous-bassin » oui.",
+    "investissement": "Ce qu'il faut payer au départ (matériel, ouvrage, réseau), et de nouveau quand le matériel est usé. Un enrouleur dure environ 15 ans : sur 40 ans, on le rachète deux fois.",
+    "fonctionnement": "Ce qu'il faut payer chaque année pour que l'action fonctionne : électricité des pompes, entretien, assurance, main-d'œuvre.",
+    "animation": "Un programme ne vit pas tout seul : il faut des personnes pour animer, conseiller les agriculteurs, former, informer. Ces coûts sont souvent oubliés.",
+    "erc": "Un ouvrage (retenue, transfert) abîme un peu la nature ; la loi impose d'éviter, de réduire, puis de compenser ces dégâts. Cela coûte, en général 5 à 15 % de l'investissement.",
+    "indirects": "Certains perdent au changement : un agriculteur qui irrigue moins produit moins. Cette perte de revenu est un coût du projet, même si personne ne fait de chèque.",
+    "opportunite": "L'eau utilisée ici n'est plus disponible ailleurs, par exemple pour produire de l'électricité dans un barrage en aval. Ce manque à gagner est un coût.",
+    "va_agricole": "Le principal bénéfice attendu : la richesse produite par les exploitations avec le projet, comparée à celle produite sans projet.",
+    "va_filieres": "Quand les exploitations produisent plus (ou moins), les coopératives, silos, usines du territoire travaillent plus (ou moins). Cette richesse en aval compte aussi.",
+    "emplois": "Le nombre de personnes qui travaillent dans les exploitations et dans les filières, avec et sans projet.",
+    "autres_usages": "L'eau sert aussi à boire, se baigner, pêcher, produire de l'électricité. Le projet peut les aider ou les gêner : il faut le dire.",
+    "etiage": "L'été, la rivière doit garder un débit minimum pour la vie aquatique. Combien d'eau en plus reste dans la rivière grâce au projet ?",
+    "non_marchands": "Une rivière plus vivante, un territoire apaisé : ces bénéfices n'ont pas de prix de marché. On les décrit, on les note, ou on emprunte des valeurs mesurées ailleurs.",
+    "taux": "Un euro dans 30 ans vaut moins qu'un euro aujourd'hui. Pour la société, on compte sur 40 à 50 ans en réduisant peu les années lointaines (2,5 %/an). Un agriculteur, lui, raisonne sur 15 à 20 ans et à un taux plus élevé (6 à 10 %).",
+    "subventions": "Une subvention passe de la poche du contribuable à celle de l'agriculteur : pour la société, ce n'est ni un gain ni une perte. On l'enlève du calcul pour la société, mais on la garde pour l'agriculteur.",
+    "inflation": "On compte tout en euros d'aujourd'hui, sans hausse générale des prix. On garde seulement les prix qui montent plus vite que les autres, comme l'énergie.",
+    "double_compte_irr": "Si, sans projet, une exploitation arrête d'irriguer, elle ne paie plus non plus l'électricité ni l'entretien de son matériel. Oublier de les retirer ferait paraître le sans projet trop mauvais.",
+    "double_compte_gest": "Si un gestionnaire d'ouvrage couvre ses frais avec ce que paient les irrigants, compter ses frais et les redevances, ce serait compter deux fois la même dépense.",
+    "residuel": "Le guide ne compte pas ce que vaut encore un ouvrage à la fin de l'étude, ni ce qu'il coûterait de le démonter. On le signale à part.",
+    "par_acteur": "Un projet peut être bon pour la société et mauvais pour les agriculteurs, ou l'inverse. Il faut montrer qui gagne et qui perd, acteur par acteur.",
+    "recuperation": "Les usagers paient-ils ce que coûte l'ouvrage qu'ils utilisent ? La directive-cadre sur l'eau demande de le vérifier.",
+    "cout_efficacite": "Combien coûte chaque mètre cube d'eau économisé ou rendu à la rivière ? Ce chiffre simple permet de classer les actions entre elles.",
+    "sensibilite": "Que devient le résultat si le prix du maïs baisse, si l'électricité augmente, si le climat est plus sec ? On teste pour savoir si la conclusion tient.",
+    "hypotheses_dates": "Chaque chiffre doit dire d'où il vient, de quand il date et qui l'a validé. C'est ce qui rend l'étude discutable, au bon sens du terme.",
+    "actions_ecartees": "Dire aussi ce qu'on n'a pas retenu, et pourquoi. Cela évite de rouvrir sans fin les mêmes débats.",
+    "restitution": "Les résultats se présentent à tous ceux qui paient ou décident : financeurs, services de l'État, collectivités.",
+    "vulgarisation": "Une version courte et claire pour le grand public, pour éviter qu'un chiffre sorti de son contexte ne soit mal compris.",
+}
+
+# Qui paie, qui gagne : schéma interactif des acteurs (onglet « Comment se monte l'étude »)
+ACTEURS = [
+    {"id": "irrigants", "nom": "Irrigants", "x": 22, "y": 30,
+     "couts": ["Matériel plus économe à acheter puis renouveler", "Électricité, entretien", "Part non aidée des ouvrages collectifs", "Perte de revenu s'ils irriguent moins"],
+     "benefices": ["Eau plus sûre les années sèches", "Rendements plus réguliers", "Charges d'eau ou d'énergie en moins", "Aides reçues (transfert)"]},
+    {"id": "filieres", "nom": "Coopératives et filières", "x": 50, "y": 14,
+     "couts": ["Moins de volume à collecter si la production baisse", "Investissements pour de nouvelles cultures"],
+     "benefices": ["Production plus régulière", "Valeur ajoutée et emplois en aval", "Nouveaux débouchés (légumineuses, semences…)"]},
+    {"id": "gestionnaire", "nom": "Gestionnaire d'ouvrage (ASA, syndicat)", "x": 78, "y": 30,
+     "couts": ["Construction et entretien des ouvrages", "Mesures ERC (éviter, réduire, compenser)"],
+     "benefices": ["Redevances des usagers (transfert)", "Équilibre budgétaire : pas de bénéfice propre"]},
+    {"id": "public", "nom": "Financeurs publics (Agence de l'eau, Région, État, Europe)", "x": 78, "y": 72,
+     "couts": ["Subventions (transfert, pas un coût pour la société)", "Animation du PTGE"],
+     "benefices": ["Objectifs de débit atteints", "Moins de crises sécheresse à gérer"]},
+    {"id": "riviere", "nom": "Rivière et milieux", "x": 50, "y": 86,
+     "couts": ["Effets d'une retenue sur le cours d'eau, s'il y en a une"],
+     "benefices": ["Débit d'étiage plus soutenu", "Vie aquatique, zones humides"]},
+    {"id": "autres", "nom": "Autres usagers (eau potable, pêche, loisirs, hydroélectricité)", "x": 22, "y": 72,
+     "couts": ["Eau stockée qui ne passe plus dans les turbines (coût d'opportunité)"],
+     "benefices": ["Eau potable plus sûre", "Pêche, baignade, tourisme", "Moins de conflits d'usage"]},
+]
+
+# Illustration simple de certains mots du glossaire : liste de (libellé, valeur, signe) pour un petit schéma en barres
+ILLUSTRATIONS = {
+    "Valeur ajoutée (VA)": {"type": "pile", "titre": "Une exploitation de maïs, pour 1 ha",
+                            "barres": [("Ventes", 2100, "+"), ("Semences, engrais, énergie, eau", -1150, "-"), ("Valeur ajoutée", 950, "=")]},
+    "Excédent brut d'exploitation (EBE)": {"type": "pile", "titre": "De la valeur ajoutée à l'EBE, pour une exploitation",
+                                          "barres": [("Valeur ajoutée", 90000, "+"), ("Salaires, fermages, impôts", -35000, "-"), ("Aides PAC", 25000, "+"), ("EBE", 80000, "=")]},
+    "Taux d'actualisation": {"type": "actualisation", "titre": "Ce que vaut aujourd'hui 100 € reçus plus tard",
+                             "barres": [("Aujourd'hui", 100), ("Dans 10 ans", 78), ("Dans 20 ans", 61), ("Dans 40 ans", 37)], "note": "Taux de 2,5 % par an (intérêt général)."},
+    "VAN (valeur actuelle nette)": {"type": "flux", "titre": "Un investissement : on dépense d'abord, on gagne ensuite",
+                                    "barres": [("An 0", -100), ("An 1", 12), ("An 2", 12), ("An 3", 12), ("…", 12), ("An 15", 12)],
+                                    "note": "VAN = somme des gains actualisés − coûts. Positive : le projet rapporte plus qu'il ne coûte."},
+    "Transfert": {"type": "pile", "titre": "Une subvention de 30 €",
+                  "barres": [("Contribuable", -30, "-"), ("Agriculteur", 30, "+"), ("Société", 0, "=")]},
+    "Coût-efficacité": {"type": "pile", "unite": "€/m³", "titre": "Deux actions comparées en € par m³ d'eau gagné",
+                        "barres": [("Goutte-à-goutte", 1.1, "+"), ("Retenue", 0.6, "+"), ("Changement de cultures", 0.3, "+")]},
+}
+
+# Les étapes, en version illustrée (chemin)
+ETAPES_ICONES = ["fr-icon-file-text-line", "fr-icon-map-pin-2-line", "fr-icon-time-line", "fr-icon-git-branch-line",
+                 "fr-icon-money-euro-circle-line", "fr-icon-scales-3-line", "fr-icon-line-chart-line", "fr-icon-team-line"]

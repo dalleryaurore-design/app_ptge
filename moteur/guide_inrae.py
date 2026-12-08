@@ -55,8 +55,8 @@ PHASES: List[Dict[str, Any]] = [
      ],
      "rubriques": [("hypotheses", {}, "Hypothèses et trajectoire tendancielle"), ("analyses", {"onglet": "hydrologie"}, "Besoins et volumes, déficit au point nodal"),
                    ("diagnostic", {}, "Exploitations fragilisées sans projet")]},
-    {"num": 3, "id": "avec_projet", "titre": "Avec projet", "partie": "§ 1.4 et § 3.5.3, phase 3",
-     "question": "Quels programmes d'actions compare-t-on, et combien coûtent-ils ?",
+    {"num": 3, "id": "avec_projet", "titre": "Caractérisation des scénarios", "court": "Scénarios", "partie": "§ 1.4 et § 3.5.3, phase 3",
+     "question": "Quels leviers, quels scénarios, et combien d'eau gagnent-ils ? (les coûts sont traités dans l'analyse économique et financière)",
      "recommandations": [
          ("Scénarios de changement minimal (actions « classiques ») et de changement maximal (futur souhaité, backcasting) ; prévoir un marché à options selon leur nombre.", "p. 25-26"),
          ("Dimensionner et localiser chaque action : quelles exploitations, quel volume.", "p. 68"),
@@ -193,7 +193,7 @@ def representativite(data) -> Dict[str, Any]:
         mm = vol / si_th / 10 if si_th and vol else None
         classe = None if mm is None else f"{int(mm // 30) * 30}-{int(mm // 30) * 30 + 30} mm"
         rangs.append([sb["nom"], fr(si_t), fr(si_th), pct(si_t / si_th) if si_th else None, fr(mm), classe])
-    return {"titre": "Représentativité et déficit climatique d'été par sous-bassin", "grille": {
+    return {"id": "representativite", "titre": "Représentativité et déficit climatique d'été par sous-bassin", "grille": {
         "entetes": [("Sous-bassin", False), ("Irrigué, types (ha)", True), ("Irrigué, RA 2020 (ha)", True),
                     ("Représentativité", True), ("Besoin d'été (mm)", True), ("Classe de déficit", False)],
         "rangs": rangs},
@@ -216,7 +216,8 @@ def comptes_annexe5(data, calc) -> Dict[str, Any]:
     types = calc["actuel"]["annees"]["mediane"]["types"]
     cr = {tid: F.compte_resultat(x, next(t for t in data["types"] if t["id"] == tid), calc["ctx"]["part_ci_structure"]) for tid, x in types.items()}
     rangs = [[lib] + [fr(cr[tid][cle]) for tid in types] for cle, lib in LIGNES_ANNEXE5]
-    return {"titre": "Comptes des exploitations types au format de l'annexe 5 (€ par exploitation, année médiane actuelle)", "grille": {
+    return {"id": "annexe5", "titre": "Compte des exploitations types",
+            "sous_titre": "Sur le modèle de l'annexe 5 de la méthodologie (€ par exploitation, année médiane actuelle)", "grille": {
         "entetes": [("Solde", False)] + [(x["court"], True) for x in types.values()], "rangs": rangs},
         "note": "Cascade des soldes intermédiaires de gestion de l'annexe 5. Charges et aides : RICA grandes cultures Occitanie par type ; "
                 "coût de l'eau selon la source de chaque type (méthode app_cout_irrigation_v3 : énergie, redevance par catégorie, tarifs). "
@@ -224,8 +225,55 @@ def comptes_annexe5(data, calc) -> Dict[str, Any]:
 
 
 # --- Partie 2 : volume reconstitué confronté aux volumes déclarés (p. 62-63) ---------------------------
+METHODE_PRELEVE_MODELISE = (
+    "Le prélevé modélisé n'est pas mesuré : TERRITEAU le reconstitue. Pour chaque exploitation type, on part des "
+    "cultures irriguées (surfaces du recensement agricole 2020 et du RPG), on calcule l'eau dont elles ont besoin une "
+    "année moyenne (abaques CropWat provisoires, en attendant OPTIRRIG de l'INRAE), on la divise par l'efficience du "
+    "matériel d'irrigation (une partie de l'eau se perd), puis on plafonne par le volume attribué à l'exploitation. On "
+    "multiplie par le nombre d'exploitations du type et on répartit entre sous-bassins selon la localisation des "
+    "exploitations. Le volume déclaré vient des redevances payées à l'agence de l'eau (BNPE) : il est compté à la commune "
+    "du point de prélèvement et ne couvre pas les petits prélèvements. Un écart de plus de 20 % invite à vérifier les "
+    "surfaces, les doses ou les déclarations (guide INRAE, p. 62-63).")
+
+
+def _bnpe_hubeau(pid: str) -> Optional[Dict[str, Any]]:
+    return _json(f"prelevements/{pid}_bnpe_hubeau.json")
+
+
 def volumes_bnpe(data, calc) -> Dict[str, Any]:
+    """Volume reconstitué confronté aux volumes déclarés : chronique BNPE (Hub'Eau) si elle existe, sinon synthèse 2018."""
     sbs = calc["actuel"]["annees"]["mediane"].get("sous_bassins", {})
+    hub = _bnpe_hubeau(data.get("id", ""))
+    if hub:
+        ans = [a for a in hub["annees"] if hub["perimetre"].get(a)]
+        recents = ans[-5:]
+        rangs, tm, tmoy = [], 0.0, 0.0
+        for sb in data["territoire"].get("sous_bassins", []):
+            m = (sbs.get(sb["id"]) or {}).get("preleve")
+            mm3 = m / 1e6 if m is not None else None
+            serie = {a: sum((hub["sous_bassins"].get(c) or {}).get(a, 0) for c in sb.get("codes", [])) / 1e6 for a in ans}
+            moy = sum(serie[a] for a in recents) / len(recents) if recents else None
+            tm += mm3 or 0
+            tmoy += moy or 0
+            rangs.append([sb["nom"], fr(mm3, 1), fr(serie.get(ans[-1]), 1) if ans else None, fr(moy, 1),
+                          f"{fr(min(serie[a] for a in recents), 1)} – {fr(max(serie[a] for a in recents), 1)}" if recents else None,
+                          pct((mm3 - moy) / moy) if moy and mm3 is not None else None])
+        rangs.append(["Total", fr(tm, 1), fr(hub["perimetre"][ans[-1]] / 1e6, 1) if ans else None, fr(tmoy, 1), "", pct((tm - tmoy) / tmoy) if tmoy else None])
+        der = ans[-1] if ans else "–"
+        return {"id": "volumes_bnpe", "titre": "Volume reconstitué et volume déclaré par sous-bassin",
+                "methode": METHODE_PRELEVE_MODELISE, "grille": {
+                    "entetes": [("Sous-bassin", False), ("Prélevé modélisé, année médiane (Mm³)", True), (f"Déclaré BNPE {der} (Mm³)", True),
+                                (f"Déclaré, moyenne {recents[0]}-{der} (Mm³)" if recents else "Déclaré, moyenne (Mm³)", True),
+                                ("Déclaré, mini – maxi (Mm³)", True), ("Écart à la moyenne", True)],
+                    "rangs": rangs},
+                "chronique": {"annees": ans, "valeurs": [hub["perimetre"][a] / 1e6 for a in ans]},
+                "note": f"Déclaré : {hub['meta']['source']}, extraction du {hub['meta']['extraction']}, rattaché à la commune du point de "
+                        "prélèvement. Le prélevé modélisé (année médiane) est comparé à la moyenne des cinq dernières années déclarées, "
+                        "plus proche d'une année médiane qu'une année isolée."}
+    return _volumes_bnpe_2018(data, sbs)
+
+
+def _volumes_bnpe_2018(data, sbs) -> Dict[str, Any]:
     rangs, tm, tb = [], 0.0, 0.0
     for sb in data["territoire"].get("sous_bassins", []):
         m = (sbs.get(sb["id"]) or {}).get("preleve")
@@ -235,7 +283,7 @@ def volumes_bnpe(data, calc) -> Dict[str, Any]:
         tb += b or 0
         rangs.append([sb["nom"], fr(mm3, 1), fr(b, 1), pct((mm3 - b) / b) if b and mm3 is not None else None])
     rangs.append(["Total", fr(tm, 1), fr(tb, 1), pct((tm - tb) / tb) if tb else None])
-    return {"titre": "Volume reconstitué et volume déclaré par sous-bassin", "grille": {
+    return {"id": "volumes_bnpe", "titre": "Volume reconstitué et volume déclaré par sous-bassin", "methode": METHODE_PRELEVE_MODELISE, "grille": {
         "entetes": [("Sous-bassin", False), ("Prélevé modélisé (Mm³)", True), ("Déclaré BNPE 2018 (Mm³)", True), ("Écart", True)],
         "rangs": rangs},
         "note": "Prélevé modélisé : année médiane actuelle. BNPE : prélèvements déclarés pour les redevances. Un écart de plus de 20 % appelle une vérification des surfaces, "
@@ -282,7 +330,7 @@ def intrants(data, calc, ids, noms) -> Dict[str, Any]:
     return {"titre": "Produits phytosanitaires (dépenses estimées)", "grille": {
         "entetes": [("Scénario", False), ("Dépenses (M€/an)", True), ("Écart à la référence (M€/an)", True), ("Écart", True)], "rangs": rangs},
         "note": "Charges opérationnelles du RICA réparties selon la structure indicative de l'annexe 5 du guide (phytosanitaires : "
-                "14 à 21 % selon la culture). Indicateur de pression, à remplacer par l'IFT ou les ventes BNVD si elles sont disponibles."}
+                "13 à 23 % selon la culture ; prairies non comptées). Indicateur de pression, à remplacer par l'IFT ou les ventes BNVD si elles sont disponibles."}
 
 
 # --- Partie 6 : actions écartées, FNTA, validation des hypothèses (p. 79-80) ---------------------------
@@ -389,6 +437,7 @@ def chiffres(n: int, data: Dict[str, Any], etat: Dict[str, Any], calc: Dict[str,
             ]},
             representativite(data),
             comptes_annexe5(data, calc),
+            volumes_bnpe(data, calc),
             {"titre": "Situation de départ", "lignes": [
                 ("Volume prélevé par l'irrigation", _m(act["esp"]["preleve_agri"]), "Mm³/an", 1, None),
                 ("Valeur ajoutée agricole", _m(act["esp"]["va"]), "M€/an", 1, None),
@@ -409,7 +458,7 @@ def chiffres(n: int, data: Dict[str, Any], etat: Dict[str, Any], calc: Dict[str,
                 ("Trajectoire climatique", next((x["libelle"] for x in data["trajectoires_climat"] if x["id"] == etat["reference"]["climat"]), None), "", None, None),
                 ("Adaptation spontanée des exploitations", {"aucune": "aucune", "moderee": "modérée", "forte": "forte"}.get(etat["reference"].get("adaptation"), etat["reference"].get("adaptation")), "", None, None),
             ]},
-            {"titre": f"Aujourd'hui → sans projet en {h}", "comparaison": True, "lignes": [
+            {"id": "comparaison", "titre": f"Aujourd'hui → sans projet en {h}", "comparaison": True, "lignes": [
                 ("Besoin des cultures, année sèche 1 sur 5", (_m(act["annees"]["seche5"]["hydro"]["besoin_v95"]), _m(s0["annees"]["seche5"]["hydro"]["besoin_v95"])), "Mm³", 1, None),
                 ("Prélevé par l'irrigation, année sèche 1 sur 5", (_m(act["annees"]["seche5"]["hydro"]["preleve_agri"]), _m(s0["annees"]["seche5"]["hydro"]["preleve_agri"])), "Mm³", 1, None),
                 ("Déficit au point nodal (1 année sur 5)", (_m(hist["valeur"]) if hist else None, _m(p0["deficit"]) if p0 else None), "Mm³", 1, "historique → projeté"),
@@ -418,7 +467,6 @@ def chiffres(n: int, data: Dict[str, Any], etat: Dict[str, Any], calc: Dict[str,
                 ("Emplois agricoles et des filières", (act["esp"]["emplois_agri"] + act["esp"]["emplois_filieres"], s0["esp"]["emplois_agri"] + s0["esp"]["emplois_filieres"]), "emplois", 0, None),
                 ("Exploitations sous le seuil de revenu", (act["esp"]["nb_sous_seuil"], s0["esp"]["nb_sous_seuil"]), "", 0, None),
             ]},
-            volumes_bnpe(data, calc),
         ]
     if n == 3:
         lignes = []
@@ -429,8 +477,9 @@ def chiffres(n: int, data: Dict[str, Any], etat: Dict[str, Any], calc: Dict[str,
                            "n_leviers": len(s.get("leviers", {})) or len((s.get("programme") or {}).get("actions", [])),
                            "capex": _m(ev.get("capex")), "aides": _m(ev.get("aides")), "om": _m(ev.get("om")),
                            "cout_public": _m(ev.get("cout_public")), "vol": _m(ev.get("vol_gagne")), "erc": _m(ev.get("erc"))})
-        return [{"titre": "Scénarios avec projet et leurs coûts", "tableau": lignes, "erc_pct": ctx["majoration_erc"] * 100}]
+        return [{"id": "couts", "titre": "Scénarios avec projet et leurs coûts", "tableau": lignes, "erc_pct": ctx["majoration_erc"] * 100}]
     if n == 4:
+        couts = chiffres(3, data, etat, calc, ref)
         lignes = []
         for sid in ids:
             ev = calc["ev"][sid] or {}
@@ -442,7 +491,7 @@ def chiffres(n: int, data: Dict[str, Any], etat: Dict[str, Any], calc: Dict[str,
                            "deficit": _m(pn["deficit"]) if pn else None, "respect": pn["respect"] if pn else None,
                            "tri_eco": ev.get("tri_eco"), "retour_eco": ev.get("retour_eco"), "tri_prive": ev.get("tri_prive"),
                            "retour_prive": ev.get("retour_prive"), "aide_eq": ev.get("aide_equilibre_irrigants")})
-        return [{"titre": "Résultats par scénario", "tableau_eco": lignes}, recuperation(calc, ids, noms)]
+        return couts + [{"id": "eco", "titre": "Résultats par scénario", "tableau_eco": lignes}, recuperation(calc, ids, noms)]
     if n == 5:
         lignes = []
         for sid in ["S0"] + ids:
@@ -499,7 +548,8 @@ def examen(sid: str, data, etat, calc) -> Dict[str, Any]:
         return {}
     ev, r = calc["ev"][sid], calc["res"][sid]
     ctx = calc["ctx"]
-    couts = [{"libelle": ctx["leviers"].get(lid, {}).get("libelle", "Actions du programme non traduites" if lid == "programme" else lid),
+    couts = [{"libelle": ctx["leviers"].get(lid, {}).get("libelle", "Actions du programme non traduites" if lid == "programme" else lid)
+              + (f" : {fr(c['ha_convertis'])} ha convertis vers {c['materiel_cible'].lower()}" if c.get("ha_convertis") else ""),
               "porteur": c["porteur"], "capex": c["capex"], "aide": c["aide_capex"], "erc": c.get("erc", 0.0), "om": c["om"],
               "aide_om": c.get("aide_om", 0.0), "duree": c["duree"]} for lid, c in r["couts"]["par_levier"].items()]
     d = ev["delta"]
@@ -507,7 +557,8 @@ def examen(sid: str, data, etat, calc) -> Dict[str, Any]:
              ("Transferts liés à l'eau (tarifs et redevances payés par les irrigants)", d["eau_transfert"]),
              ("Fonctionnement des ouvrages (gestionnaire neutre, p. 70)", -r["couts"]["om_ouvrages"]),
              ("= Flux économique annuel à l'horizon", ev["flux_eco"]),
-             ("Excédent brut d'exploitation des irrigants", ev["delta_ebe_irrigants"]),
+             ("Excédent brut d'exploitation des irrigants (y compris main-d'œuvre salariée)", ev["delta_ebe_irrigants"]),
+             ("Travail familial libéré, valorisé au barème (hors VAN sauf variante, guide p. 71)", d.get("travail_familial_libere", 0.0)),
              ("Emplois induits (tertiaire, hors VAN économique)", d["tertiaire"])]
     ve, vp = ev["van_eco"], ev["van_privee"]
     cas = 1 if ve >= 0 and vp >= 0 else 2 if ve >= 0 else 3 if vp >= 0 else 4
@@ -526,4 +577,115 @@ def resultats_grist(sid: str, calc) -> List[tuple]:
     from .amc import CRITERES
     v = calc["amc"]["valeurs"].get(sid) or {}
     out += [(cid, v.get(cid), unite, "bassin") for cid, _lib, _sens, unite in CRITERES]
+    return out
+
+# --- Refonte du 07/12/2026 : textes et données des sous-onglets -----------------------------------------
+# Source et méthode de chaque caractéristique d'une exploitation type (gouttes d'information de l'Année zéro)
+SOURCES_TYPE = {
+    "nombre": "Nombre d'exploitations du périmètre rattachées à ce type : recensement agricole 2020 (Agreste), classement par "
+              "orientation technique, accès à l'eau et sol. Proposition à valider en atelier.",
+    "sol": "Classe de réserve utile en eau du sol (superficiel, moyen, profond) : carte des sols (RRP, Gis Sol) croisée avec les "
+           "communes du type. Elle détermine l'eau dont les cultures ont besoin.",
+    "acces": "Accès à l'eau : individuel (forage, pompage en rivière, retenue) ou collectif (ASA). Déduit des déclarations de "
+             "prélèvement (BNPE) et des périmètres des ASA ; à confirmer avec l'OUGC.",
+    "efficience": "Part de l'eau prélevée qui arrive réellement à la plante. Moyenne du parc de matériel du type (enrouleur, pivot, "
+                  "goutte-à-goutte), pondérée par les surfaces, avec les efficiences du référentiel de l'irrigation (INRAE).",
+    "sous_bassins": "Répartition des exploitations du type entre sous-bassins, selon la localisation de leurs communes (RA 2020).",
+    "assolement": "Surfaces moyennes par culture, irriguées et non irriguées : RPG 2024 (déclarations PAC) et RA 2020 pour la part irriguée.",
+    "v_attribue": "Volume d'eau attribué en moyenne à une exploitation du type par l'OUGC (plan annuel de répartition), ramené "
+                  "aux prélèvements déclarés (BNPE). C'est le plafond de ce qu'elle peut prélever.",
+    "produit": "Ventes des cultures (rendement simulé × prix moyen sur cinq campagnes, FranceAgriMer) et de l'atelier d'élevage, "
+               "année médiane, situation actuelle.",
+    "ebe": "Excédent brut d'exploitation = produit − charges opérationnelles − coût de l'eau − charges de structure + aides PAC. "
+           "Charges de structure et aides : RICA grandes cultures Occitanie pour ce type d'exploitation.",
+    "revenu": "Revenu disponible = EBE − remboursements d'emprunts (annuités du RICA). C'est ce qui reste pour rémunérer la famille et investir.",
+    "seuil": "Seuil de revenu = revenu minimal par actif familial (hypothèse « seuil de revenu », à valider en comité) × nombre d'actifs familiaux du type.",
+    "volume_preleve": "Eau prélevée simulée une année médiane : besoin des cultures irriguées ÷ efficience du matériel, plafonné par le volume attribué.",
+}
+
+# Explications vulgarisées des indicateurs « aujourd'hui → sans projet » (destinées aux animateurs)
+EXPL_SANS_PROJET = {
+    "Besoin des cultures, année sèche 1 sur 5": (
+        "Quantité d'eau qu'il faudrait apporter aux cultures irriguées une année sèche (qui revient une année sur cinq) pour "
+        "qu'elles ne manquent pas d'eau. Calcul : pour chaque culture et chaque type de sol, besoin en eau tiré des abaques "
+        "CropWat (provisoires, en attendant les abaques OPTIRRIG de l'INRAE), multiplié par les surfaces irriguées des "
+        "exploitations types. En {h}, le climat plus chaud augmente ce besoin, et les assolements s'adaptent un peu.",
+        "Abaques CropWat calculés sur les données météo Open-Meteo (20 ans) ; surfaces : RA 2020 et RPG 2024 ; climat futur : trajectoire choisie dans les hypothèses."),
+    "Prélevé par l'irrigation, année sèche 1 sur 5": (
+        "Eau réellement prélevée dans les rivières et les nappes pour irriguer une année sèche. Elle est plus faible que le "
+        "besoin quand le volume autorisé est atteint. En {h}, la baisse réglementaire des volumes prélevables réduit ce plafond.",
+        "Volumes prélevables : autorisations uniques de prélèvement (AUP) des OUGC ; baisse réglementaire : hypothèse « réduction réglementaire »."),
+    "Déficit au point nodal (1 année sur 5)": (
+        "Volume qui manque à la rivière, au point de contrôle (point nodal), pour respecter le débit minimum fixé par le SDAGE "
+        "(débit d'objectif d'étiage) une année sèche sur cinq. Aujourd'hui : valeur historique. En {h} : valeur projetée avec le "
+        "changement climatique, diminuée de l'effet de la baisse des prélèvements agricoles.",
+        "Livrables du PTGE (PGE Garonne-Ariège, étude HMUC), saisis dans Grist avec le statut « à vérifier »."),
+    "Valeur ajoutée agricole": (
+        "Richesse créée chaque année par les exploitations : ce qu'elles vendent, moins ce qu'elles achètent pour produire "
+        "(semences, engrais, énergie, eau, services). Elle sert à rémunérer le travail, la terre et le capital. En {h}, elle "
+        "change avec les rendements (climat, eau disponible), les prix et l'évolution du nombre d'exploitations.",
+        "Simulation des exploitations types ; prix FranceAgriMer ; charges RICA Occitanie ; méthode de l'annexe 5 du guide INRAE."),
+    "Valeur ajoutée des filières": (
+        "Richesse créée en aval des exploitations (collecte, stockage, transformation) grâce aux productions du territoire. "
+        "Calcul : volumes produits × valeur ajoutée par tonne dans chaque filière.",
+        "Valeur ajoutée par unité : tableaux entrées-sorties et données des opérateurs (hypothèses à valider avec les coopératives)."),
+    "Emplois agricoles et des filières": (
+        "Emplois dans les exploitations (unités de travail) et dans les filières (emplois par 1 000 tonnes produites). En {h}, "
+        "ils suivent le nombre d'exploitations et les volumes produits.",
+        "UTA : RICA par type ; emplois des filières : ratios par tonne (hypothèses)."),
+    "Exploitations sous le seuil de revenu": (
+        "Nombre d'exploitations dont le revenu moyen par actif familial passe sous le seuil retenu. C'est un indicateur de "
+        "fragilité : il dit combien d'exploitations risquent de ne pas se maintenir.",
+        "Revenu simulé par type × nombre d'exploitations ; seuil : hypothèse « seuil de revenu par actif familial »."),
+}
+
+
+def barres_sans_projet(groupe: Dict[str, Any], horizon: str) -> List[Dict[str, Any]]:
+    """Un graphique en barres par indicateur (aujourd'hui, sans projet), l'écart au-dessus, l'explication au clic."""
+    out = []
+    for i, (lib, (a, b), unite, dec, note) in enumerate(groupe["lignes"]):
+        ex = EXPL_SANS_PROJET.get(lib, ("", ""))
+        out.append({"i": i, "lib": lib, "a": a, "b": b, "unite": unite, "dec": dec or 0, "note": note,
+                    "ecart": (b - a) if a is not None and b is not None else None,
+                    "ecart_pct": ((b - a) / a * 100) if a not in (None, 0) and b is not None else None,
+                    "methode": ex[0].replace("{h}", horizon), "sources": ex[1]})
+    return out
+
+
+def litterature_leviers() -> Dict[str, Any]:
+    return (_json("referentiels/leviers_litterature.json") or {}).get("leviers", {})
+
+
+PARAM_LIB = {"adoption": "adoption", "aide": "aide", "deploiement": "déploiement", "volume_mm3": "volume", "tarif_m3": "tarif",
+             "substitution": "substitution", "surcout_m3": "surcoût", "materiel_cible": "matériel cible", "gel_surfaces": "gel des surfaces",
+             "debouche_garanti": "débouché garanti"}
+
+
+def synthese_scenarios(data, etat, calc) -> List[Dict[str, Any]]:
+    """Un cadre par scénario : leviers et paramètres, eau gagnée (économisée et mobilisée). Les coûts sont dans la partie 4."""
+    lib = {l["id"]: l["libelle"] for l in data["leviers"]}
+    out = []
+    for s in etat["scenarios"]:
+        if s["id"] == "S0":
+            continue
+        ev = calc["ev"].get(s["id"]) or {}
+        params = []
+        for lid, p in (s.get("leviers") or {}).items():
+            txt = []
+            for k, v in (p or {}).items():
+                if k in ("adoption", "aide", "substitution") and isinstance(v, (int, float)):
+                    txt.append(f"{PARAM_LIB.get(k, k)} {v * 100:.0f} %")
+                elif k == "deploiement":
+                    txt.append(f"déploiement {v} ans")
+                elif isinstance(v, bool):
+                    if v:
+                        txt.append(PARAM_LIB.get(k, k))
+                else:
+                    txt.append(f"{PARAM_LIB.get(k, k)} {v}")
+            params.append((lib.get(lid, lid), ", ".join(txt)))
+        prog = s.get("programme") or {}
+        out.append({"id": s["id"], "nom": s["nom"], "description": s.get("description", ""), "statut": s.get("statut"),
+                    "origine": s.get("origine"), "leviers": params, "n_actions": len(prog.get("actions") or []),
+                    "vol_economise": _m(ev.get("vol_economise")), "vol_mobilise": _m(ev.get("vol_mobilise")),
+                    "vol_gagne": _m(ev.get("vol_gagne")), "ajustement_vp": s.get("ajustement_vp_pct")})
     return out

@@ -96,6 +96,7 @@ def contexte(data: Dict[str, Any], valeurs: Optional[Dict[str, Any]] = None,
     # Majoration des investissements d'infrastructure pour la séquence éviter-réduire-compenser (guide p. 69-70) :
     # pourcentage « à définir localement » avec l'État et l'agence de l'eau, assorti d'un test de sensibilité
     ctx["majoration_erc"] = float(hyp.get("majoration_erc_pct", 0.0) or 0.0) / 100.0
+    ctx["valorisation_travail_familial"] = float(hyp.get("valorisation_travail_familial_pct", 0.0) or 0.0) / 100.0
     # Redevance : barème de l'agence par catégorie (app_cout_irrigation_v3) sauf si le projet a saisi sa propre valeur
     ctx["redevance_saisie"] = "redevance_m3" in valeurs
     ctx["leviers"] = {l["id"]: l for l in data["leviers"]}
@@ -183,11 +184,19 @@ def preparer_type(ctx, t: Dict[str, Any], lev: Dict[str, Dict[str, Any]], annee:
         irr["soja"] = irr.get("soja", 0.0) + x
 
     eff = t["efficience"]
+    conv = None
     if "efficience" in lev and irr:
         p = lev["efficience"]
-        cible = ctx["leviers"]["efficience"]["effet"]["efficience_cible"]
-        if eff < cible:
-            eff = eff + (cible - eff) * p["adoption"]
+        # Conversion du parc de matériel du type vers le matériel choisi (référentiel v3) ; sans parc connu, ancienne
+        # méthode : rapprochement de l'efficience cible du levier, au prorata de l'adoption
+        mat_c = p.get("materiel_cible") or ctx["leviers"]["efficience"].get("parametres", {}).get("materiel_cible") or "Pivot"
+        conv = financier.conversion_parc(t.get("materiel") or {}, mat_c, p["adoption"])
+        if conv:
+            eff = eff + conv["efficience_apres"] - conv["efficience_avant"]
+        else:
+            cible = ctx["leviers"]["efficience"]["effet"]["efficience_cible"]
+            if eff < cible:
+                eff = eff + (cible - eff) * p["adoption"]
         if not p.get("gel_surfaces", True) and plu.get("ble", 0) > 0:
             x = 0.10 * p["adoption"] * plu["ble"]  # effet rebond : une partie du blé passe en maïs irrigué
             plu["ble"] -= x
@@ -227,6 +236,8 @@ def preparer_type(ctx, t: Dict[str, Any], lev: Dict[str, Dict[str, Any]], annee:
     # selon la catégorie (ZRE ou non, retenue collinaire au tarif de catégorie 1)
     cv = financier.couts_eau_type(t, eau["energie_m3"], None if not ctx.get("redevance_saisie") else eau["redevance_m3"],
                                   eau["redevance_m3"])
+    if conv and not asa:   # pression de service du nouveau parc : seule l'énergie de distribution change, pas celle du remplissage
+        cv = dict(cv, energie_m3=cv["energie_m3"] + eau["energie_m3"] * (conv["facteur_energie"] - 1.0))
     cvar_reel = (0.0 if asa else cv["energie_m3"] * fen) + (eau["asa_part_volumetrique_m3"] if asa else 0.0)
     cvar = cvar_reel + cv["redevance_m3"] + offre.get("tarif_moyen", 0.0) + offre.get("surcout", 0.0)
 
@@ -262,7 +273,18 @@ def preparer_type(ctx, t: Dict[str, Any], lev: Dict[str, Dict[str, Any]], annee:
         L, a = ctx["leviers"]["pilotage"], lev["pilotage"]["adoption"]
         couts["pilotage"] = {"capex": L["couts"]["capex_expl"] * a, "om": L["couts"]["om_ha"] * irr_ha * a,
                              "aide": lev["pilotage"]["aide"], "aide_om": 0.0, "duree": L["couts"]["duree"]}
-    if irr_ha > 0 and "efficience" in lev and t["efficience"] < ctx["leviers"]["efficience"]["effet"]["efficience_cible"]:
+    mo_conv = 0.0
+    # Écart de main-d'œuvre (€/an, valorisé au barème du référentiel) partagé selon la part salariée des UTA du type :
+    # la part salariée change les charges de personnel (EBE) ; la part familiale est du temps libéré, hors EBE
+    part_sal = min(max(1.0 - t["uta_familiale"] / t["uta"], 0.0), 1.0) if t.get("uta") else 0.0
+    if irr_ha > 0 and conv and conv["part_convertie"] > 0:
+        # coût du matériel cible sur les hectares convertis ; écart d'entretien (peut être négatif) ; durée de vie du matériel
+        ha_c = irr_ha * conv["part_convertie"]
+        couts["efficience"] = {"capex": conv["capex_ha"] * ha_c, "om": conv["delta_entretien_ha"] * ha_c,
+                               "aide": lev["efficience"]["aide"], "aide_om": 0.0, "duree": conv["duree"],
+                               "materiel_cible": conv["cible"], "ha_convertis": ha_c}
+        mo_conv = conv["delta_main_oeuvre_ha"] * ha_c
+    elif irr_ha > 0 and "efficience" in lev and not conv and t["efficience"] < ctx["leviers"]["efficience"]["effet"]["efficience_cible"]:
         L, a = ctx["leviers"]["efficience"], lev["efficience"]["adoption"]
         couts["efficience"] = {"capex": L["couts"]["capex_ha"] * irr_ha * a, "om": L["couts"]["om_ha"] * irr_ha * a,
                                "aide": lev["efficience"]["aide"], "aide_om": 0.0, "duree": L["couts"]["duree"]}
@@ -290,7 +312,8 @@ def preparer_type(ctx, t: Dict[str, Any], lev: Dict[str, Dict[str, Any]], annee:
         "part_fixe": eau["asa_part_fixe_ha"] * irr_ha if asa else 0.0,
         "leviers_om_brut": om_brut, "leviers_om_net": om_brut, "aides_leviers_om": aide_om,
         "leviers_annuite_nette": annuite_nette, "couts_leviers": couts,
-        "maintenance_irrigation_var": maint_var, "mo_irrigation_var": (irr_ha - irr0) * ch_irr["main_oeuvre"],
+        "maintenance_irrigation_var": maint_var, "mo_irrigation_var": (irr_ha - irr0) * ch_irr["main_oeuvre"] + mo_conv,
+        "conversion_materiel": conv, "mo_salariee_var": mo_conv * part_sal, "travail_familial_libere": -mo_conv * (1.0 - part_sal),
         "redevance_m3": cv["redevance_m3"], "energie_m3": 0.0 if asa else cv["energie_m3"] * fen, "source_eau": t.get("source_eau"),
         "materiel": t.get("materiel"), "zre": t.get("zre"),
         "H": t["v_attribue"], "C": t["v_attribue"] * t["taux_conso_hist"], "S": irr_ha, "irr_ha": irr_ha, "sau": sau,
@@ -369,7 +392,8 @@ def agreger(ctx, tps, sims, infos, off, lev, horizon):
     types = {}
     tot = {k: 0.0 for k in ("va", "ebe", "revenu", "produit", "marge_brute", "aides", "volume_alloue", "volume_preleve",
                             "volume_consomme", "volume_apporte", "eau_transfert", "eau_reel", "leviers_om",
-                            "charges_ope", "atelier_produit", "atelier_charges", "charges_structure", "part_fixe")}
+                            "charges_ope", "atelier_produit", "atelier_charges", "charges_structure", "part_fixe",
+                            "mo_salariee_var", "travail_familial_libere")}
     emplois_agri = nb_sous_seuil = 0.0
     besoin = sum(i["D"] * i["n"] for i in infos)
     prod_filiere: Dict[str, float] = {}
@@ -451,6 +475,7 @@ SCALAIRES = [
     ("preleve_milieu_total", lambda a: a["hydro"]["preleve_milieu_total"]),
     ("depuis_stockage", lambda a: a["hydro"]["depuis_stockage"]), ("attribue", lambda a: a["hydro"]["attribue"]),
     ("besoin_v95", lambda a: a["hydro"]["besoin_v95"]),
+    ("travail_familial_libere", lambda a: a["tot"]["travail_familial_libere"]),
 ]
 
 
@@ -495,6 +520,9 @@ def couts_actions(ctx, lev, annees, prog=None) -> Dict[str, Any]:
             d["aide_capex"] += c["capex"] * c["aide"] * t["n"]
             d["om"] += c["om"] * t["n"]
             d["aide_om"] += c["om"] * c["aide_om"] * t["n"]
+            if c.get("ha_convertis"):   # levier efficience : hectares dont le matériel est remplacé
+                d["ha_convertis"] = d.get("ha_convertis", 0.0) + c["ha_convertis"] * t["n"]
+                d["materiel_cible"] = c["materiel_cible"]
     L = ctx["leviers"]
     erc = ctx.get("majoration_erc", 0.0)   # majoration ERC des seuls investissements d'infrastructure (guide p. 69-70)
     recettes_retenue = recettes_reut = 0.0
@@ -600,8 +628,11 @@ def _flux(ctx, res: Dict[str, Any], ref: Dict[str, Any]) -> Dict[str, float]:
                  if t["irr_ha"] > 0 or ref["annees"]["mediane"]["types"][tid]["irr_ha"] > 0]
     d_ebe_irr = sum(res["types_esp"][tid]["ebe"] * res["annees"]["mediane"]["types"][tid]["n"]
                     - ref["types_esp"][tid]["ebe"] * ref["annees"]["mediane"]["types"][tid]["n"] for tid in irrigants)
-    return {"eco": d["va"] + d["eau_transfert"] + d["va_filieres"] - res["couts"]["om_ouvrages"],
-            "prive": d_ebe_irr, "tertiaire": d["tertiaire"], "va": d["va"], "va_filieres": d["va_filieres"],
+    # Travail familial libéré : hors VAN dans le cadre du guide (la VA rémunère le travail) ; compté à son coût
+    # d'opportunité seulement en variante (hypothèse valorisation_travail_familial_pct, 0 % par défaut)
+    vt = ctx.get("valorisation_travail_familial", 0.0) * d.get("travail_familial_libere", 0.0)
+    return {"eco": d["va"] + d["eau_transfert"] + d["va_filieres"] - res["couts"]["om_ouvrages"] + vt,
+            "prive": d_ebe_irr + vt, "travail_familial": d.get("travail_familial_libere", 0.0), "tertiaire": d["tertiaire"], "va": d["va"], "va_filieres": d["va_filieres"],
             "transferts": d["eau_transfert"]}
 
 
@@ -790,7 +821,8 @@ def sensibilite(data, valeurs, reference, scenario) -> List[Dict[str, Any]]:
         ("Adaptation spontanée", {"reference": {"adaptation": "forte"}}, {"reference": {"adaptation": "faible"}}),
         ("Taux d'actualisation", {"valeurs": {"taux_actualisation_collectif": 0.045}}, {"valeurs": {"taux_actualisation_collectif": 0.02}}),
         ("Baisse du volume prélevable", {"valeurs": {"reduction_reglementaire_pct": 10}}, {"valeurs": {"reduction_reglementaire_pct": 30}}),
-        ("Majoration ERC des infrastructures", {"valeurs": {"majoration_erc_pct": 25}}, {"valeurs": {"majoration_erc_pct": 0}}),
+        ("Majoration ERC des infrastructures (16 % Sivens / 5 %)", {"valeurs": {"majoration_erc_pct": 16}}, {"valeurs": {"majoration_erc_pct": 5}}),
+        ("Travail familial libéré valorisé (100 % / 0 %)", {"valeurs": {"valorisation_travail_familial_pct": 100}}, {"valeurs": {"valorisation_travail_familial_pct": 0}}),
     ]
     def van(mod):
         v = dict(valeurs or {}); v.update(mod.get("valeurs", {}))

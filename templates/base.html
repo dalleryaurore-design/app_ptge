@@ -15,37 +15,53 @@
   <li><a class="fr-link" href="#contenu">Contenu</a></li><li><a class="fr-link" href="#navigation">Menu</a></li></ul></nav></div>
 
 <header role="banner" class="fr-header">
-  <div class="fr-header__body"><div class="fr-container"><div class="fr-header__body-row">
-    <div class="fr-header__brand fr-enlarge-link">
-      <div class="fr-header__brand-top">
-        <div class="fr-header__operator"><a href="{{ url_for('accueil') }}" title="Accueil TERRITEAU">
-          <img class="logo-territeau" src="{{ url_for('static', filename='img/territeau_symbole.png') }}" alt="TERRITEAU"></a></div>
-        <div class="fr-header__navbar"><button class="fr-btn--menu fr-btn" data-fr-opened="false" aria-controls="modal-menu" aria-haspopup="menu" id="bouton-menu" title="Menu">Menu</button></div>
+  <div class="fr-header__body"><div class="fr-container"><div class="fr-header__body-row entete-ligne">
+    {# Logo, puis titre et sous-titre à sa droite (le lien n'élargit pas la zone cliquable : le logo n'est plus recouvert) #}
+    <div class="fr-header__brand entete-marque">
+      <a class="entete-logo" href="{{ url_for('accueil') }}" title="Accueil TERRITEAU">
+        <img class="logo-territeau" src="{{ url_for('static', filename='img/territeau_symbole.png') }}" alt="TERRITEAU"></a>
+      <div class="entete-titre">
+        <p class="fr-header__service-title fr-mb-0"><a href="{{ url_for('accueil') }}">TERRITEAU</a> <span class="fr-badge fr-badge--sm fr-badge--warning fr-ml-1v">Prototype</span></p>
+        <p class="fr-header__service-tagline fr-mb-0">Outil d'aide à l'analyse socio-économique et à la concertation des PTGE</p>
       </div>
-      <div class="fr-header__service">
-        <a href="{{ url_for('accueil') }}" title="Accueil"><p class="fr-header__service-title">TERRITEAU <span class="fr-badge fr-badge--sm fr-badge--warning fr-ml-1v">Prototype</span></p></a>
-        <p class="fr-header__service-tagline">Outil d'aide à l'analyse socio-économique et à la concertation des PTGE</p>
-      </div>
+      <div class="fr-header__navbar"><button class="fr-btn--menu fr-btn" data-fr-opened="false" aria-controls="modal-menu" aria-haspopup="menu" id="bouton-menu" title="Menu">Menu</button></div>
     </div>
-    <div class="fr-header__tools"><div class="fr-header__tools-links">
+    <div class="fr-header__tools"><div class="fr-header__tools-links entete-outils">
       <form method="get" action="{{ request.path }}" class="choix-ptge">
-        <label class="fr-label fr-text--xs" for="choix-ptge">PTGE consulté</label>
+        <label class="fr-label" for="choix-ptge">PTGE</label>
         <select class="fr-select fr-select--sm" id="choix-ptge" name="ptge" onchange="this.form.submit()">
           <optgroup label="Calculables dans TERRITEAU">
           {% for p in PTGES if p.calculable %}<option value="{{ p.id }}" {% if p.donnees == TERRITOIRE_ID %}selected{% endif %}>{{ p.nom }}</option>{% endfor %}
           </optgroup>
           {% for bassin, liste in PTGES|rejectattr('calculable')|groupby('bassin') %}
-          <optgroup label="{{ bassin }} – données à compléter (fiche à venir)">
+          <optgroup label="{{ bassin }} – données à compléter">
           {% for p in liste %}<option value="{{ p.id }}" disabled title="{{ p.etat }}">{{ p.nom }}</option>{% endfor %}
           </optgroup>{% endfor %}
         </select>
         <noscript><button class="fr-btn fr-btn--sm">Ouvrir</button></noscript>
       </form>
-      <ul class="fr-btns-group">
-      <li><a class="fr-btn fr-icon-home-4-line {% if espace == 'accueil' %}espace-actif{% endif %}" href="{{ url_for('accueil') }}">Accueil</a></li>
-      <li><a class="fr-btn fr-icon-compass-3-line {% if espace == 'boussole' %}espace-actif{% endif %}" href="{{ url_for('phase', n=0) }}">Analyse</a></li>
-      <li><a class="fr-btn fr-icon-team-line {% if espace == 'agora' %}espace-actif{% endif %}" href="{{ url_for('animation') }}" title="Animation – espace participatif">Animation</a></li>
-    </ul></div></div>
+      {# Compte : se connecter (référentiel Grist : e-mail + code ; sinon mot de passe du projet) ou menu du compte #}
+      {% if UTILISATEUR or (PROTEGE and CONNECTE) %}
+      <details class="compte">
+        <summary class="fr-btn fr-btn--sm fr-btn--tertiary fr-icon-account-circle-line fr-btn--icon-left">{{ UTILISATEUR.nom if UTILISATEUR else 'Connecté' }}</summary>
+        <div class="compte-menu fr-text--xs">
+          {% if GRIST_PTGE %}<p class="fr-mb-1v">Grist <strong>{{ GRIST_PTGE.code }}</strong>{% if GRIST_PTGE.date %}, lu le {{ GRIST_PTGE.date }}{% endif %}
+            · {% if LIEN_GRIST.droits.modifier %}modification{% else %}lecture seule{% endif %}</p>
+          <p class="fr-mb-1v"><a href="{{ url_for('ouvrir_ptge', code=GRIST_PTGE.code) }}">Actualiser depuis Grist</a> · <a href="{{ url_for('quitter_ptge') }}">Quitter ce PTGE</a></p>{% endif %}
+          <p class="fr-mb-0"><a href="{{ url_for('deconnexion_referentiel') if UTILISATEUR else url_for('deconnexion') }}">Se déconnecter</a></p>
+        </div>
+      </details>
+      {% elif REFERENTIEL %}
+      <a class="fr-btn fr-btn--sm fr-btn--tertiary fr-icon-account-circle-line fr-btn--icon-left" href="{{ url_for('identification', suite=request.path) }}">Se connecter / s'inscrire</a>
+      {% elif PROTEGE %}
+      <a class="fr-btn fr-btn--sm fr-btn--tertiary fr-icon-account-circle-line fr-btn--icon-left" href="{{ url_for('connexion', suite=request.path) }}">Se connecter</a>
+      {% endif %}
+      <ul class="fr-btns-group entete-espaces">
+        <li><a class="fr-btn fr-icon-home-4-line {% if espace == 'accueil' %}espace-actif{% endif %}" href="{{ url_for('accueil') }}">Accueil</a></li>
+        <li><a class="fr-btn fr-icon-compass-3-line {% if espace == 'boussole' %}espace-actif{% endif %}" href="{{ url_for('phase', n=0) }}">Analyse</a></li>
+        <li><a class="fr-btn fr-icon-team-line {% if espace == 'agora' %}espace-actif{% endif %}" href="{{ url_for('animation') }}" title="Animation – espace participatif">Animation</a></li>
+      </ul>
+    </div></div>
   </div></div></div>
   <div class="fr-header__menu fr-modal" id="modal-menu" aria-labelledby="bouton-menu"><div class="fr-container">
     <button class="fr-btn--close fr-btn" aria-controls="modal-menu" title="Fermer">Fermer</button>
@@ -53,14 +69,10 @@
       {% if espace == 'boussole' %}
         {# ANALYSE en sept parties calquées sur le guide INRAE 2019 ; chacune ouvre sa synthèse puis les rubriques qui la traitent #}
         {% set ph_cour = phase_num if page == 'phase' else GUIDE.phase_de_page(page, onglet if onglet is defined else none) %}
+        {# Liens directs (sans menu déroulant) : chaque partie s'ouvre d'un clic ; ses rubriques détaillées sont dans la page #}
         {% for p in GUIDE.PHASES %}
-        <li class="fr-nav__item">
-          <button class="fr-nav__btn" aria-expanded="false" aria-controls="menu-phase-{{ p.num }}" {% if ph_cour == p.num %}aria-current="true"{% endif %} title="{{ p.titre }}">{{ p.num }}. {{ p.court }}</button>
-          <div class="fr-collapse fr-menu" id="menu-phase-{{ p.num }}"><ul class="fr-menu__list">
-            <li><a class="fr-nav__link" href="{{ url_for('phase', n=p.num) }}" {% if page == 'phase' and phase_num == p.num %}aria-current="page"{% endif %}><strong>Synthèse : ce que demande le guide</strong></a></li>
-            {% for cible, args, lib in p.rubriques %}{% set a = args.copy() %}{% set _ = a.pop('_ancre', none) %}
-            <li><a class="fr-nav__link" href="{{ url_for(cible, **a) }}" {% if page == cible and (not a.onglet or (onglet is defined and onglet == a.onglet)) %}aria-current="page"{% endif %}>{{ lib }}</a></li>{% endfor %}
-          </ul></div></li>
+        <li class="fr-nav__item"><a class="fr-nav__link" href="{{ url_for('phase', n=p.num) }}" title="{{ p.titre }}"
+            {% if ph_cour == p.num or (page == 'phase' and phase_num == p.num) %}aria-current="page"{% endif %}>{{ p.num }}. {{ p.court }}</a></li>
         {% endfor %}
         <li class="fr-nav__item"><a class="fr-nav__link" href="{{ url_for('methode') }}" {% if page == 'methode' %}aria-current="page"{% endif %}>Méthode</a></li>
       {% elif espace == 'agora' %}
@@ -71,17 +83,6 @@
     </ul></nav>
   </div></div>
 </header>
-
-{# Bandeau d'une ligne : nature des données, date, actualisation, connexion, compte #}
-<div class="bandeau-demo"><div class="fr-container bandeau-ligne"><span class="fr-icon-info-fill fr-icon--sm" aria-hidden="true"></span>
-  {% if TERRITOIRE_ID == 'demo' %}<span>Démonstration : territoire et valeurs <strong>fictifs</strong></span>
-  {% else %}<span title="{{ TERRITOIRE.avertissement }}"><strong>Document de travail</strong> · données publiques assemblées, à valider</span>{% endif %}
-  {% if GRIST_PTGE %}<span>· Grist <strong>{{ GRIST_PTGE.code }}</strong>{% if GRIST_PTGE.date %}, lu le {{ GRIST_PTGE.date }}{% endif %}
-    · <a href="{{ url_for('ouvrir_ptge', code=GRIST_PTGE.code) }}">actualiser</a>
-    · {% if LIEN_GRIST.droits.modifier %}modification{% else %}lecture seule{% endif %}{% if UTILISATEUR %} ({{ UTILISATEUR.nom }}){% endif %}
-    · <a href="{{ url_for('quitter_ptge') }}">quitter</a> · <a href="{{ url_for('deconnexion_referentiel') }}">se déconnecter</a></span>
-  {% elif PROTEGE %}<span>· {% if CONNECTE %}modification autorisée · <a href="{{ url_for('deconnexion') }}">se déconnecter</a>{% else %}lecture seule · <a href="{{ url_for('connexion', suite=request.path) }}">se connecter</a>{% endif %}</span>{% endif %}
-</div></div>
 
 <main id="contenu" role="main" tabindex="-1" class="fr-pb-6w">
   {% if erreur %}<div class="fr-container fr-mt-4w"><div class="fr-alert fr-alert--error"><p>{{ erreur }}</p></div></div>{% endif %}

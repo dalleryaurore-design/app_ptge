@@ -28,6 +28,29 @@
     {% endfor %}
   </div>
 
+  {# --- Centre de ressources PTGE (Gest'eau) : la démarche et les ressources pour l'animer --- #}
+  <section class="fr-mb-4w" aria-labelledby="t-ressources">
+    <h2 id="t-ressources" class="fr-h5 fr-mb-1v">Animer la démarche : étapes et ressources</h2>
+    <p class="fr-text--sm">D'après le centre de ressources PTGE de Gest'eau {{ m.source(RP.SOURCE ~ " Les descriptions reprennent les titres des documents ; les retours d'expérience de Gest'eau restent à intégrer.") }}.
+      Pour chaque étape, l'outil TERRITEAU qui l'accompagne.</p>
+    <ol class="etapes-gesteau">
+      {% for et in RP.ETAPES %}
+      <li><p class="fr-mb-1v"><strong>{{ et.etat }}</strong></p>
+        <ul class="fr-text--xs fr-mb-1v">{% for s in et.sous_etapes %}<li>{{ s }}</li>{% endfor %}</ul>
+        <p class="fr-text--xs fr-mb-0">Dans TERRITEAU : {% for cible, args, lib in et.territeau %}<a href="{{ url_for(cible, **args) }}">{{ lib }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p></li>
+      {% endfor %}
+    </ol>
+    {% call m.depliant("Gouvernance et ressources du centre de ressources PTGE", "concertation, acteurs, conduite de la démarche, économie") %}
+      <p class="fr-text--sm">{{ RP.GOUVERNANCE }}</p>
+      <div class="fr-grid-row fr-grid-row--gutters">
+        {% for theme, docs in RP.RESSOURCES %}
+        <div class="fr-col-12 fr-col-md-6"><h3 class="fr-h6 fr-mb-1v">{{ theme }}</h3>
+          <ul class="fr-text--sm">{% for titre, auteur, url in docs %}<li><a href="{{ url }}" target="_blank" rel="noopener">{{ titre }}</a> <span class="fr-text--xs">({{ auteur }})</span></li>{% endfor %}</ul></div>
+        {% endfor %}
+      </div>
+    {% endcall %}
+  </section>
+
   {# --- Avancement : étapes dépliables, arbitrages restants, chantiers et livrables --- #}
   <div class="fr-grid-row fr-grid-row--gutters">
     <div class="fr-col-12 fr-col-lg-6">

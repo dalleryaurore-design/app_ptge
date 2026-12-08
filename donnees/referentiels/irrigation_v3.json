@@ -53,6 +53,13 @@
     "libelle": "Durée de vie (amortissement)",
     "ref": "APCA_2025",
     "precision": "20 ans (CDAF 2025, amort. 10 %/an). Barème Oise 2023 : 15 ans ; Lacroix 2015 : 9 ans. Repère Bonnes pratiques / UMT-Eau 2015 : 8 ans."
+   },
+   "energie_kwh_m3": {
+    "valeur": 0.54,
+    "unite": "kWh/m³",
+    "libelle": "Énergie de pompage par m³ (pompage individuel électrique)",
+    "ref": "SERRA_WITTLING_2020",
+    "precision": "Serra-Wittling et Molle (INRAE, 2020), tableau 17 p. 46 : synthèse des consommations mesurées des installations à pompage individuel électrique (CEMAGREF 2009, EDEN Haute-Garonne et Lot-et-Garonne 2012-2015, Arvalis 2017, GRCETA SFA 2007, Chambres d'agriculture 81 et 40) ; énergie de pompage, transport, distribution et application. Enrouleur : moyenne 0,54 kWh/m³ (min 0,43, max 0,68). Économies indicatives (tableau 18, p. 45) : 20 % de l'enrouleur au pivot ou à la rampe, 70 % de l'enrouleur au goutte-à-goutte, 60 % du pivot au goutte-à-goutte, sous réserve d'adapter la pompe au nouveau système. Réseau collectif (tableau 10, p. 32) : enrouleur 0,286 ; pivot 0,091 ; goutte-à-goutte 0,053 kWh/m³."
    }
   },
   "Pivot": {
@@ -104,6 +111,13 @@
     "libelle": "Durée de vie (amortissement)",
     "ref": "APCA_2025",
     "precision": "25 ans (Oise 2023 & CDAF 2025, amort. linéaire). Repère Bonnes pratiques / UMT-Eau 2015 : 10 ans."
+   },
+   "energie_kwh_m3": {
+    "valeur": 0.43,
+    "unite": "kWh/m³",
+    "libelle": "Énergie de pompage par m³ (pompage individuel électrique)",
+    "ref": "SERRA_WITTLING_2020",
+    "precision": "Serra-Wittling et Molle (INRAE, 2020), tableau 17 p. 46 : synthèse des consommations mesurées des installations à pompage individuel électrique (CEMAGREF 2009, EDEN Haute-Garonne et Lot-et-Garonne 2012-2015, Arvalis 2017, GRCETA SFA 2007, Chambres d'agriculture 81 et 40) ; énergie de pompage, transport, distribution et application. Pivot, rampe, hippodrome et couverture intégrale regroupés : moyenne 0,43 kWh/m³ (0,20 à 0,53) ; pivot seul 0,41. Économies indicatives (tableau 18, p. 45) : 20 % de l'enrouleur au pivot ou à la rampe, 70 % de l'enrouleur au goutte-à-goutte, 60 % du pivot au goutte-à-goutte, sous réserve d'adapter la pompe au nouveau système. Réseau collectif (tableau 10, p. 32) : enrouleur 0,286 ; pivot 0,091 ; goutte-à-goutte 0,053 kWh/m³."
    }
   },
   "Rampe": {
@@ -155,6 +169,13 @@
     "libelle": "Durée de vie (amortissement)",
     "ref": "APCA_2025",
     "precision": "25 ans (Oise 2023 & CDAF 2025)"
+   },
+   "energie_kwh_m3": {
+    "valeur": 0.43,
+    "unite": "kWh/m³",
+    "libelle": "Énergie de pompage par m³ (pompage individuel électrique)",
+    "ref": "SERRA_WITTLING_2020",
+    "precision": "Serra-Wittling et Molle (INRAE, 2020), tableau 17 p. 46 : synthèse des consommations mesurées des installations à pompage individuel électrique (CEMAGREF 2009, EDEN Haute-Garonne et Lot-et-Garonne 2012-2015, Arvalis 2017, GRCETA SFA 2007, Chambres d'agriculture 81 et 40) ; énergie de pompage, transport, distribution et application. Pivot, rampe, hippodrome et couverture intégrale regroupés : moyenne 0,43 kWh/m³ (0,20 à 0,53) ; rampe seule 0,45. Économies indicatives (tableau 18, p. 45) : 20 % de l'enrouleur au pivot ou à la rampe, 70 % de l'enrouleur au goutte-à-goutte, 60 % du pivot au goutte-à-goutte, sous réserve d'adapter la pompe au nouveau système. Réseau collectif (tableau 10, p. 32) : enrouleur 0,286 ; pivot 0,091 ; goutte-à-goutte 0,053 kWh/m³."
    }
   },
   "Couverture intégrale": {
@@ -229,6 +250,13 @@
     "libelle": "Durée de vie (amortissement)",
     "ref": "CA_HDF",
     "precision": "10 ans pour les gaines (HDF 2023). Lacroix 2015 : 2 ans pour les lignes de goutteurs plats"
+   },
+   "energie_kwh_m3": {
+    "valeur": 0.14,
+    "unite": "kWh/m³",
+    "libelle": "Énergie de pompage par m³ (pompage individuel électrique)",
+    "ref": "SERRA_WITTLING_2020",
+    "precision": "Serra-Wittling et Molle (INRAE, 2020), tableau 17 p. 46 : synthèse des consommations mesurées des installations à pompage individuel électrique (CEMAGREF 2009, EDEN Haute-Garonne et Lot-et-Garonne 2012-2015, Arvalis 2017, GRCETA SFA 2007, Chambres d'agriculture 81 et 40) ; énergie de pompage, transport, distribution et application. Goutte-à-goutte : 0,14 kWh/m³ (0,13 à 0,15), deux données seulement, sans distinction surface / enterré. Économies indicatives (tableau 18, p. 45) : 20 % de l'enrouleur au pivot ou à la rampe, 70 % de l'enrouleur au goutte-à-goutte, 60 % du pivot au goutte-à-goutte, sous réserve d'adapter la pompe au nouveau système. Réseau collectif (tableau 10, p. 32) : enrouleur 0,286 ; pivot 0,091 ; goutte-à-goutte 0,053 kWh/m³."
    }
   },
   "Goutte-à-goutte enterré": {
@@ -247,11 +275,11 @@
     "precision": "Ea goutte-à-goutte enterré (>20 cm) = 100 % (Serra-Wittling & Molle 2017, p. 18, valeur explicite)"
    },
    "mo_eur_ha": {
-    "valeur": 53,
+    "valeur": 26,
     "unite": "€/ha/an",
     "libelle": "Main-d'œuvre",
-    "ref": "ARVALIS_2018",
-    "precision": "Pose + dépose + campagne : 18 + 18 + 17 = 53 €/ha/an \nUMT-Eau/Lacroix 2015 : 14 €/ha/an"
+    "ref": "SERRA_WITTLING_2020",
+    "precision": "Enrouleur 57 €/ha/an (Arvalis 2018) × (1 − 55 %) = 26 €/ha/an : économie de temps de 55 % de l'enrouleur au goutte-à-goutte enterré en grandes cultures, hors installation initiale (Serra-Wittling et Molle, INRAE 2020, tableau 22 p. 54). Ancienne valeur 53 €/ha/an (Arvalis 2018 : pose 18 + dépose 18 + campagne 17), qui comptait une pose et une dépose annuelles, sans objet pour un réseau enterré à demeure. UMT-Eau/Lacroix 2015 : 14 €/ha/an."
    },
    "maintenance_pct": {
     "valeur": 37,
@@ -266,6 +294,13 @@
     "libelle": "Durée de vie (amortissement)",
     "ref": "SGPE_2026",
     "precision": "Valeur arbitraire"
+   },
+   "energie_kwh_m3": {
+    "valeur": 0.14,
+    "unite": "kWh/m³",
+    "libelle": "Énergie de pompage par m³ (pompage individuel électrique)",
+    "ref": "SERRA_WITTLING_2020",
+    "precision": "Serra-Wittling et Molle (INRAE, 2020), tableau 17 p. 46 : synthèse des consommations mesurées des installations à pompage individuel électrique (CEMAGREF 2009, EDEN Haute-Garonne et Lot-et-Garonne 2012-2015, Arvalis 2017, GRCETA SFA 2007, Chambres d'agriculture 81 et 40) ; énergie de pompage, transport, distribution et application. Goutte-à-goutte : 0,14 kWh/m³ (0,13 à 0,15), deux données seulement ; pivot 0,20 contre goutte-à-goutte enterré 0,13 kWh/m³ dans le cas des Landes (tableau 15). Économies indicatives (tableau 18, p. 45) : 20 % de l'enrouleur au pivot ou à la rampe, 70 % de l'enrouleur au goutte-à-goutte, 60 % du pivot au goutte-à-goutte, sous réserve d'adapter la pompe au nouveau système. Réseau collectif (tableau 10, p. 32) : enrouleur 0,286 ; pivot 0,091 ; goutte-à-goutte 0,053 kWh/m³."
    }
   },
   "Général": {
@@ -1403,6 +1438,16 @@
    "court": "Agence de l'eau Adour-Garonne, 2025",
    "complet": "Agence de l'eau Adour-Garonne. (2025). Délibération n° DL/CA/25-39 du 23 octobre 2025 modifiant pour les années 2026 à 2030 la délibération DL/CA/24-49 relative à la fixation des tarifs de redevances pour la période 2025 à 2030. Journal officiel de la République française, 29 octobre 2025, texte 109.",
    "url": null
+  },
+  "CA45_ENERGIE_2023": {
+   "court": "Chambre d'agriculture du Loiret, 2023",
+   "complet": "Chambre d'agriculture du Loiret. (2023, 18 janvier). Coût de l'énergie [irrigation : kWh/m³ selon l'installation, références ARVALIS 2014]. Pleinchamp.",
+   "url": "https://www.pleinchamp.com/actualite/cout-de-l-energie"
+  },
+  "SERRA_WITTLING_2020": {
+   "court": "Serra-Wittling & Molle, 2020",
+   "complet": "Serra-Wittling, C., & Molle, B. (2020, février). Potentialités d'économies d'énergie et de main d'œuvre au travers de la modernisation des systèmes d'irrigation. Étude réalisée avec le soutien du Ministère de l'Agriculture et de l'Alimentation. Rapport de recherche, INRAE, UMR G-EAU. HAL hal-03169465.",
+   "url": "https://hal.inrae.fr/hal-03169465v1"
   }
  }
 }
