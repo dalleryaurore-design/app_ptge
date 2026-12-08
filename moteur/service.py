@@ -44,7 +44,7 @@ def ctx_de(data, etat):
 
 def calculer(data, etat) -> Dict[str, Any]:
     """Situation actuelle, référence, scénarios, évaluations et analyse multicritère."""
-    cle = _cle("tout", data.get("id"), data.get("_surcharges"), etat.get("valeurs"), etat.get("reference"), etat.get("scenarios"),
+    cle = _cle("tout", data.get("id"), data.get("_surcharges"), data.get("_types_modifs"), etat.get("valeurs"), etat.get("reference"), etat.get("scenarios"),
                etat.get("colleges"), etat.get("poids_copil"), F.empreinte())
 
     def f():
@@ -283,7 +283,7 @@ def detail_type(calc, sid, tid, annee="mediane"):
 # ---------------------------------------------------------------------------------------------
 def comparer_regles(data, etat, sid="S0", annee_id="seche5", volume_mm3: Optional[float] = None,
                     regles: Optional[List[Dict[str, Any]]] = None) -> Dict[str, Any]:
-    cle = _cle("rep", data.get("id"), data.get("_surcharges"), etat.get("valeurs"), etat.get("reference"), etat.get("scenarios"), sid, annee_id, volume_mm3, regles)
+    cle = _cle("rep", data.get("id"), data.get("_surcharges"), data.get("_types_modifs"), etat.get("valeurs"), etat.get("reference"), etat.get("scenarios"), sid, annee_id, volume_mm3, regles)
 
     def f():
         ctx = ctx_de(data, etat)
@@ -328,7 +328,7 @@ def comparer_regles(data, etat, sid="S0", annee_id="seche5", volume_mm3: Optiona
             eq = repartition.indicateurs_equite(pertes_pct, poids)
             h = a["hydro"]
             out.append({"regle": rg, "nom": nom, "types": types, "perte_totale": perte_tot, "marge_totale": a["tot"]["marge_brute"],
-                        "revenu_total": a["tot"]["revenu"], "equite": eq, "nb_sous_seuil": sum(t["n"] for t in types if t["sous_seuil"]),
+                        "revenu_total": a["tot"]["revenu"], "equite": eq, "nb_sous_seuil": sum(t["n"] * t.get("part_sous_seuil", 1.0 if t["sous_seuil"] else 0.0) for t in types),
                         "types_penalises": sum(1 for t in types if t["perte_pct"] > 25),
                         "attribue": h["attribue"], "preleve": h["preleve_agri"], "consomme": h["consomme_agri"],
                         "non_utilise": h["attribue"] - h["preleve_agri"]})
@@ -449,7 +449,7 @@ def risques(data, etat, sid: str, monte_carlo: bool = False, n: int = 100) -> Di
     sc = next((s for s in etat["scenarios"] if s["id"] == sid), None)
     if sc is None or sid == "S0":
         return {}
-    base = (data.get("id"), data.get("_surcharges"), etat.get("valeurs"), etat.get("reference"), sc)
+    base = (data.get("id"), data.get("_surcharges"), data.get("_types_modifs"), data.get("_types_modifs"), etat.get("valeurs"), etat.get("reference"), sc)
     out = {"encadrement": _memo(_cle("encadrement", *base), lambda: K.encadrement(data, etat, sc))}
     if monte_carlo:
         out["monte_carlo"] = _memo(_cle("monte_carlo", n, *base), lambda: K.monte_carlo(data, etat, sc, n))

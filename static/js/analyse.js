@@ -26,11 +26,11 @@
     });
   });
   // Indicateurs « aujourd'hui → sans projet » : explication sous la grille
-  var zone = document.getElementById("expl-barres");
   document.querySelectorAll(".barre-carte").forEach(function (b) {
     b.addEventListener("click", function () {
+      var zone = document.getElementById(b.getAttribute("aria-controls"));
       var ouvrir = b.getAttribute("aria-expanded") !== "true";
-      document.querySelectorAll(".barre-carte").forEach(function (x) { x.setAttribute("aria-expanded", "false"); });
+      document.querySelectorAll(".barre-carte[aria-controls=\"" + zone.id + "\"]").forEach(function (x) { x.setAttribute("aria-expanded", "false"); });
       zone.querySelectorAll("[data-expl-barre]").forEach(function (x) { x.hidden = x.dataset.explBarre !== b.dataset.barre; });
       zone.hidden = !ouvrir;
       if (ouvrir) { b.setAttribute("aria-expanded", "true"); }

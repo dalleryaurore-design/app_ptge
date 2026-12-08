@@ -22,7 +22,7 @@ import time
 
 from flask import Flask, abort, g, jsonify, redirect, render_template, request, send_file, session, url_for
 
-from moteur import accueil as accueil_mod, etat as E, export_excel, financier, guide_inrae as GI, referentiel as R, scenario as S, service, textes
+from moteur import accueil as accueil_mod, etat as E, expertise as X, export_excel, financier, guide_inrae as GI, referentiel as R, scenario as S, service, textes
 from moteur.financier import MATERIELS_CIBLES
 from moteur.amc import CRITERES
 from referentiel_grist import connecteur as GC
@@ -268,6 +268,11 @@ def couleur(sid, i=0):
     return COULEURS.get(sid, PALETTE[i % len(PALETTE)])
 
 
+# filtres des graphiques : couleur d'un scénario d'après son numéro ; euros → M€ arrondis
+app.jinja_env.filters["couleur_sid"] = lambda sid: couleur(sid, int(sid[1:]) if str(sid)[1:].isdigit() else 0)
+app.jinja_env.filters["mega"] = lambda v: round(v / 1e6, 2) if isinstance(v, (int, float)) else None
+
+
 # ---------------------------------------------------------------------------------------------
 # Filtres d'affichage
 # ---------------------------------------------------------------------------------------------
@@ -312,7 +317,7 @@ def contexte_global():
             "couleur": couleur, "ANNEES": service.ANNEES, "LIEN_GRIST": lien_grist(), "GRIST_PTGE": D().get("_grist"),
             "UTILISATEUR": session.get("utilisateur"), "ALERTE_GRIST": g.get("alerte_grist"), "GUIDE": GI,
             "REFERENTIEL": Grist.disponible(), "FORMULAIRES": {x["cle"]: x["url"] for x in formulaires()},
-            "PEUT_MODIFIER": connecte()}
+            "PEUT_MODIFIER": connecte(), "CHAMPS_TYPE": R.champs_type, "LIRE_CHAMP": R.lire_champ}
 
 
 def graphique(type_, labels, datasets, horizontal=False, empile=False, titre_y="", legende=True, ratio=2.2, extra=None):
@@ -855,6 +860,9 @@ def synthese(sid):
 # =============================================================================================
 @app.route("/analyse")
 def projet():
+    """Ancien tableau de bord de l'Analyse, masqué (refonte du 08/12/2026) : redirigé vers 0. Cadrage ; ?ancienne=1 le rouvre."""
+    if not request.args.get("ancienne"):
+        return redirect(url_for("phase", n=0))
     e = etat()
     hyp = D()["hypotheses"]
     stats = {}
@@ -1086,6 +1094,8 @@ def perimetre_conf(ident="garonne_amont"):
 def carte():
     """Carte du territoire : périmètre réel du PTGE (Sandre), sous-bassins et communes.
     Indicateurs par commune : RPG, irrigation (RA 2020), besoins en eau (CropWat) ; BNPE et résultats de scénarios à venir."""
+    if not request.args.get("ancienne"):   # masquée : la carte est dans 1. Année zéro
+        return redirect(url_for("phase", n=1) + "#t-carte")
     cc = contexte_carte()
     if cc is None:
         return render_template("base.html", page="carte", espace="boussole",
@@ -1152,6 +1162,8 @@ def perimetre_geojson(fichier):
 
 @app.route("/analyse/typologie")
 def typologie():
+    if not request.args.get("ancienne"):   # masquée : les fiches des types sont dans 1. Année zéro
+        return redirect(url_for("phase", n=1) + "#t-types")
     e = etat()
     calc = service.calculer(D(), e)
     return render_template("boussole_typologie.html", page="typologie", espace="boussole", e=e, types=D()["types"],
@@ -1160,8 +1172,16 @@ def typologie():
 
 @app.route("/analyse/hypotheses")
 def hypotheses():
+    if not request.args.get("ancienne"):   # masquée : hypothèses, trajectoires et courbes sont dans 2. Sans projet
+        m = request.args.get("message")
+        return redirect(url_for("phase", n=2, message=m) if m else url_for("phase", n=2))
     e = etat()
-    calc = service.calculer(D(), e)
+    return render_template("boussole_hypotheses.html", page="hypotheses", espace="boussole", e=e, hyp=D()["hypotheses"], cadres=S.CADRES,
+                           data=D(), g_traj=graphe_trajectoires(e), cultures=D()["cultures"], message=request.args.get("message"))
+
+
+def graphe_trajectoires(e):
+    """Valeur ajoutée de la référence sans projet selon les trois trajectoires climatiques (2025 à 2050)."""
     yrs = [2025, 2030, 2040, 2050]
     traj = []
     for i, (cid, lib) in enumerate((("limite", "Réchauffement limité"), ("central", "Trajectoire centrale"), ("stress", "Stress climatique"))):
@@ -1172,9 +1192,7 @@ def hypotheses():
             vals.append(round((r["esp"]["va"] + r["esp"]["va_filieres"]) / 1e6, 2))
         traj.append({"label": lib, "data": vals, "borderColor": PALETTE[i], "backgroundColor": PALETTE[i], "tension": 0.2,
                      "borderDash": [] if cid == e["reference"]["climat"] else [6, 4]})
-    g_traj = graphique("line", [str(y) for y in yrs], traj, titre_y="VA agriculture + filières (M€/an)", ratio=1.7)
-    return render_template("boussole_hypotheses.html", page="hypotheses", espace="boussole", e=e, hyp=D()["hypotheses"], cadres=S.CADRES,
-                           data=D(), g_traj=g_traj, cultures=D()["cultures"], message=request.args.get("message"))
+    return graphique("line", [str(y) for y in yrs], traj, titre_y="VA agriculture + filières (M€/an)", ratio=1.7)
 
 
 STATUT_GRIST = {"observee": "observée", "locale": "locale", "regionale": "régionale", "nationale": "nationale",
@@ -1200,7 +1218,7 @@ def _apres_ecriture_grist(cle_jeton: str, res: dict, valeurs: dict = None, levie
 def maj_hypothese():
     e = etat()
     suite = request.form.get("suite")
-    page = (lambda **kw: _suite_sure(suite) + ("?message=" + quote(kw["message"]) if kw.get("message") else "")) if suite else (lambda **kw: url_for("hypotheses", **kw))
+    page = (lambda **kw: _suite_sure(suite) + ("?message=" + quote(kw["message"]) if kw.get("message") else "")) if suite else (lambda **kw: url_for("phase", n=2, **kw))
     cle = request.form["cle"]
     lien = lien_grist()
     if lien:
@@ -1243,11 +1261,11 @@ def maj_hypothese():
 @app.post("/analyse/reference")
 def maj_reference():
     e = etat()
-    for k in ("climat", "marche", "intrants", "adaptation", "structures", "horizon", "regle", "cadre"):
+    for k in ("climat", "marche", "intrants", "adaptation", "structures", "horizon", "regle", "cadre", "allocation"):
         if request.form.get(k):
             e["reference"][k] = request.form[k]
     E.enregistrer(e, "Paramètres de la référence modifiés")
-    return redirect(_suite_sure(request.form["suite"]) if request.form.get("suite") else url_for("hypotheses"))
+    return redirect(_suite_sure(request.form["suite"]) if request.form.get("suite") else url_for("phase", n=2))
 
 
 @app.route("/analyse/scenarios")
@@ -1417,12 +1435,20 @@ def phase(n):
         ctx["cultures"] = D()["cultures"]
         comp = next((x for x in ctx["groupes"] if x.get("id") == "comparaison"), None)
         ctx["barres"] = GI.barres_sans_projet(comp, e["reference"]["horizon"]) if comp else []
+        ctx["g_traj"] = graphe_trajectoires(e)
     if n == 3:
         ctx["leviers"] = D()["leviers"]
         ctx["litterature"] = GI.litterature_leviers()
         ctx["locaux"] = e.get("leviers_locaux") or {}
         ctx["scen"] = GI.synthese_scenarios(D(), e, calc)
+    noms = {s["id"]: s["nom"] for s in e["scenarios"]}
+    ids = [s["id"] for s in e["scenarios"] if s["id"] != "S0" and s["id"] in calc["res"]]
+    if n in (4, 5, 6):
+        ctx["EXPL_ECO"] = GI.EXPL_ECO
+    if n == 5:
+        ctx["criteres"] = GI.barres_criteres(calc, ids, noms)
     if n == 6:
+        ctx["fnta"] = [{"id": sid, "nom": noms[sid], "v": (calc["ev"][sid] or {}).get("van_privee")} for sid in ids]
         from moteur import methodologie as MT
         ctx["bilan"] = MT.bilan_grille(e.get("grille_methode") or {})
         reg = [v.get("etat") for v in (e.get("hypotheses_registre") or {}).values()]
@@ -1471,6 +1497,51 @@ def export():
     flux = export_excel.classeur(D(), e, calc)
     return send_file(io.BytesIO(flux), as_attachment=True, download_name=f"territeau_{D().get('id', 'demo')}.xlsx",
                      mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+
+
+@app.route("/analyse/expertise")
+def expertise():
+    """Données à expertiser : tableau des estimations, organismes à contacter, saisie qui va dans Grist (via maj_hypothese)."""
+    e = etat()
+    return render_template("expertise.html", page="expertise", espace="boussole", e=e, lignes=X.lignes(D(), e),
+                           nationales=X.referentiel_estimations(), lien=lien_grist(), message=request.args.get("message"))
+
+
+@app.post("/analyse/type/<tid>")
+def maj_type(tid):
+    """Modifie les paramètres d'une fiche de type ; garde l'historique des valeurs (avant, après, qui, quand, source)."""
+    e = etat()
+    t = next((x for x in D()["types"] if x["id"] == tid), None)
+    if t is None:
+        abort(404)
+    modifs = e.setdefault("types_modifs", {}).setdefault(tid, {})
+    hist = e.setdefault("historique_types", [])
+    src = request.form.get("source", "")
+    if request.form.get("retablir"):
+        champ = request.form["retablir"]
+        avant = modifs.pop(champ, None)
+        hist.append({"date": E.maintenant(), "auteur": auteur(), "type": tid, "champ": champ, "avant": avant, "apres": "référence",
+                     "source": "Valeur de référence rétablie"})
+        E.enregistrer(e, f"Fiche {tid} : {champ} rétabli à la valeur de référence", auteur())
+        return redirect(url_for("phase", n=1) + "#type-" + tid)
+    changes = []
+    for champ, lib, _ in R.champs_type(t):
+        brut = (request.form.get("c:" + champ) or "").strip()
+        if not brut:
+            continue
+        try:
+            v = float(brut.replace(",", ".").replace(" ", ""))
+        except ValueError:
+            continue
+        avant = R.lire_champ(t, champ)
+        if avant is not None and abs(float(avant) - v) < 1e-9:
+            continue
+        modifs[champ] = v
+        hist.append({"date": E.maintenant(), "auteur": auteur(), "type": tid, "champ": champ, "avant": avant, "apres": v, "source": src})
+        changes.append(f"{lib} {avant} → {v}")
+    if changes:
+        E.enregistrer(e, f"Fiche {tid} modifiée : " + " ; ".join(changes) + (f" (source : {src})" if src else ""), auteur())
+    return redirect(url_for("phase", n=1) + "#type-" + tid)
 
 
 @app.post("/reinitialiser")

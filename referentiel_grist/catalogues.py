@@ -87,7 +87,11 @@ USAGE_V3 = {
                   "(EBE) et familiales (temps libéré, hors VAN sauf variante) ; compte d'irrigation par type"),
     "energie_kwh_m3": ("Levier « efficience » : l'énergie par m³ du type est multipliée par le rapport des consommations du parc après "
                        "et avant conversion (le prix de l'énergie au m³ reste l'hypothèse du PTGE)"),
-    "prix_energie_m3": "Valeur par défaut ; le moteur utilise l'hypothèse « prix_energie_m3 » du PTGE",
+    "prix_energie_m3": "Repli pour un matériel sans consommation connue (le moteur calcule prix de l'électricité × kWh/m³)",
+    "prix_electricite_kwh": "Valeur par défaut ; le moteur utilise l'hypothèse « prix_electricite_kwh » du PTGE",
+    "part_pertes_evaporees": "Bilan de l'eau : part des pertes de distribution évaporée (consommée), le reste retourne au milieu",
+    "hauteur_relevage": "Énergie de relevage d'un forage (kWh/m³ = 9,81 × H / 3 600 / rendement)",
+    "hauteur_remplissage": "Énergie du remplissage pompé d'une retenue",
 }
 
 
@@ -111,6 +115,15 @@ def referentiel_irrigation():
                 lignes.append({"Code": ".".join(z for z in (bloc, objet, p) if z), "Bloc": BLOCS_V3[bloc], "Objet": objet or "Adour-Garonne" if bloc == "redevance" else objet,
                                "Parametre": p, "Libelle": x.get("libelle") or p, "Valeur": float(x["valeur"]), "Unite": x.get("unite") or "",
                                "Code_source": x.get("ref") or "", "Precision": x.get("precision") or "", "Usage_TERRITEAU": usage,
+                               "Statut_validation": "proposé"})
+    # barèmes de redevance des six agences de l'eau (08/12/2026) : le moteur prend celui de l'agence du territoire
+    for ag, a in r.get("redevance_agences", {}).items():
+        for p in ("cat1_superficielle", "cat1_souterraine", "cat2_superficielle", "cat2_souterraine"):
+            if isinstance(a.get(p), (int, float)):
+                lignes.append({"Code": f"redevance_agences.{ag}.{p}", "Bloc": "redevance", "Objet": a["agence"], "Parametre": p,
+                               "Libelle": f"{a['usage']}, {p.replace('_', ' ')}, {a['annee']}", "Valeur": float(a[p]),
+                               "Unite": a["unite"], "Code_source": a.get("ref") or "", "Precision": a["source"] + " (" + a["statut"] + ")",
+                               "Usage_TERRITEAU": "Redevance de prélèvement des types du territoire, selon son agence de l'eau",
                                "Statut_validation": "proposé"})
     return sources, lignes
 

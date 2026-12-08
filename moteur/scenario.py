@@ -17,6 +17,7 @@ actuelle (horizon 2025) sert de point de départ et de base aux seuils des fili�
 from __future__ import annotations
 
 import copy
+import math
 import json
 import os
 from typing import Any, Dict, List, Optional
@@ -50,12 +51,15 @@ def charger_donnees(territoire: Optional[str] = None) -> Dict[str, Any]:
     with open(os.path.join(DONNEES, TERRITOIRES[t]), encoding="utf-8") as f:
         d = json.load(f)
     d.setdefault("id", t)
+    d.setdefault("strategies_allocation", exploitation.STRATEGIES_ALLOCATION)
+    for t_ in d.get("types", []):   # barème de redevance de l'agence du territoire, aussi pour le compte d'irrigation
+        t_.setdefault("agence_eau", d.get("territoire", {}).get("agence_eau"))
     P.charger_fichier(d, DONNEES)   # programme d'actions lu dans un livrable : point nodal et scénario « PTGE adopté »
     return d
 
 
 REFERENCE_DEFAUT = {"climat": "central", "marche": "tendanciel", "intrants": "tendanciel", "adaptation": "moderee",
-                    "structures": "tendance", "horizon": "2050", "regle": "uniforme", "cadre": "long"}
+                    "structures": "tendance", "horizon": "2050", "regle": "uniforme", "allocation": "optimale", "cadre": "long"}
 # Cadre d'analyse (décision Q5 du 07/12/2026) : long terme (durée d'analyse des hypothèses, état à l'horizon choisi) ou
 # programme d'actions sur 5 ou 10 ans à partir de 2026 (état 2031 ou 2036, durée 5 ou 10 ans). Valeur résiduelle : non comptée
 # sur le long terme (guide INRAE 2019, p. 68-69 : « ne tenir compte ni de la valeur résiduelle ni des coûts de déconstruction ») ;
@@ -78,12 +82,22 @@ def contexte(data: Dict[str, Any], valeurs: Optional[Dict[str, Any]] = None,
     for cle, v in hyp.items():
         if cle.startswith("prix.") and cle[5:] in cultures and isinstance(v, (int, float)):
             cultures[cle[5:]]["prix"] = float(v)
+        elif cle.startswith("charges.") and cle[8:] in cultures and isinstance(v, (int, float)):
+            cultures[cle[8:]]["charges_ope"] = float(v)
+        elif cle.startswith("priorite.") and cle[9:] in cultures and isinstance(v, (int, float)):
+            cultures[cle[9:]]["priorite"] = float(v)
     ctx["cultures"] = cultures
     for k in ("taux_actualisation_collectif", "taux_actualisation_prive", "duree_analyse", "duree_analyse_privee",
               "multiplicateur_tertiaire", "part_ci_structure", "part_consommee", "seuil_revenu_par_uta_familiale",
               "reduction_reglementaire_pct", "prix_energie_m3", "redevance_m3"):
         ctx[k] = float(hyp[k])
     ctx["eau"] = dict(data["eau"], energie_m3=ctx["prix_energie_m3"], redevance_m3=ctx["redevance_m3"])
+    # Énergie (08/12/2026) : prix de l'électricité × kWh/m³ du matériel et de la ressource (financier.energie_kwh_m3) ;
+    # le forfait prix_energie_m3 ne sert plus qu'au matériel sans consommation connue. Redevance : barème de l'agence
+    # de l'eau du territoire (référentiel, bloc redevance_agences)
+    ctx["prix_electricite_kwh"] = float(hyp.get("prix_electricite_kwh") or financier.referentiel()["energie"]
+                                        .get("prix_electricite_kwh", {}).get("valeur", 0.0) or 0.0)
+    ctx["agence"] = data["territoire"].get("agence_eau")
     ctx["reference"] = dict(REFERENCE_DEFAUT, **(reference or {}))
     _, h_cadre, n_cadre = CADRES.get(ctx["reference"].get("cadre") or "long", CADRES["long"])
     if h_cadre and h_cadre in data["horizons"]:
@@ -97,6 +111,14 @@ def contexte(data: Dict[str, Any], valeurs: Optional[Dict[str, Any]] = None,
     # pourcentage « à définir localement » avec l'État et l'agence de l'eau, assorti d'un test de sensibilité
     ctx["majoration_erc"] = float(hyp.get("majoration_erc_pct", 0.0) or 0.0) / 100.0
     ctx["valorisation_travail_familial"] = float(hyp.get("valorisation_travail_familial_pct", 0.0) or 0.0) / 100.0
+    # Coût complet de l'eau (08/12/2026) : part de la SAU irriguée de l'exploitation moyenne du RICA de chaque orientation,
+    # dont les coûts d'irrigation sont déjà dans les charges de structure et les annuités reprises du RICA (à retirer)
+    ctx["irrigation_rica"] = {"gc": float(hyp.get("irrigation_rica_part_sau_gc", 0.10)),
+                              "pcpe": float(hyp.get("irrigation_rica_part_sau_pcpe", 0.05)), "bv": 0.0}
+    ctx["prelevement_rica_m3_ha"] = float(hyp.get("prelevement_rica_m3_ha", 1700.0))
+    # Dispersion des revenus à l'intérieur d'un type (écart-type en part de l'EBE moyen) : les exploitations d'un type
+    # ne passent pas toutes sous le seuil en même temps
+    ctx["dispersion_revenu"] = float(hyp.get("dispersion_revenu_type", 0.5))
     # Redevance : barème de l'agence par catégorie (app_cout_irrigation_v3) sauf si le projet a saisi sa propre valeur
     ctx["redevance_saisie"] = "redevance_m3" in valeurs
     ctx["leviers"] = {l["id"]: l for l in data["leviers"]}
@@ -116,6 +138,36 @@ def _par_id(liste, i):
 def _f(x: float, fh: float) -> float:
     """Applique une fraction d'horizon à un facteur multiplicatif."""
     return 1.0 + (x - 1.0) * fh
+
+
+def poids_climat(clim: Dict[str, Any], horizon) -> Optional[Dict[str, float]]:
+    """Poids des climats de l'abaque pour un horizon, d'après les ancres de la trajectoire climatique.
+
+    ``clim["ancres"]`` = {année: climat de l'abaque ou {climat: poids}}, ex. TRACC : {"2025": "ref", "2050": "H2",
+    "2070": "H3"}. Entre deux ancres, interpolation linéaire des poids ; avant la première et après la dernière, poids
+    de l'ancre. None si la trajectoire n'a pas d'ancres (ancienne méthode des facteurs globaux)."""
+    anc = clim.get("ancres")
+    if not anc:
+        return None
+    try:
+        y = int(str(horizon)[:4])
+    except ValueError:
+        return None
+    pts = sorted((int(k), v if isinstance(v, dict) else {v: 1.0}) for k, v in anc.items())
+    if y <= pts[0][0]:
+        return dict(pts[0][1])
+    if y >= pts[-1][0]:
+        return dict(pts[-1][1])
+    for (a, pa), (b, pb) in zip(pts, pts[1:]):
+        if a <= y <= b:
+            w = (y - a) / (b - a) if b > a else 1.0
+            out: Dict[str, float] = {}
+            for k, v in pa.items():
+                out[k] = out.get(k, 0.0) + (1 - w) * v
+            for k, v in pb.items():
+                out[k] = out.get(k, 0.0) + w * v
+            return {k: v for k, v in out.items() if v > 1e-9}
+    return None
 
 
 def annualisation(taux: float, duree: float) -> float:
@@ -205,17 +257,24 @@ def preparer_type(ctx, t: Dict[str, Any], lev: Dict[str, Dict[str, Any]], annee:
     # facteurs de courbe ; une courbe d'abaque propre au type d'année (par_annee) ne reçoit pas les facteurs d'année
     sens = lambda c: ctx["cultures"][c].get("sensibilite_secheresse", 1.0)  # noqa: E731
 
+    # climat : la trajectoire désigne, pour chaque horizon, le climat de l'abaque (ou un mélange de deux climats) ;
+    # les courbes de l'abaque portent alors directement l'effet du climat futur, culture par culture et sol par sol.
+    # Les facteurs globaux de la trajectoire ne servent plus qu'aux cultures hors abaque (blé, prairie : courbes à 3 points).
+    poids = poids_climat(clim, horizon)
+
     def base_courbe(c):
         cu = ctx["cultures"][c]
         return courbes.courbe(c, sol, cu["courbes"][sol], ctx["abaques"], t.get("pra"), annee["id"],
-                              annee.get("calendrier", "C0"))
+                              annee.get("calendrier", "C0"), poids or "ref")
 
-    def facteurs(c, par_annee=False):
+    def facteurs(c, par_annee=False, integre=False):
         s = sens(c)
         fa_v, fa_y0, fa_ym = (1.0, 1.0, 1.0) if par_annee else (annee["facteur_besoin"], annee["facteur_y0"], annee["facteur_ymax"])
-        fy0 = (1 - (1 - _f(clim["facteur_y0"], fh)) * s) * (1 - (1 - fa_y0) * s)
-        fv = _f(clim["facteur_besoin"], fh) * fa_v
-        fym = _f(clim["facteur_ymax"], fh) * fa_ym
+        fc_y0, fc_v, fc_ym = ((1.0, 1.0, 1.0) if integre or (poids is not None and par_annee)
+                              else (_f(clim["facteur_y0"], fh), _f(clim["facteur_besoin"], fh), _f(clim["facteur_ymax"], fh)))
+        fy0 = (1 - (1 - fc_y0) * s) * (1 - (1 - fa_y0) * s)
+        fv = fc_v * fa_v
+        fym = fc_ym * fa_ym
         if "pilotage" in lev:
             fv *= 1 - ctx["leviers"]["pilotage"]["effet"]["reduction_v95"] * lev["pilotage"]["adoption"]
         if "esquive" in lev and c in ESQUIVE_CULTURES:
@@ -235,8 +294,9 @@ def preparer_type(ctx, t: Dict[str, Any], lev: Dict[str, Dict[str, Any]], annee:
     # remplissage pompé d'une retenue), part volumétrique de l'ASA qui comprend énergie et redevance, redevance de l'agence
     # selon la catégorie (ZRE ou non, retenue collinaire au tarif de catégorie 1)
     cv = financier.couts_eau_type(t, eau["energie_m3"], None if not ctx.get("redevance_saisie") else eau["redevance_m3"],
-                                  eau["redevance_m3"])
-    if conv and not asa:   # pression de service du nouveau parc : seule l'énergie de distribution change, pas celle du remplissage
+                                  eau["redevance_m3"], prix_kwh=ctx.get("prix_electricite_kwh"), agence=ctx.get("agence"),
+                                  materiel=(conv or {}).get("parc_apres") or t.get("materiel"))
+    if conv and not asa and "kwh_m3" not in cv:   # repli forfaitaire : seule l'énergie de distribution change
         cv = dict(cv, energie_m3=cv["energie_m3"] + eau["energie_m3"] * (conv["facteur_energie"] - 1.0))
     cvar_reel = (0.0 if asa else cv["energie_m3"] * fen) + (eau["asa_part_volumetrique_m3"] if asa else 0.0)
     cvar = cvar_reel + cv["redevance_m3"] + offre.get("tarif_moyen", 0.0) + offre.get("surcout", 0.0)
@@ -247,20 +307,22 @@ def preparer_type(ctx, t: Dict[str, Any], lev: Dict[str, Dict[str, Any]], annee:
             continue
         cu = ctx["cultures"][c]
         base = base_courbe(c)
-        fy0, fym, fv = facteurs(c, base.par_annee)
+        fy0, fym, fv = facteurs(c, base.par_annee, base.climat_integre)
         prix = cu["prix"] * fprix
         if c == "sorgho" and sorgho_lev > 0 and not lev["sorgho"].get("debouche_garanti", True):
             prix *= 1 - 0.10 * sorgho_lev / ha
         irrigue.append({"culture": c, "libelle": cu["libelle"], "ha": ha, "courbe": base.transformer(fy0, fym, fv),
                         "prix": prix, "charges_ope": cu["charges_ope"] * fch, "efficience": eff,
-                        "cvar": cvar, "cvar_reel": cvar_reel, "filiere": cu["filiere"]})
+                        "cvar": cvar, "cvar_reel": cvar_reel, "filiere": cu["filiere"],
+                        "part_et": courbes.part_et(ctx["abaques"], c, sol, poids or "ref"),
+                        "priorite": cu.get("priorite", 0)})
     pluvial = []
     for c, ha in plu.items():
         if ha <= 1e-9:
             continue
         cu = ctx["cultures"][c]
         base = base_courbe(c)
-        fy0, _, _ = facteurs(c, base.par_annee)
+        fy0, _, _ = facteurs(c, base.par_annee, base.climat_integre)
         pluvial.append({"culture": c, "libelle": cu["libelle"], "ha": ha, "y0": base.y0 * fy0,
                         "prix": cu["prix"] * fprix, "charges_ope": cu["charges_ope"] * fch, "filiere": cu["filiere"]})
 
@@ -299,6 +361,7 @@ def preparer_type(ctx, t: Dict[str, Any], lev: Dict[str, Dict[str, Any]], annee:
     maint_var = (irr_ha - irr0) * ch_irr["maintenance"]
     om_brut = sum(c["om"] for c in couts.values())
     aide_om = sum(c["om"] * c["aide_om"] for c in couts.values())
+    cf = couts_fixes_irrigation(t, irr_ha, irr0, ch_irr, part_sal, ctx)
     annuite_nette = sum(c["capex"] * (1 - c["aide"]) * annualisation(rp, c["duree"]) for c in couts.values() if c["capex"])
 
     fa = (1 - struct["baisse_exploitations"] * fh1 * 0.5)  # agrandissement : la moitié des emplois est conservée
@@ -315,7 +378,8 @@ def preparer_type(ctx, t: Dict[str, Any], lev: Dict[str, Dict[str, Any]], annee:
         "maintenance_irrigation_var": maint_var, "mo_irrigation_var": (irr_ha - irr0) * ch_irr["main_oeuvre"] + mo_conv,
         "conversion_materiel": conv, "mo_salariee_var": mo_conv * part_sal, "travail_familial_libere": -mo_conv * (1.0 - part_sal),
         "redevance_m3": cv["redevance_m3"], "energie_m3": 0.0 if asa else cv["energie_m3"] * fen, "source_eau": t.get("source_eau"),
-        "materiel": t.get("materiel"), "zre": t.get("zre"),
+        "materiel": t.get("materiel"), "zre": t.get("zre"), **cf,
+        "bilan_eau": bilan_eau_type(ctx, t, conv),
         "H": t["v_attribue"], "C": t["v_attribue"] * t["taux_conso_hist"], "S": irr_ha, "irr_ha": irr_ha, "sau": sau,
     }
 
@@ -386,14 +450,87 @@ def simuler_annee(ctx, lev, annee, horizon, regle: Dict[str, Any], volume_total:
     return agreger(ctx, tps, sims, infos, off, lev, horizon)
 
 
+ORIENTATION_RICA = {"mais": "gc", "mais_soja": "gc", "mais_autres_gc": "gc", "RICA GC": "gc",
+                    "mais_fourrages": "pcpe", "RICA polyculture-élevage": "pcpe", "RICA bovins viande": "bv"}
+PARC_RICA = {"Enrouleur-canon": 0.7, "Pivot": 0.3}   # parc type de l'irrigant moyen (ESTIMATION à valider)
+
+
+def couts_fixes_irrigation(t, irr_ha, irr0, ch_irr, part_sal, ctx) -> Dict[str, float]:
+    """Coût complet de l'eau, partie fixe (référentiel app_cout_irrigation_v3, ``financier.compte_irrigation``).
+
+    * Le type supporte ses propres coûts : entretien du matériel (EBE), main-d'œuvre d'irrigation (part salariée dans l'EBE,
+      part familiale affichée dans le coût complet mais non décaissée), renouvellement du matériel et, si l'ouvrage n'est pas
+      amorti, de l'accès (annuités, entre l'EBE et le revenu ; aides déduites).
+    * Les charges de structure et les annuités du type viennent du RICA de son orientation : elles contiennent déjà
+      l'irrigation de l'exploitation moyenne (énergie, redevance, entretien, main-d'œuvre salariée, amortissement du matériel).
+      Cette part est retirée (sinon double compte), calculée avec le même référentiel sur la SAU irriguée moyenne du RICA.
+    Les deux corrections de niveau sont constantes entre scénarios, sauf l'écart de surface irriguée : la VAN n'en dépend
+    que par le renouvellement du matériel quand la surface irriguée change (compté dans les flux).
+    """
+    out = {"maintenance_irrigation_base": 0.0, "mo_irrigation_salariee": 0.0, "mo_irrigation_familiale": 0.0,
+           "annuite_irrigation": 0.0, "renouvellement_irrigation_brut": 0.0, "rica_irrigation_ebe": 0.0,
+           "rica_irrigation_ci": 0.0, "rica_irrigation_annuite": 0.0}
+    if irr_ha > 0:
+        c = financier.compte_irrigation(irr_ha, 0.0, 0.0, t.get("materiel") or {"Enrouleur-canon": 1.0},
+                                        t.get("source_eau") or "Forage individuel", t.get("zre", True), t.get("acces_amorti", True))
+        p = {x["cle"]: x["montant"] for x in c["postes"]}
+        maint = irr_ha * ch_irr["maintenance"]
+        part_fixe_ref = financier._v(financier.referentiel()["acces"], t.get("source_eau") or "", "part_fixe") * irr_ha
+        ann_eq = max(p["equipement"] - maint, 0.0)
+        ann_acc = max(p["acces"] - (part_fixe_ref or 0.0), 0.0)
+        out.update({"maintenance_irrigation_base": irr0 * ch_irr["maintenance"],
+                    "mo_irrigation_salariee": p["main_oeuvre"] * part_sal, "mo_irrigation_familiale": p["main_oeuvre"] * (1 - part_sal),
+                    "annuite_irrigation": ann_eq + ann_acc, "renouvellement_irrigation_brut": ann_eq + ann_acc + c["aide_publique_annuelle"]})
+    orient = ORIENTATION_RICA.get(t.get("modele_regional") or "")
+    ha_rica = ctx.get("irrigation_rica", {}).get(orient, 0.0) * (t.get("sau") or sum(t["irrigue"].values()) + sum(t["pluvial"].values()))
+    if ha_rica > 0:
+        r = financier.compte_irrigation(ha_rica, ha_rica * ctx["prelevement_rica_m3_ha"], 0.0, PARC_RICA, "Pompage sur cours d'eau", True, True)
+        p = {x["cle"]: x["montant"] for x in r["postes"]}
+        m_ha = financier.charges_irrigation_ha(PARC_RICA)
+        maint = ha_rica * m_ha["maintenance"]
+        out["rica_irrigation_ebe"] = p["energie"] + p["redevance"] + maint + p["main_oeuvre"] * part_sal
+        out["rica_irrigation_ci"] = p["energie"] + p["redevance"] + maint
+        # matériel au coût à l'hectare (pas par unités entières : la SAU irriguée moyenne du RICA est une moyenne)
+        R = financier.referentiel()["equipement"]
+        i, s = financier._v(R, "Général", "taux_actualisation", 0.03), financier._v(R, "Général", "taux_subvention", 0.4)
+        out["rica_irrigation_annuite"] = ha_rica * sum(part * financier._v(R, nom, "capex_ha") * (1 - s)
+                                                       * financier.annualisation(i, financier._v(R, nom, "duree_vie", 15))
+                                                       for nom, part in PARC_RICA.items())
+    return out
+
+
+def bilan_eau_type(ctx, t: Dict[str, Any], conv: Optional[Dict[str, Any]] = None) -> Dict[str, float]:
+    """Paramètres du bilan de l'eau d'un type (remplace le taux forfaitaire d'eau consommée) :
+
+    * part des pertes de distribution (prélevé − apporté) évaporée, moyenne du parc de matériel (référentiel v3,
+      ``part_pertes_evaporees``) ; parc après conversion si le levier « efficience » s'applique ;
+    * part des retours (eau non consommée) restituée au cours d'eau pendant l'étiage, moyenne des sous-bassins du type
+      pondérée par sa présence (``part_retours_etiage`` du territoire)."""
+    eq = financier.referentiel()["equipement"]
+    parc = (conv or {}).get("parc_apres") or t.get("materiel") or {}
+    tot = sum(float(v) for v in parc.values())
+    connus = {m: float(p) for m, p in parc.items() if "part_pertes_evaporees" in (eq.get(m) or {})}
+    pe = (sum(financier._v(eq, m, "part_pertes_evaporees") * p for m, p in connus.items()) / sum(connus.values())
+          if connus and sum(connus.values()) > 0 else ctx.get("part_pertes_evaporees_defaut", 0.6))
+    sbs = {s["id"]: s for s in ctx["data"]["territoire"].get("sous_bassins", [])}
+    w = {k: v for k, v in (t.get("sous_bassins") or {}).items() if "part_retours_etiage" in (sbs.get(k) or {})}
+    hyp = ctx.get("hyp") or {}
+    retour = lambda k: float(hyp.get(f"retours_etiage.{k}", sbs[k]["part_retours_etiage"]))  # noqa: E731
+    pr = (sum(retour(k) * v for k, v in w.items()) / sum(w.values()) if w and sum(w.values()) > 0
+          else ctx.get("part_retours_etiage_defaut", 0.3))
+    return {"part_pertes_evaporees": pe, "part_retours_etiage": pr, "parc_connu": bool(tot)}
+
+
 def agreger(ctx, tps, sims, infos, off, lev, horizon):
     data = ctx["data"]
     fh = min(data["horizons"][str(horizon)], 1.0)
     types = {}
     tot = {k: 0.0 for k in ("va", "ebe", "revenu", "produit", "marge_brute", "aides", "volume_alloue", "volume_preleve",
-                            "volume_consomme", "volume_apporte", "eau_transfert", "eau_reel", "leviers_om",
+                            "volume_consomme", "volume_apporte", "volume_et_irrigation", "pertes", "pertes_evaporees",
+                            "retours", "retours_etiage", "eau_transfert", "eau_reel", "leviers_om",
                             "charges_ope", "atelier_produit", "atelier_charges", "charges_structure", "part_fixe",
-                            "mo_salariee_var", "travail_familial_libere")}
+                            "mo_salariee_var", "travail_familial_libere", "renouvellement_irrigation_brut", "annuite_irrigation",
+                            "cout_complet_eau")}
     emplois_agri = nb_sous_seuil = 0.0
     besoin = sum(i["D"] * i["n"] for i in infos)
     prod_filiere: Dict[str, float] = {}
@@ -404,8 +541,7 @@ def agreger(ctx, tps, sims, infos, off, lev, horizon):
         for k in tot:
             tot[k] += (s.get(k) or 0.0) * n
         emplois_agri += tp["uta"] * tp["facteur_emplois"] * n
-        if s["sous_seuil"]:
-            nb_sous_seuil += n
+        nb_sous_seuil += s["part_sous_seuil"] * n
         for l in s["lignes"]:
             pc = prod_culture.setdefault(l["culture"], {"libelle": l["libelle"], "ha": 0.0, "production": 0.0,
                                                          "produit": 0.0, "ha_irrigue": 0.0})
@@ -443,6 +579,13 @@ def agreger(ctx, tps, sims, infos, off, lev, horizon):
              "attribue": tot["volume_alloue"], "preleve_agri": preleve, "depuis_stockage": depuis_stock,
              "preleve_milieu_agri": preleve - depuis_stock, "consomme_agri": tot["volume_consomme"],
              "restitue_agri": preleve - tot["volume_consomme"], "aep": aep, "industrie": industrie,
+             # bilan de l'eau (08/12/2026) : apporté, évapotranspiration supplémentaire, pertes, retours et part des retours
+             # restituée pendant l'étiage ; l'effet net sur le cours d'eau à l'étiage = prélèvement dans le milieu − retours
+             # restitués à l'étiage (les retours des volumes issus du stockage sont comptés au prorata)
+             "apporte_agri": tot["volume_apporte"], "et_irrigation_agri": tot["volume_et_irrigation"],
+             "pertes_agri": tot["pertes"], "pertes_evaporees_agri": tot["pertes_evaporees"],
+             "retours_agri": tot["retours"], "retours_etiage_agri": tot["retours_etiage"],
+             "impact_etiage_agri": (preleve - depuis_stock) - tot["retours_etiage"] * ((preleve - depuis_stock) / preleve if preleve else 0.0),
              "preleve_milieu_total": preleve - depuis_stock + aep + industrie, "besoin_v95": besoin,
              "economie_aep": fuites}
     # sous-bassins
@@ -457,7 +600,7 @@ def agreger(ctx, tps, sims, infos, off, lev, horizon):
             d["preleve"] += r["volume_preleve"] * w
             d["emplois"] += tp["uta"] * tp["facteur_emplois"] * w
             d["exploitations"] += w
-            d["sous_seuil"] += w if r["sous_seuil"] else 0.0
+            d["sous_seuil"] += w * r["part_sous_seuil"]
         sb[s["id"]] = d
     tert = ctx["multiplicateur_tertiaire"] * (tot["va"] + va_fil)
     return {"types": types, "tot": tot, "emplois_agri": emplois_agri, "nb_sous_seuil": nb_sous_seuil,
@@ -476,6 +619,8 @@ SCALAIRES = [
     ("depuis_stockage", lambda a: a["hydro"]["depuis_stockage"]), ("attribue", lambda a: a["hydro"]["attribue"]),
     ("besoin_v95", lambda a: a["hydro"]["besoin_v95"]),
     ("travail_familial_libere", lambda a: a["tot"]["travail_familial_libere"]),
+    ("renouvellement_irrigation_brut", lambda a: a["tot"]["renouvellement_irrigation_brut"]),
+    ("annuite_irrigation", lambda a: a["tot"]["annuite_irrigation"]),
 ]
 
 
@@ -496,9 +641,12 @@ def simuler(ctx, scenario: Dict[str, Any], horizon: Optional[str] = None, regle:
         t_med = annees["mediane"]["types"][tid]
         types_esp[tid]["seuil_revenu"] = t_med["seuil_revenu"]
         types_esp[tid]["sous_seuil"] = types_esp[tid]["revenu"] < t_med["seuil_revenu"]
+        # part des exploitations du type sous le seuil (revenus dispersés autour de la moyenne du type, cf. exploitation.py)
+        sd = max(ctx.get("dispersion_revenu", 0.5) * abs(types_esp[tid]["ebe"]), 1.0)
+        types_esp[tid]["part_sous_seuil"] = 0.5 * (1.0 + math.erf((t_med["seuil_revenu"] - types_esp[tid]["revenu"]) / (sd * math.sqrt(2.0))))
     # viabilité : revenu moyen pluriannuel (années types pondérées) comparé au seuil ; une année sèche
     # isolée sous le seuil relève de la résilience (critère distinct), pas de la viabilité
-    esp["nb_sous_seuil"] = sum(annees["mediane"]["types"][tid]["n"] for tid, x in types_esp.items() if x["sous_seuil"])
+    esp["nb_sous_seuil"] = sum(annees["mediane"]["types"][tid]["n"] * x["part_sous_seuil"] for tid, x in types_esp.items())
     return {"id": scenario.get("id"), "nom": scenario.get("nom"), "horizon": horizon, "leviers": lev,
             "ajustement_vp_pct": float(scenario.get("ajustement_vp_pct", 0) or 0),
             "annees": annees, "esp": esp, "types_esp": types_esp, "programme": scenario.get("programme"),
@@ -631,8 +779,11 @@ def _flux(ctx, res: Dict[str, Any], ref: Dict[str, Any]) -> Dict[str, float]:
     # Travail familial libéré : hors VAN dans le cadre du guide (la VA rémunère le travail) ; compté à son coût
     # d'opportunité seulement en variante (hypothèse valorisation_travail_familial_pct, 0 % par défaut)
     vt = ctx.get("valorisation_travail_familial", 0.0) * d.get("travail_familial_libere", 0.0)
-    return {"eco": d["va"] + d["eau_transfert"] + d["va_filieres"] - res["couts"]["om_ouvrages"] + vt,
-            "prive": d_ebe_irr + vt, "travail_familial": d.get("travail_familial_libere", 0.0), "tertiaire": d["tertiaire"], "va": d["va"], "va_filieres": d["va_filieres"],
+    # renouvellement du parc d'irrigation (annuité équivalente) : brut pour la société, net des aides pour les irrigants
+    d_ren = d.get("renouvellement_irrigation_brut", 0.0)
+    d_ann = d.get("annuite_irrigation", 0.0)
+    return {"eco": d["va"] + d["eau_transfert"] + d["va_filieres"] - res["couts"]["om_ouvrages"] + vt - d_ren,
+            "prive": d_ebe_irr + vt - d_ann, "travail_familial": d.get("travail_familial_libere", 0.0), "tertiaire": d["tertiaire"], "va": d["va"], "va_filieres": d["va_filieres"],
             "transferts": d["eau_transfert"]}
 
 

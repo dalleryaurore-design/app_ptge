@@ -46,7 +46,7 @@
           <div class="fr-col-12 fr-col-md-6"><div class="fr-input-group"><label class="fr-label" for="desc-{{ s.id }}">Description</label><input class="fr-input" id="desc-{{ s.id }}" name="description" value="{{ s.description }}"></div></div>
           <div class="fr-col-12 fr-col-md-2"><div class="fr-input-group"><label class="fr-label" for="vp-{{ s.id }}">Ajustement du volume prélevable (%)</label><input class="fr-input" type="number" step="1" id="vp-{{ s.id }}" name="ajustement_vp_pct" value="{{ s.ajustement_vp_pct or 0 }}"></div></div>
         </div>
-        {% if s.id == 'S0' %}<p class="fr-text--sm">La référence ne comporte aucun levier ; ses hypothèses se règlent dans <a href="{{ url_for('hypotheses') }}">Hypothèses et référence</a>.</p>
+        {% if s.id == 'S0' %}<p class="fr-text--sm">La référence ne comporte aucun levier ; ses hypothèses se règlent dans <a href="{{ url_for('phase', n=2) }}">Hypothèses et référence</a>.</p>
         {% else %}
         <button type="button" class="fr-btn fr-btn--tertiary-no-outline fr-btn--sm fr-icon-arrow-down-s-line fr-btn--icon-left no-print" data-detail aria-expanded="false">Afficher le détail</button>
         <div class="fr-table tableau-compact"><table><caption>Leviers</caption>

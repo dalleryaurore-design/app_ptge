@@ -74,6 +74,7 @@
         <li class="fr-nav__item"><a class="fr-nav__link" href="{{ url_for('phase', n=p.num) }}" title="{{ p.titre }}"
             {% if ph_cour == p.num or (page == 'phase' and phase_num == p.num) %}aria-current="page"{% endif %}>{{ p.num }}. {{ p.court }}</a></li>
         {% endfor %}
+        <li class="fr-nav__item"><a class="fr-nav__link" href="{{ url_for('expertise') }}" {% if page == 'expertise' %}aria-current="page"{% endif %}>Données à expertiser</a></li>
         <li class="fr-nav__item"><a class="fr-nav__link" href="{{ url_for('methode') }}" {% if page == 'methode' %}aria-current="page"{% endif %}>Méthode</a></li>
       {% elif espace == 'agora' %}
         {% for cible, lib, exp in [('animation','Suivi de la démarche',False),('preparer','Préparer un atelier',False),('construire_scenario','Construire un scénario',False),('seance','Animer une séance',False),('repartition','Répartition de l\'eau',True),('registre','Propositions et engagements',False)] %}

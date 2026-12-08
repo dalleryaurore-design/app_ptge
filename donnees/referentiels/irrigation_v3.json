@@ -60,6 +60,15 @@
     "libelle": "Énergie de pompage par m³ (pompage individuel électrique)",
     "ref": "SERRA_WITTLING_2020",
     "precision": "Serra-Wittling et Molle (INRAE, 2020), tableau 17 p. 46 : synthèse des consommations mesurées des installations à pompage individuel électrique (CEMAGREF 2009, EDEN Haute-Garonne et Lot-et-Garonne 2012-2015, Arvalis 2017, GRCETA SFA 2007, Chambres d'agriculture 81 et 40) ; énergie de pompage, transport, distribution et application. Enrouleur : moyenne 0,54 kWh/m³ (min 0,43, max 0,68). Économies indicatives (tableau 18, p. 45) : 20 % de l'enrouleur au pivot ou à la rampe, 70 % de l'enrouleur au goutte-à-goutte, 60 % du pivot au goutte-à-goutte, sous réserve d'adapter la pompe au nouveau système. Réseau collectif (tableau 10, p. 32) : enrouleur 0,286 ; pivot 0,091 ; goutte-à-goutte 0,053 kWh/m³."
+   },
+   "part_pertes_evaporees": {
+    "valeur": 0.7,
+    "unite": "part (0-1)",
+    "statut": "ESTIMATION à valider",
+    "usage": "Bilan de l'eau : part des pertes de distribution évaporée (consommée), le reste retourne au milieu",
+    "ref": "PLAYAN_2005",
+    "libelle": "Part des pertes de distribution évaporée",
+    "precision": "Ordre de grandeur des pertes par évaporation et dérive en aspersion : 5 à 15 % de l'eau distribuée, plus fortes en canon (haute pression, jet long) qu'en pivot ou rampe (basse pression, près du sol) ; nulles en goutte-à-goutte (pertes par percolation). Playán E. et al. (2005), Day and night wind drift and evaporation losses in sprinkler solid-sets and moving laterals, Agricultural Water Management 76(3), p. 139-159. Part retenue : ESTIMATION à valider. Valeur retenue : 0.7."
    }
   },
   "Pivot": {
@@ -118,6 +127,15 @@
     "libelle": "Énergie de pompage par m³ (pompage individuel électrique)",
     "ref": "SERRA_WITTLING_2020",
     "precision": "Serra-Wittling et Molle (INRAE, 2020), tableau 17 p. 46 : synthèse des consommations mesurées des installations à pompage individuel électrique (CEMAGREF 2009, EDEN Haute-Garonne et Lot-et-Garonne 2012-2015, Arvalis 2017, GRCETA SFA 2007, Chambres d'agriculture 81 et 40) ; énergie de pompage, transport, distribution et application. Pivot, rampe, hippodrome et couverture intégrale regroupés : moyenne 0,43 kWh/m³ (0,20 à 0,53) ; pivot seul 0,41. Économies indicatives (tableau 18, p. 45) : 20 % de l'enrouleur au pivot ou à la rampe, 70 % de l'enrouleur au goutte-à-goutte, 60 % du pivot au goutte-à-goutte, sous réserve d'adapter la pompe au nouveau système. Réseau collectif (tableau 10, p. 32) : enrouleur 0,286 ; pivot 0,091 ; goutte-à-goutte 0,053 kWh/m³."
+   },
+   "part_pertes_evaporees": {
+    "valeur": 0.5,
+    "unite": "part (0-1)",
+    "statut": "ESTIMATION à valider",
+    "usage": "Bilan de l'eau : part des pertes de distribution évaporée (consommée), le reste retourne au milieu",
+    "ref": "PLAYAN_2005",
+    "libelle": "Part des pertes de distribution évaporée",
+    "precision": "Ordre de grandeur des pertes par évaporation et dérive en aspersion : 5 à 15 % de l'eau distribuée, plus fortes en canon (haute pression, jet long) qu'en pivot ou rampe (basse pression, près du sol) ; nulles en goutte-à-goutte (pertes par percolation). Playán E. et al. (2005), Day and night wind drift and evaporation losses in sprinkler solid-sets and moving laterals, Agricultural Water Management 76(3), p. 139-159. Part retenue : ESTIMATION à valider. Valeur retenue : 0.5."
    }
   },
   "Rampe": {
@@ -176,6 +194,15 @@
     "libelle": "Énergie de pompage par m³ (pompage individuel électrique)",
     "ref": "SERRA_WITTLING_2020",
     "precision": "Serra-Wittling et Molle (INRAE, 2020), tableau 17 p. 46 : synthèse des consommations mesurées des installations à pompage individuel électrique (CEMAGREF 2009, EDEN Haute-Garonne et Lot-et-Garonne 2012-2015, Arvalis 2017, GRCETA SFA 2007, Chambres d'agriculture 81 et 40) ; énergie de pompage, transport, distribution et application. Pivot, rampe, hippodrome et couverture intégrale regroupés : moyenne 0,43 kWh/m³ (0,20 à 0,53) ; rampe seule 0,45. Économies indicatives (tableau 18, p. 45) : 20 % de l'enrouleur au pivot ou à la rampe, 70 % de l'enrouleur au goutte-à-goutte, 60 % du pivot au goutte-à-goutte, sous réserve d'adapter la pompe au nouveau système. Réseau collectif (tableau 10, p. 32) : enrouleur 0,286 ; pivot 0,091 ; goutte-à-goutte 0,053 kWh/m³."
+   },
+   "part_pertes_evaporees": {
+    "valeur": 0.5,
+    "unite": "part (0-1)",
+    "statut": "ESTIMATION à valider",
+    "usage": "Bilan de l'eau : part des pertes de distribution évaporée (consommée), le reste retourne au milieu",
+    "ref": "PLAYAN_2005",
+    "libelle": "Part des pertes de distribution évaporée",
+    "precision": "Ordre de grandeur des pertes par évaporation et dérive en aspersion : 5 à 15 % de l'eau distribuée, plus fortes en canon (haute pression, jet long) qu'en pivot ou rampe (basse pression, près du sol) ; nulles en goutte-à-goutte (pertes par percolation). Playán E. et al. (2005), Day and night wind drift and evaporation losses in sprinkler solid-sets and moving laterals, Agricultural Water Management 76(3), p. 139-159. Part retenue : ESTIMATION à valider. Valeur retenue : 0.5."
    }
   },
   "Couverture intégrale": {
@@ -213,6 +240,22 @@
     "libelle": "Durée de vie (amortissement)",
     "ref": "SGPE_2026",
     "precision": "Valeur arbitraire"
+   },
+   "part_pertes_evaporees": {
+    "valeur": 0.6,
+    "unite": "part (0-1)",
+    "statut": "ESTIMATION à valider",
+    "usage": "Bilan de l'eau : part des pertes de distribution évaporée (consommée), le reste retourne au milieu",
+    "ref": "PLAYAN_2005",
+    "libelle": "Part des pertes de distribution évaporée",
+    "precision": "Ordre de grandeur des pertes par évaporation et dérive en aspersion : 5 à 15 % de l'eau distribuée, plus fortes en canon (haute pression, jet long) qu'en pivot ou rampe (basse pression, près du sol) ; nulles en goutte-à-goutte (pertes par percolation). Playán E. et al. (2005), Day and night wind drift and evaporation losses in sprinkler solid-sets and moving laterals, Agricultural Water Management 76(3), p. 139-159. Part retenue : ESTIMATION à valider. Valeur retenue : 0.6."
+   },
+   "energie_kwh_m3": {
+    "valeur": 0.5,
+    "unite": "kWh/m³",
+    "libelle": "Énergie de mise en pression",
+    "ref": "ESTIMATION",
+    "precision": "Asperseurs à 3,5-4 bars, entre pivot (0,43) et enrouleur (0,54). ESTIMATION à valider."
    }
   },
   "Goutte-à-goutte surfacique": {
@@ -257,6 +300,15 @@
     "libelle": "Énergie de pompage par m³ (pompage individuel électrique)",
     "ref": "SERRA_WITTLING_2020",
     "precision": "Serra-Wittling et Molle (INRAE, 2020), tableau 17 p. 46 : synthèse des consommations mesurées des installations à pompage individuel électrique (CEMAGREF 2009, EDEN Haute-Garonne et Lot-et-Garonne 2012-2015, Arvalis 2017, GRCETA SFA 2007, Chambres d'agriculture 81 et 40) ; énergie de pompage, transport, distribution et application. Goutte-à-goutte : 0,14 kWh/m³ (0,13 à 0,15), deux données seulement, sans distinction surface / enterré. Économies indicatives (tableau 18, p. 45) : 20 % de l'enrouleur au pivot ou à la rampe, 70 % de l'enrouleur au goutte-à-goutte, 60 % du pivot au goutte-à-goutte, sous réserve d'adapter la pompe au nouveau système. Réseau collectif (tableau 10, p. 32) : enrouleur 0,286 ; pivot 0,091 ; goutte-à-goutte 0,053 kWh/m³."
+   },
+   "part_pertes_evaporees": {
+    "valeur": 0.0,
+    "unite": "part (0-1)",
+    "statut": "ESTIMATION à valider",
+    "usage": "Bilan de l'eau : part des pertes de distribution évaporée (consommée), le reste retourne au milieu",
+    "ref": "PLAYAN_2005",
+    "libelle": "Part des pertes de distribution évaporée",
+    "precision": "Ordre de grandeur des pertes par évaporation et dérive en aspersion : 5 à 15 % de l'eau distribuée, plus fortes en canon (haute pression, jet long) qu'en pivot ou rampe (basse pression, près du sol) ; nulles en goutte-à-goutte (pertes par percolation). Playán E. et al. (2005), Day and night wind drift and evaporation losses in sprinkler solid-sets and moving laterals, Agricultural Water Management 76(3), p. 139-159. Part retenue : ESTIMATION à valider. Valeur retenue : 0.0."
    }
   },
   "Goutte-à-goutte enterré": {
@@ -301,6 +353,15 @@
     "libelle": "Énergie de pompage par m³ (pompage individuel électrique)",
     "ref": "SERRA_WITTLING_2020",
     "precision": "Serra-Wittling et Molle (INRAE, 2020), tableau 17 p. 46 : synthèse des consommations mesurées des installations à pompage individuel électrique (CEMAGREF 2009, EDEN Haute-Garonne et Lot-et-Garonne 2012-2015, Arvalis 2017, GRCETA SFA 2007, Chambres d'agriculture 81 et 40) ; énergie de pompage, transport, distribution et application. Goutte-à-goutte : 0,14 kWh/m³ (0,13 à 0,15), deux données seulement ; pivot 0,20 contre goutte-à-goutte enterré 0,13 kWh/m³ dans le cas des Landes (tableau 15). Économies indicatives (tableau 18, p. 45) : 20 % de l'enrouleur au pivot ou à la rampe, 70 % de l'enrouleur au goutte-à-goutte, 60 % du pivot au goutte-à-goutte, sous réserve d'adapter la pompe au nouveau système. Réseau collectif (tableau 10, p. 32) : enrouleur 0,286 ; pivot 0,091 ; goutte-à-goutte 0,053 kWh/m³."
+   },
+   "part_pertes_evaporees": {
+    "valeur": 0.0,
+    "unite": "part (0-1)",
+    "statut": "ESTIMATION à valider",
+    "usage": "Bilan de l'eau : part des pertes de distribution évaporée (consommée), le reste retourne au milieu",
+    "ref": "PLAYAN_2005",
+    "libelle": "Part des pertes de distribution évaporée",
+    "precision": "Ordre de grandeur des pertes par évaporation et dérive en aspersion : 5 à 15 % de l'eau distribuée, plus fortes en canon (haute pression, jet long) qu'en pivot ou rampe (basse pression, près du sol) ; nulles en goutte-à-goutte (pertes par percolation). Playán E. et al. (2005), Day and night wind drift and evaporation losses in sprinkler solid-sets and moving laterals, Agricultural Water Management 76(3), p. 139-159. Part retenue : ESTIMATION à valider. Valeur retenue : 0.0."
    }
   },
   "Général": {
@@ -377,6 +438,13 @@
     "libelle": "Subvention publique aux infrastructures d'accès (forage)",
     "ref": "CRA71_2024",
     "precision": "Taux documenté retenu pour un forage individuel : PCAE petits équipements 40 % (+10 % JA/bio) ou FranceAgriMer sécheresse 30 % (+10 % JA/CUMA), CUCM forage/retenue 40 % (plafond 18 000 € HT) — moyenne des aides mobilisables ≈ 45 % (CRA 71, 2024). Se substitue au taux général (Acces_ressource | Général | taux_subvention) pour cette source."
+   },
+   "hauteur_relevage": {
+    "valeur": 50,
+    "unite": "m",
+    "libelle": "Hauteur de relevage (≈ profondeur du forage)",
+    "ref": "ESTIMATION",
+    "precision": "Reprend la profondeur type du référentiel (50 m). À adapter localement."
    }
   },
   "Pompage sur cours d'eau": {
@@ -439,6 +507,13 @@
     "libelle": "Part du remplissage assurée par pompage",
     "ref": "SGPE_2026",
     "precision": "Hypothèse. Remplissage hivernal par pompage (nappe ou cours d'eau), complété par la pluie tombant directement sur le plan d'eau : ≈ 0,3–0,4 m de pluie d'hiver pour 8 à 10 m de hauteur d'eau utile, soit ≈ 5 % du volume. Le volume pompé en hiver est ensuite repompé en été vers la parcelle."
+   },
+   "hauteur_remplissage": {
+    "valeur": 20,
+    "unite": "m",
+    "libelle": "Hauteur manométrique du pompage de remplissage",
+    "ref": "ESTIMATION",
+    "precision": "Pompage en rivière ou en nappe vers une retenue de coteau : 10 à 30 m de HMT. ESTIMATION à valider."
    }
   },
   "ASA": {
@@ -573,7 +648,22 @@
    "unite": "€/m³",
    "libelle": "Prix de l'énergie (pompage)",
    "ref": "CGEDD_2020",
-   "precision": "Coût forfaitaire de l'énergie de pompage, commun à tous les équipements et à toutes les sources d'eau (hors eau livrée sous pression, déjà comprise dans la part volumétrique de l'accès à la ressource) : 7 c€/m³ (CGEDD et CGAAER, 2020, p. 269)."
+   "precision": "Ancien forfait (CGEDD et CGAAER, 2020, p. 269), gardé comme repli pour un matériel sans consommation connue. Le moteur calcule désormais l'énergie par m³ = prix de l'électricité × (kWh/m³ du matériel + relevage depuis la ressource + remplissage pompé d'une retenue)."
+  },
+  "prix_electricite_kwh": {
+   "valeur": 0.209,
+   "unite": "€/kWh",
+   "libelle": "Prix de l'électricité (clients non résidentiels)",
+   "ref": "EUROSTAT_2025",
+   "precision": "Eurostat nrg_pc_205, France, tranche 20-499 MWh/an, hors TVA et taxes récupérables : 0,2234 €/kWh (2025-S1) et 0,1946 €/kWh (2025-S2), moyenne 0,209 ; 0,205 au 2026-S1. Les tarifs agricoles d'été (heures creuses, TURPE) peuvent être plus bas : à confirmer avec la chambre d'agriculture.",
+   "url": "https://ec.europa.eu/eurostat/databrowser/view/nrg_pc_205/default/table?lang=fr"
+  },
+  "rendement_pompe": {
+   "valeur": 0.6,
+   "unite": "",
+   "libelle": "Rendement global du groupe motopompe",
+   "ref": "ESTIMATION",
+   "precision": "Rendement hydraulique × moteur d'un groupe électrique d'irrigation, ordre de grandeur 0,55 à 0,7. Sert à l'énergie de relevage : kWh/m³ = 9,81 × hauteur (m) / (3 600 × rendement). ESTIMATION à valider."
   }
  },
  "cultures": {
@@ -1312,17 +1402,23 @@
   "ARVALIS_2018": {
    "court": "ARVALIS – Institut du végétal, 2018",
    "complet": "ARVALIS – Institut du végétal. (2018, juin). Les vrai-faux de l'irrigation. Perspectives Agricoles / Choisir & Décider.",
-   "url": "https://agreste.agriculture.gouv.fr/agreste-web/disaron/Chd2009/detail/"
+   "url": null,
+   "url_ecartee": "https://agreste.agriculture.gouv.fr/agreste-web/disaron/Chd2009/detail/",
+   "note_lien": "Lien de la v3 écarté le 08/12/2026 : il pointait vers une autre publication (Agreste ou DRAAF). Lien ARVALIS à retrouver."
   },
   "ARVALIS_2025": {
    "court": "ARVALIS – Institut du végétal, 2025",
    "complet": "ARVALIS – Institut du végétal. (2025). Bilan de la campagne d'irrigation du maïs 2025.",
-   "url": "https://draaf.auvergne-rhone-alpes.agriculture.gouv.fr/IMG/pdf/20_essentiel_pkgc2021.pdf"
+   "url": null,
+   "url_ecartee": "https://draaf.auvergne-rhone-alpes.agriculture.gouv.fr/IMG/pdf/20_essentiel_pkgc2021.pdf",
+   "note_lien": "Lien de la v3 écarté le 08/12/2026 : il pointait vers une autre publication (Agreste ou DRAAF). Lien ARVALIS à retrouver."
   },
   "ARVALIS_EFFIC": {
    "court": "ARVALIS – Institut du végétal, s.d.",
    "complet": "ARVALIS – Institut du végétal. (s.d.). Efficience de l'eau d'irrigation des grandes cultures : repères de gain de rendement par tranche de 10 mm. Perspectives agricoles.",
-   "url": "https://agreste.agriculture.gouv.fr/agreste-web/disaron/Chd2009/detail/"
+   "url": null,
+   "url_ecartee": "https://agreste.agriculture.gouv.fr/agreste-web/disaron/Chd2009/detail/",
+   "note_lien": "Lien de la v3 écarté le 08/12/2026 : il pointait vers une autre publication (Agreste ou DRAAF). Lien ARVALIS à retrouver."
   },
   "BONNES_PRATIQUES_2022": {
    "court": "Plateforme des bonnes pratiques pour l'eau du grand Sud-Ouest, 2022",
@@ -1382,7 +1478,7 @@
   "LFI_2024": {
    "court": "Loi n° 2023-1322, 2023",
    "complet": "Loi n° 2023-1322 du 29 décembre 2023 de finances pour 2024, article 101 (transformation du dispositif de redevances des agences de l'eau). Journal officiel de la République française.",
-   "url": null
+   "url": "https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000048727345"
   },
   "LOUBIER_2026": {
    "court": "Loubier, 2026",
@@ -1437,7 +1533,7 @@
   "AEAG_2025": {
    "court": "Agence de l'eau Adour-Garonne, 2025",
    "complet": "Agence de l'eau Adour-Garonne. (2025). Délibération n° DL/CA/25-39 du 23 octobre 2025 modifiant pour les années 2026 à 2030 la délibération DL/CA/24-49 relative à la fixation des tarifs de redevances pour la période 2025 à 2030. Journal officiel de la République française, 29 octobre 2025, texte 109.",
-   "url": null
+   "url": "https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000052452283"
   },
   "CA45_ENERGIE_2023": {
    "court": "Chambre d'agriculture du Loiret, 2023",
@@ -1448,6 +1544,132 @@
    "court": "Serra-Wittling & Molle, 2020",
    "complet": "Serra-Wittling, C., & Molle, B. (2020, février). Potentialités d'économies d'énergie et de main d'œuvre au travers de la modernisation des systèmes d'irrigation. Étude réalisée avec le soutien du Ministère de l'Agriculture et de l'Alimentation. Rapport de recherche, INRAE, UMR G-EAU. HAL hal-03169465.",
    "url": "https://hal.inrae.fr/hal-03169465v1"
+  },
+  "EUROSTAT_2025": {
+   "court": "Eurostat, 2026",
+   "complet": "Eurostat. (2026). Prix de l'électricité pour les clients non résidentiels, données semestrielles (nrg_pc_205), France, tranche 20-499 MWh, hors TVA et taxes récupérables, mise à jour du 19/10/2026.",
+   "url": "https://ec.europa.eu/eurostat/databrowser/view/nrg_pc_205/default/table?lang=fr"
+  },
+  "PLAYAN_2005": {
+   "court": "Playán et al., 2005",
+   "complet": "Playán E., Salvador R., Faci J. M., Zapata N., Martínez-Cob A., Sánchez I. (2005). Day and night wind drift and evaporation losses in sprinkler solid-sets and moving laterals. Agricultural Water Management 76(3), 139-159.",
+   "url": "https://doi.org/10.1016/j.agwat.2005.01.015"
+  },
+  "ESTIMATION": {
+   "court": "Estimation SGPE, 2026",
+   "complet": "Estimation de travail du SGPE (08/12/2026), à valider avec la chambre d'agriculture, l'OUGC et le bureau d'études. Voir le champ « précision » de chaque valeur.",
+   "url": null
+  },
+  "AELB_2025": {
+   "court": "Agence de l'eau Loire-Bretagne, 2025",
+   "complet": "Agence de l'eau Loire-Bretagne. Taux de la redevance pour prélèvement sur la ressource en eau, irrigation sauf gravitaire, 12e programme (2025-2030). Délibération n° 2025-117 du 3 juillet 2025, arrêté du 24 décembre 2025 (taux 2026 ; 1,98 et 3,17 en 2027).",
+   "url": "https://aides-redevances.eau-loire-bretagne.fr/home/redevances/les-taux-de-redevances.html"
+  },
+  "AESN_2025": {
+   "court": "Agence de l'eau Seine-Normandie, 2025",
+   "complet": "Agence de l'eau Seine-Normandie. Taux de la redevance pour prélèvement sur la ressource en eau, irrigation sauf gravitaire, 12e programme (2025-2030). Grille 2025-2030 de l'agence, ligne « Irrigation » (non gravitaire) ; délibération non relue.",
+   "url": "https://www.eau-seine-normandie.fr/les-redevances/redevance-pour-prelevement-irrigation"
+  },
+  "AERMC_2025": {
+   "court": "Agence de l'eau Rhône-Méditerranée et Corse, 2025",
+   "complet": "Agence de l'eau Rhône-Méditerranée et Corse. Taux de la redevance pour prélèvement sur la ressource en eau, irrigation sauf gravitaire, 12e programme (2025-2030). Tableau des taux 2025-2030 (zones non déficitaires A et B, déficitaires C et D), irrigation non gravitaire.",
+   "url": "https://www.eaurmc.fr/upload/docs/application/pdf/2025-08/taux_redevance_prelevements.pdf"
+  },
+  "AEAP_2025": {
+   "court": "Agence de l'eau Artois-Picardie, 2025",
+   "complet": "Agence de l'eau Artois-Picardie. Taux de la redevance pour prélèvement sur la ressource en eau, irrigation sauf gravitaire, 12e programme (2025-2030). Page « Prélèvements sur la ressource en eau » (taux 2026 et 2027), mise à jour du 03/07/2025.",
+   "url": "https://www.eau-artois-picardie.fr/prelevements-sur-la-ressource-en-eau"
+  },
+  "AERM_2025": {
+   "court": "Agence de l'eau Rhin-Meuse, 2025",
+   "complet": "Agence de l'eau Rhin-Meuse. Taux de la redevance pour prélèvement sur la ressource en eau, irrigation sauf gravitaire, 12e programme (2025-2030). Délibération n° 2025/27, JO n° 255 du 29/10/2025, § 3.3 : 10,18 €/1000 m³ (eaux souterraines, de surface, Rhin canalisé), 73,33 €/1000 m³ en ZRE.",
+   "url": "https://www.eau-rhin-meuse.fr/sites/default/files/2025-11/joe_20251029_0255_0110.pdf"
+  }
+ },
+ "redevance_agences": {
+  "adour_garonne": {
+   "agence": "Adour-Garonne",
+   "annee": 2026,
+   "unite": "c€/m³",
+   "usage": "Irrigation sauf gravitaire",
+   "cat1_superficielle": 1.04,
+   "cat1_souterraine": 1.04,
+   "cat2_superficielle": 2.08,
+   "cat2_souterraine": 2.08,
+   "source": "Délibération DL/CA/25-39 (JO du 29/10/2025), zones 1.1 et 2.1 (hors sables des Landes et nappes captives)",
+   "url": "https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000052452283",
+   "statut": "vérifié",
+   "ref": "AEAG_2025"
+  },
+  "loire_bretagne": {
+   "agence": "Loire-Bretagne",
+   "annee": 2026,
+   "unite": "c€/m³",
+   "usage": "Irrigation sauf gravitaire",
+   "cat1_superficielle": 1.87,
+   "cat1_souterraine": 1.87,
+   "cat2_superficielle": 2.99,
+   "cat2_souterraine": 2.99,
+   "source": "Délibération n° 2025-117 du 3 juillet 2025, arrêté du 24 décembre 2025 (taux 2026 ; 1,98 et 3,17 en 2027)",
+   "url": "https://aides-redevances.eau-loire-bretagne.fr/home/redevances/les-taux-de-redevances.html",
+   "statut": "vérifié",
+   "ref": "AELB_2025"
+  },
+  "seine_normandie": {
+   "agence": "Seine-Normandie",
+   "annee": 2026,
+   "unite": "c€/m³",
+   "usage": "Irrigation sauf gravitaire",
+   "cat1_superficielle": 1.9,
+   "cat1_souterraine": 2.75,
+   "cat2_superficielle": 3.5,
+   "cat2_souterraine": 3.5,
+   "source": "Grille 2025-2030 de l'agence, ligne « Irrigation » (non gravitaire) ; délibération non relue",
+   "url": "https://www.eau-seine-normandie.fr/les-redevances/redevance-pour-prelevement-irrigation",
+   "statut": "à vérifier dans la délibération",
+   "ref": "AESN_2025"
+  },
+  "rhone_mediterranee_corse": {
+   "agence": "Rhône-Méditerranée et Corse",
+   "annee": 2026,
+   "unite": "c€/m³",
+   "usage": "Irrigation sauf gravitaire",
+   "cat1_superficielle": 0.57,
+   "cat1_souterraine": 0.57,
+   "cat2_superficielle": 1.14,
+   "cat2_souterraine": 1.14,
+   "source": "Tableau des taux 2025-2030 (zones non déficitaires A et B, déficitaires C et D), irrigation non gravitaire",
+   "url": "https://www.eaurmc.fr/upload/docs/application/pdf/2025-08/taux_redevance_prelevements.pdf",
+   "statut": "vérifié",
+   "ref": "AERMC_2025"
+  },
+  "artois_picardie": {
+   "agence": "Artois-Picardie",
+   "annee": 2026,
+   "unite": "c€/m³",
+   "usage": "Irrigation sauf gravitaire",
+   "cat1_superficielle": 3.136,
+   "cat1_souterraine": 3.136,
+   "cat2_superficielle": 5.239,
+   "cat2_souterraine": 5.239,
+   "source": "Page « Prélèvements sur la ressource en eau » (taux 2026 et 2027), mise à jour du 03/07/2025",
+   "url": "https://www.eau-artois-picardie.fr/prelevements-sur-la-ressource-en-eau",
+   "statut": "à vérifier dans la délibération",
+   "ref": "AEAP_2025"
+  },
+  "rhin_meuse": {
+   "agence": "Rhin-Meuse",
+   "annee": 2026,
+   "unite": "c€/m³",
+   "usage": "Irrigation sauf gravitaire",
+   "cat1_superficielle": 1.018,
+   "cat1_souterraine": 1.018,
+   "cat2_superficielle": 7.333,
+   "cat2_souterraine": 7.333,
+   "source": "Délibération n° 2025/27, JO n° 255 du 29/10/2025, § 3.3 : 10,18 €/1000 m³ (eaux souterraines, de surface, Rhin canalisé), 73,33 €/1000 m³ en ZRE",
+   "url": "https://www.eau-rhin-meuse.fr/sites/default/files/2025-11/joe_20251029_0255_0110.pdf",
+   "statut": "vérifié",
+   "ref": "AERM_2025"
   }
  }
 }

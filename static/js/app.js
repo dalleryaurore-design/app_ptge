@@ -96,3 +96,16 @@
   if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", init); } else { init(); }
   window.addEventListener("load", init);
 })();
+/* Un lien vers une ancre placée dans un dépliant fermé ouvre le dépliant */
+(function () {
+  "use strict";
+  function ouvrir() {
+    if (!location.hash) { return; }
+    var el = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    if (!el) { return; }
+    for (var p = el; p; p = p.parentElement) { if (p.tagName === "DETAILS") { p.open = true; } }
+    el.scrollIntoView();
+  }
+  window.addEventListener("hashchange", ouvrir);
+  if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", ouvrir); } else { ouvrir(); }
+})();

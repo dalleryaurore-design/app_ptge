@@ -163,10 +163,58 @@ def construire(data: Dict[str, Any], etat: Optional[Dict[str, Any]] = None) -> D
     }
 
 
+# Paramètres des fiches de type modifiables par l'animateur ou le bureau d'études (08/12/2026) : chaque modification est
+# gardée dans le registre (etat["types_modifs"]) et tracée dans etat["historique_types"] (avant, après, qui, quand, source)
+CHAMPS_TYPE = [
+    ("nombre", "Nombre d'exploitations", ""), ("uta", "Travail total (UTA)", "UTA"),
+    ("uta_familiale", "Travail familial (UTA)", "UTA"), ("efficience", "Efficience de l'irrigation", "0-1"),
+    ("v_attribue", "Volume attribué", "m³"), ("charges_structure", "Charges de structure", "€/an"),
+    ("aides", "Aides (PAC…)", "€/an"), ("annuites", "Annuités", "€/an"),
+    ("taux_subvention_materiel", "Taux de subvention du matériel d'irrigation", "0-1"),
+    ("taux_subvention_acces", "Taux de subvention de l'accès à la ressource", "0-1"),
+]
+
+
+def champs_type(t: Dict[str, Any]) -> List[tuple]:
+    """Champs modifiables d'un type : champs simples, parts du parc de matériel, surfaces par culture."""
+    out = list(CHAMPS_TYPE)
+    out += [(f"materiel.{m}", f"Part du parc : {m}", "0-1") for m in (t.get("materiel") or {})]
+    out += [(f"irrigue.{c}", f"Surface irriguée : {c}", "ha") for c in (t.get("irrigue") or {})]
+    out += [(f"pluvial.{c}", f"Surface en sec : {c}", "ha") for c in (t.get("pluvial") or {})]
+    return out
+
+
+def lire_champ(t: Dict[str, Any], champ: str):
+    if "." in champ:
+        a, b = champ.split(".", 1)
+        return (t.get(a) or {}).get(b)
+    return t.get(champ)
+
+
+def appliquer_types_modifs(data: Dict[str, Any], tm: Dict[str, Dict[str, float]]) -> Dict[str, Any]:
+    import copy
+    d = dict(data)
+    d["types"] = copy.deepcopy(data["types"])
+    for t in d["types"]:
+        for champ, v in (tm.get(t["id"]) or {}).items():
+            if "." in champ:
+                a, b = champ.split(".", 1)
+                t.setdefault(a, {})[b] = v
+            else:
+                t[champ] = int(round(v)) if champ == "nombre" else v
+        if tm.get(t["id"]):
+            t["modifie_localement"] = True
+    d["_types_modifs"] = tm
+    return d
+
+
 def donnees_effectives(data: Dict[str, Any], etat: Dict[str, Any]) -> Dict[str, Any]:
     """Données du territoire + valeurs saisies dans ANALYSE (formulaires ou import), enregistrées dans le registre
     (donc dans Grist en déploiement) : paramètres, effets et coûts des leviers (etat["leviers_locaux"])."""
     sur = etat.get("leviers_locaux") or {}
+    tm = etat.get("types_modifs") or {}
+    if tm:
+        data = appliquer_types_modifs(data, tm)
     if not sur:
         return data
     import copy

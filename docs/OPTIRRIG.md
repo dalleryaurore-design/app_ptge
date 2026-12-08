@@ -32,7 +32,8 @@ FAO-56/33) avec `outils/cropwat_abaque.R` et `outils/abaque_construire.py`. Il a
 | `calendrier` | C0 (sans restriction), C2, C3 | calendrier de restriction |
 | `climat` | ref, H2, H3 | climat passé ou horizon futur |
 | `volume_mm` | apport net à la parcelle | |
-| `rendement` | t/ha | |
+| `rendement` | t/ha | utilisé seulement s'il n'y a pas de `ymax.csv` |
+| `rendement_relatif` | 0 à 1 | part du rendement maximal : c'est ce que donnent les abaques de l'INRAE |
 | `source` | « CropWat (openmeteo), provisoire en attendant OPTIRRIG » | affichée dans l'application |
 
 Lecture : `moteur/courbes.py` (`lire_abaques`, `courbe`). Pour une culture × PRA × sol × année × calendrier × climat, les quatre
@@ -42,6 +43,18 @@ interpolé entre eux. Repli : PRA voisine (signalé), puis calendrier C0, puis c
 **Ce que CropWat ne fait pas bien, et qu'on attend d'OPTIRRIG** : la réponse du rendement au stress (CropWat applique le
 coefficient Ky de la FAO), les stratégies réellement pratiquées (aujourd'hui définies comme des seuils de déclenchement
 CropWat), les dates de semis par PRA, et le climat futur (aujourd'hui, H2/H3 sont des corrections du climat passé).
+
+### Rendements : relatif × maximal (décision du 08/12/2026)
+
+L'INRAE fournira les **rendements maximaux** (Ymax) issus de ses simulations, et les abaques donnent un **potentiel de rendement
+relatif** au rendement maximal. TERRITEAU lit donc :
+
+- `ymax.csv` dans le dossier des abaques, colonnes `culture;pra;sol;ymax;source` (t/ha ; `pra` et `sol` peuvent être vides : la
+  valeur vaut alors pour toutes les PRA ou tous les sols ; la plus précise l'emporte) ;
+- la colonne `rendement_relatif` de l'abaque.
+
+Rendement retenu = `rendement_relatif` × Ymax. Sans `ymax.csv`, la colonne `rendement` est lue telle quelle (abaque CropWat
+actuel, Ymax du référentiel v3 : maïs grain 10,7 t/ha). Contrôle automatique dans `tests/test_annexe5_v3.py`.
 
 ## 3. Questions à poser à l'INRAE
 
@@ -56,7 +69,8 @@ CropWat), les dates de semis par PRA, et le climat futur (aujourd'hui, H2/H3 son
 5. **Restrictions** : OPTIRRIG peut-il simuler un calendrier d'arrêtés sécheresse (date d'arrêt, réduction de 50 %) ? Sinon on garde
    C0 seul et TERRITEAU plafonne le volume.
 6. **Cultures** : liste prioritaire (maïs grain, maïs semence, soja, sorgho, tournesol ; puis maïs fourrage, céréales à paille irriguées,
-   légumes ?). Ymax de référence par PRA ?
+   légumes ?). Ymax : à quelle échelle (PRA, sol, maille) et pour quel climat (passé, horizons futurs) ? Le Ymax change-t-il
+   avec le climat futur, ou seul le rendement relatif change-t-il ?
 7. **Sols** : les trois classes de réserve utile conviennent-elles, ou OPTIRRIG utilise-t-il la RU de la BDGSF par maille ?
 8. **Format et droits** : fichier CSV « long » (une ligne par combinaison et stratégie), licence de réutilisation, version citable
    (lot, date, DOI), droit de publier les abaques dans le dépôt public de TERRITEAU (ou seulement dans Grist, côté serveur).

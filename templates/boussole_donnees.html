@@ -79,7 +79,7 @@
       <form method="post" action="{{ url_for('importer') }}" enctype="multipart/form-data" class="panneau">
         <p class="fr-text--sm">Fichier CSV (séparateur « ; ») avec les colonnes <code>cle;valeur;statut;source</code>. Une ligne par donnée :</p>
         <ul class="fr-text--sm">
-          <li>une hypothèse : <code>prix.mais_grain;185;locale;Cotation coopérative 2025</code> (clés dans <a href="{{ url_for('hypotheses') }}">Scénario de référence</a>) ;</li>
+          <li>une hypothèse : <code>prix.mais_grain;185;locale;Cotation coopérative 2025</code> (clés dans <a href="{{ url_for('phase', n=2) }}">Scénario de référence</a>) ;</li>
           <li>un levier : <code>levier.retenue.couts.capex_m3;7,2;locale;Devis 2025</code>.</li>
         </ul>
         <div class="fr-upload-group"><label class="fr-label" for="fichier">Fichier CSV<span class="fr-hint-text">Exporté de Grist, d'Excel ou du modèle ci-dessous.</span></label>

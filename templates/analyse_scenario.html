@@ -92,7 +92,7 @@
       {% for court, c, c0 in comptes %}<td class="num">{{ c[cle]|n(0) }}{% if (c[cle] - c0[cle])|abs >= 1 %}<br><span class="fr-text--xs">({{ '%+d'|format((c[cle] - c0[cle])|round|int) }})</span>{% endif %}</td>{% endfor %}</tr>
     {% endfor %}
     </tbody></table></div>
-  <p class="fr-text--xs">Fiche détaillée de chaque type, avec les marges par culture et le détail des charges opérationnelles : <a href="{{ url_for('typologie') }}">typologie</a>.</p>
+  <p class="fr-text--xs">Fiche de chaque type (sol, eau, assolement, résultats actuels) : <a href="{{ url_for('phase', n=1) }}#t-types">1. Année zéro, exploitations types</a>.</p>
 
   <h2 class="fr-h5 fr-mt-3w">Risque (p. 79)</h2>
   {% if risques %}

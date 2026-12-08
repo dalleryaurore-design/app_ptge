@@ -29,7 +29,7 @@ for sid in ("S0", "S3"):
         assert abs(cr["marge_brute"] - (cr["produit_ventes"] - cr["charges_ope"] - cr["eau_variable"] - cr["part_fixe"]
                                         - cr["atelier_charges"])) < 1, (sid, tid)
         assert abs(cr["ebe"] - (cr["marge_brute"] - cr["charges_structure"] - cr["leviers_om"] - cr["maintenance_irrigation_var"]
-                                - cr["mo_salariee_var"] + cr["aides"])) < 1, ("cascade EBE", sid, tid)
+                                - cr["mo_salariee_var"] - cr["irrigation_structure"] + cr["aides"])) < 1, ("cascade EBE", sid, tid)
 verifie(True, "VA calculée par addition (annexe 5) = VA calculée par soustraction, tous types")
 det = F.detail_charges_ope("mais_grain", 891)
 verifie(abs(sum(det) - 891) < 1e-6 and det[2] / 891 > 0.1, "charges opérationnelles réparties selon l'annexe 5 (phytosanitaires inclus)")
@@ -87,7 +87,19 @@ verifie(F.couts_eau_type({"acces": "asa", "source_eau": "ASA"}, 0.07) == {"energ
         "ASA : énergie et redevance dans la part volumétrique")
 verifie(F.couts_eau_type(t, 0.07, redevance_saisie=0.03)["redevance_m3"] == 0.03, "valeur locale saisie : remplace le barème")
 eq = F.referentiel()["equipement"]
-verifie(F.capex_materiel(eq, "Pivot", 40) == 2 * 70000, "pivot : dimensionnement par unités entières (v3)")
+verifie(abs(F.capex_materiel(eq, "Pivot", 40) - 40 * 2121) < 1e-6, "pivot : CAPEX à l'hectare (plus d'unités entières)")
+verifie(abs(F.capex_materiel(eq, "Pivot", 5) - 5 * 2121) < 1e-6, "petite surface : pas de pivot entier")
+# énergie : prix de l'électricité × kWh/m³ (pression + relevage + remplissage) ; redevance de l'agence du territoire
+k = F.energie_kwh_m3({"Pivot": 1.0}, "Forage individuel")
+verifie(abs(k["pression"] - 0.43) < 1e-9 and abs(k["relevage"] - 9.81 * 50 / 3600 / 0.6) < 1e-9, "kWh/m³ : pivot + relevage de 50 m")
+k = F.energie_kwh_m3({"Enrouleur-canon": 1.0}, "Retenue par pompage")
+verifie(abs(k["remplissage"] - 0.95 * 9.81 * 20 / 3600 / 0.6) < 1e-9, "kWh/m³ : remplissage pompé de la retenue")
+t2 = {"acces": "individuel", "source_eau": "Pompage sur cours d'eau", "zre": True, "materiel": {"Pivot": 1.0}}
+verifie(abs(F.couts_eau_type(t2, 0.07, prix_kwh=0.2)["energie_m3"] - 0.2 * 0.43) < 1e-9, "énergie = prix × kWh/m³ du matériel")
+verifie(abs(F.couts_eau_type(t2, 0.07, agence="loire_bretagne")["redevance_m3"] - 0.0299) < 1e-9, "redevance : barème Loire-Bretagne")
+verifie(abs(F.couts_eau_type(t2, 0.07, agence="rhin_meuse")["redevance_m3"] - 0.07333) < 1e-9, "redevance : barème Rhin-Meuse")
+verifie(abs(F.couts_eau_type(t2, 0.07, agence="adour_garonne")["redevance_m3"] - 0.0208) < 1e-9, "redevance : barème Adour-Garonne")
+verifie(len(F.referentiel()["redevance_agences"]) == 6, "six agences de l'eau")
 verifie(F.maintenance_ha(eq, "Pivot") == 74, "maintenance en €/ha/an")
 ch_irr = F.charges_irrigation_ha({"Enrouleur-canon": 0.6, "Pivot": 0.4})
 verifie(abs(ch_irr["maintenance"] - (0.6 * 61 + 0.4 * 74)) < 1e-9, "entretien pondéré du parc de matériel")
@@ -133,5 +145,39 @@ enc = K.encadrement(d, e, next(s for s in e["scenarios"] if s["id"] == "S3"))
 verifie(enc["pessimiste"]["van_eco"] <= enc["moyen"]["van_eco"] <= enc["optimiste"]["van_eco"], "pessimiste ≤ moyen ≤ optimiste")
 mc = K.monte_carlo(d, e, next(s for s in e["scenarios"] if s["id"] == "S2"), n=8)
 verifie(mc["van_eco"]["p10"] <= mc["van_eco"]["p50"] <= mc["van_eco"]["p90"] and 0 <= mc["van_eco"]["prob_positive"] <= 1, "Monte-Carlo")
+
+# --- Coût complet de l'eau dans le compte des types (08/12/2026) -----------------------------------------------------------
+x = a0["T1"]
+postes = (x["eau_reel"] + x["eau_transfert"] + x["part_fixe"] + x["maintenance_irrigation_base"] + x["maintenance_irrigation_var"]
+          + x["mo_irrigation_salariee"] + x["mo_irrigation_familiale"] + x["annuite_irrigation"])
+verifie(x["cout_complet_eau"] > 0 and abs(x["cout_complet_eau"] - postes) < 1e-6 and x["annuite_irrigation"] > 0,
+        "coût complet de l'eau = variable + entretien + main-d'œuvre + annuités (méthode v3)")
+verifie(a0["T6"]["cout_complet_eau"] == 0 and a0["T6"]["rica_irrigation_ebe"] == 0, "élevage herbivore non irrigant : aucun coût d'eau")
+verifie(a0["T5"]["cout_complet_eau"] == 0 and a0["T5"]["rica_irrigation_ebe"] > 0,
+        "grandes cultures en sec : l'irrigation de la moyenne RICA est retirée de ses charges")
+e6 = E.initial(d)
+e6["valeurs"]["irrigation_rica_part_sau_gc"] = 0.0
+c6 = service.calculer(d, e6)
+verifie(c6["actuel"]["annees"]["mediane"]["types"]["T1"]["revenu"] < x["revenu"], "sans correction RICA, l'eau est comptée deux fois : revenu plus bas")
+verifie(abs(c6["ev"]["S2"]["van_eco"] - c["ev"]["S2"]["van_eco"]) < 1, "la correction de niveau RICA ne change pas la VAN (identique dans tous les scénarios)")
+parts = [t["part_sous_seuil"] for t in a0.values()]
+verifie(all(0 <= p <= 1 for p in parts) and any(0.05 < p < 0.95 for p in parts), "part des exploitations sous le seuil progressive (0 à 1)")
+nb = sum(a0[tid]["n"] * t["part_sous_seuil"] for tid, t in c["actuel"]["types_esp"].items())
+verifie(abs(c["actuel"]["esp"]["nb_sous_seuil"] - nb) < 1e-6, "nombre sous le seuil = somme des parts × nombre d'exploitations")
+verifie(d["cultures"]["mais_grain"]["prix"] == 181.0, "prix du maïs : moyenne olympique FranceAgriMer 2020/21-2024/25")
+
+# --- Rendements relatifs × Ymax (format INRAE) ------------------------------------------------------------------------------
+import shutil, tempfile  # noqa: E401,E402
+from moteur import courbes as CB  # noqa: E402
+dos = tempfile.mkdtemp()
+src = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "donnees", "abaques", "garonne_amont")
+shutil.copy(os.path.join(src, "cropwat_garonne_amont.csv"), dos)
+with open(os.path.join(dos, "ymax.csv"), "w", encoding="utf-8") as h:
+    h.write("culture;pra;sol;ymax;source\nmais_grain;;;12,0;test\n")
+ab, ab0 = CB.lire_abaques(dos), CB.lire_abaques(src)
+k = next(k for k in ab["strategie"] if k[0] == "mais_grain")
+verifie(abs(ab["strategie"][k]["confort"][1] - 12.0) < 1e-9 and ab0["strategie"][k]["confort"][1] == 10.7 and ab["lignes_relatives"] > 0,
+        "rendement = rendement relatif de l'abaque × Ymax fourni par l'INRAE (ymax.csv)")
+shutil.rmtree(dos, ignore_errors=True)
 
 print(f"{ok} tests réussis (annexe 5, v3, TRI, ERC, récupération des coûts, risque)")

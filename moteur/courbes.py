@@ -22,6 +22,12 @@ Trois sources, dans l'ordre de priorité :
    La forme est concave et passe exactement par Y(V95) = Y0 + 0,95 (Ymax − Y0).
 
 V95 = plus petit V tel que Y − Y0 ≥ 0,95 (Ymax − Y0) (fiche de cadrage OPTIRRIG, section 4).
+
+**Rendements relatifs (format INRAE, 08/12/2026).** Les abaques OPTIRRIG donnent un potentiel de rendement relatif
+(colonne ``rendement_relatif``, part du rendement maximal) ; l'INRAE fournit à part les rendements maximaux simulés,
+dans ``ymax.csv`` (colonnes culture;pra;sol;ymax;source, pra et sol facultatifs : vides = toutes). Quand ce fichier
+existe, le rendement retenu est rendement_relatif × Ymax (la valeur la plus précise : culture × PRA × sol, puis
+culture × PRA, culture × sol, culture). Sans lui, la colonne ``rendement`` est lue telle quelle.
 Le module est sans dépendance d'interface : il peut être repris tel quel dans app_cout_irrigation_v3.
 """
 from __future__ import annotations
@@ -29,10 +35,15 @@ from __future__ import annotations
 import csv
 import math
 import os
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple, Union
 
 LN20 = math.log(20.0)
-STRATEGIES = ("pluvial", "resilience", "optimisee", "confort")
+# Stratégies d'irrigation : pluviale (V = 0) puis, dans l'ordre des volumes croissants attendus, celles de l'abaque
+# CropWat provisoire (résilience, optimisée) et celles des abaques OPTIRRIG (déclenchement au seuil de réserve,
+# calendrier imposé par le tour d'eau, confort sans contrainte). Toutes entrent dans l'enveloppe concave.
+STRATEGIES = ("pluvial", "resilience", "optimisee", "seuil", "calendrier", "confort")
+ALIAS_STRATEGIES = {"pluviale": "pluvial", "sec": "pluvial", "declenchement": "seuil", "seuil_reserve": "seuil",
+                    "tour_eau": "calendrier", "tour_d_eau": "calendrier", "abondance": "confort"}
 
 
 class Courbe:
@@ -46,6 +57,7 @@ class Courbe:
         self.points = sorted(points) if points else None
         self.source = source
         self.par_annee = par_annee          # la courbe décrit déjà le type d'année (pas de facteur d'année à appliquer)
+        self.climat_integre = False         # la courbe porte déjà le climat futur (pas de facteur climatique à appliquer)
         self.strategies = strategies or {}  # couples (volume, rendement) bruts de l'abaque, pour l'affichage
         self.k = LN20 / self.v95
 
@@ -93,8 +105,10 @@ class Courbe:
     def transformer(self, f_y0: float = 1.0, f_ymax: float = 1.0, f_v: float = 1.0) -> "Courbe":
         if self.points:
             pts = [(v * f_v, y0_interp(y, self.y0, self.ymax, f_y0, f_ymax)) for v, y in self.points]
-            return Courbe(self.y0 * f_y0, self.ymax * f_ymax, self.v95 * f_v, pts, self.source, self.par_annee,
-                          self.strategies)
+            c = Courbe(self.y0 * f_y0, self.ymax * f_ymax, self.v95 * f_v, pts, self.source, self.par_annee,
+                       self.strategies)
+            c.climat_integre = self.climat_integre
+            return c
         y0 = self.y0 * f_y0
         ymax = max(self.ymax * f_ymax, y0)
         return Courbe(y0, ymax, self.v95 * f_v, None, self.source)
@@ -147,14 +161,22 @@ def lire_abaques(dossier: str) -> Dict:
     plafond: Dict[Tuple[str, str], Dict[float, List[float]]] = {}
     strat: Dict[Tuple[str, ...], Dict[str, Tuple[float, float]]] = {}
     fichiers = []
+    ymax = lire_ymax(dossier)
+    n_rel = 0
     if os.path.isdir(dossier):
         for nom in sorted(os.listdir(dossier)):
-            if not nom.lower().endswith(".csv"):
+            if not nom.lower().endswith(".csv") or nom.lower().startswith("ymax"):
                 continue
             fichiers.append(nom)
             with open(os.path.join(dossier, nom), encoding="utf-8") as f:
                 for ligne in csv.DictReader(f, delimiter=";"):
                     s = ligne.get("strategie") or "pratique"
+                    s = ALIAS_STRATEGIES.get(s.strip().lower(), s.strip().lower())
+                    if ymax and (ligne.get("rendement_relatif") or "").strip():
+                        ym = _ymax(ymax, ligne["culture"], ligne.get("pra") or "", ligne["sol"])
+                        if ym is not None:
+                            ligne["rendement"] = float(ligne["rendement_relatif"]) * ym
+                            n_rel += 1
                     if s in STRATEGIES and ligne.get("pra"):
                         cle = (ligne["culture"], ligne["pra"], ligne["sol"], ligne.get("annee_type") or "mediane",
                                ligne.get("calendrier") or "C0", ligne.get("climat") or "ref")
@@ -171,9 +193,36 @@ def lire_abaques(dossier: str) -> Dict:
             ys = sorted(ys)
             pts.append((v, ys[len(ys) // 2]))
         out_p[cle2] = pts
-    res = {"plafond": out_p, "strategie": strat, "fichiers": fichiers}
+    bilan = None
+    fb = os.path.join(dossier, "bilan_eau.json")
+    if os.path.isfile(fb):
+        import json
+        with open(fb, encoding="utf-8") as h:
+            bilan = json.load(h)
+    res = {"plafond": out_p, "strategie": strat, "fichiers": fichiers, "ymax": ymax, "lignes_relatives": n_rel,
+           "bilan_eau": bilan}
     _CACHE[dossier] = res
     return res
+
+
+def lire_ymax(dossier: str) -> Dict[Tuple[str, str, str], Tuple[float, str]]:
+    """Rendements maximaux simulés (INRAE) : {(culture, pra, sol): (ymax t/ha, source)} ; « » = toutes."""
+    out: Dict[Tuple[str, str, str], Tuple[float, str]] = {}
+    f = os.path.join(dossier, "ymax.csv")
+    if os.path.isfile(f):
+        with open(f, encoding="utf-8") as h:
+            for l in csv.DictReader(h, delimiter=";"):
+                if (l.get("ymax") or "").strip():
+                    out[(l["culture"].strip(), (l.get("pra") or "").strip(), (l.get("sol") or "").strip())] = (
+                        float(l["ymax"].replace(",", ".")), (l.get("source") or "INRAE").strip())
+    return out
+
+
+def _ymax(table, culture: str, pra: str, sol: str) -> Optional[float]:
+    for cle in ((culture, pra, sol), (culture, pra, ""), (culture, "", sol), (culture, "", "")):
+        if cle in table:
+            return table[cle][0]
+    return None
 
 
 def caracteristiques(points: List[Tuple[float, float]]) -> Tuple[float, float, float]:
@@ -187,41 +236,109 @@ def caracteristiques(points: List[Tuple[float, float]]) -> Tuple[float, float, f
     return y0, ymax, points[-1][0]
 
 
-def courbe(culture: str, sol: str, params: List[float], abaques: Dict, pra: Optional[str] = None,
-           annee: str = "mediane", calendrier: str = "C0", climat: str = "ref") -> Courbe:
-    """Courbe d'une culture pour un sol, une PRA et un type d'année.
+def _couples(strat: Dict, culture: str, pra: Optional[str], sol: str, annee: str, calendrier: str,
+             climat: str) -> Tuple[Optional[Dict[str, Tuple[float, float]]], str]:
+    """Couples (volume, rendement) par stratégie d'une combinaison de l'abaque, avec ses replis, et la note de repli.
 
-    Abaque par stratégie si la combinaison existe (la PRA demandée, sinon n'importe quelle PRA du fichier pour la
-    culture et le sol : signalé dans ``source``) ; sinon abaque par plafond ; sinon courbe à trois points.
+    Replis : la PRA demandée, sinon une autre PRA du fichier ; un calendrier de restriction absent pour un climat futur
+    est reconstitué à partir du calendrier sans restriction (C0) du climat futur, corrigé stratégie par stratégie de
+    l'effet de la restriction observé en climat de référence (rapports Cx/C0 des volumes et des rendements)."""
+    note = ""
+    p = pra
+    if not any(k[0] == culture and k[1] == p and k[2] == sol for k in strat):
+        autres = sorted({k[1] for k in strat if k[0] == culture and k[2] == sol and k[3] == annee and k[5] == climat})
+        if not autres:
+            return None, ""
+        p = autres[0]
+        note = f" (PRA {p} par défaut)"
+    d = strat.get((culture, p, sol, annee, calendrier, climat))
+    if d is None and calendrier != "C0":
+        c0 = strat.get((culture, p, sol, annee, "C0", climat))
+        r_cx, r_c0 = strat.get((culture, p, sol, annee, calendrier, "ref")), strat.get((culture, p, sol, annee, "C0", "ref"))
+        if c0 and r_cx and r_c0 and climat != "ref":
+            d = {}
+            for s, (v, y) in c0.items():
+                if s in r_cx and s in r_c0 and r_c0[s][0] > 0 and r_c0[s][1] > 0:
+                    d[s] = (v * r_cx[s][0] / r_c0[s][0], y * r_cx[s][1] / r_c0[s][1])
+                elif s == "pluvial":
+                    d[s] = (v, y)
+            note += f" (restriction {calendrier} transposée du climat de référence)"
+        elif c0:
+            d = c0
+            note += " (sans restriction)"
+    if d is not None and "pluvial" not in d:
+        # le rendement pluvial ne dépend pas du calendrier de restriction : repris du calendrier C0
+        base = strat.get((culture, p, sol, annee, "C0", climat)) or {}
+        if "pluvial" in base:
+            d = dict(d, pluvial=base["pluvial"])
+    return d, note
+
+
+def melanger(couples: List[Tuple[float, Dict[str, Tuple[float, float]]]]) -> Dict[str, Tuple[float, float]]:
+    """Moyenne pondérée, stratégie par stratégie, des couples (volume, rendement) de plusieurs climats : interpolation
+    entre deux horizons de l'abaque (ex. 2040 = 40 % du climat de référence et 60 % du climat H2)."""
+    tot = sum(w for w, _ in couples) or 1.0
+    communes = set.intersection(*(set(d) for _, d in couples))
+    return {s: (sum(w * d[s][0] for w, d in couples) / tot, sum(w * d[s][1] for w, d in couples) / tot) for s in communes}
+
+
+def courbe(culture: str, sol: str, params: List[float], abaques: Dict, pra: Optional[str] = None,
+           annee: str = "mediane", calendrier: str = "C0", climat: Union[str, Dict[str, float]] = "ref") -> Courbe:
+    """Courbe d'une culture pour un sol, une PRA, un type d'année et un climat.
+
+    ``climat`` : un climat de l'abaque (« ref », « H2 », « H3 ») ou des poids {climat: poids} pour un horizon situé entre
+    deux climats de l'abaque (trajectoire TRACC). Abaque par stratégie si la combinaison existe ; sinon abaque par
+    plafond ; sinon courbe à trois points. ``Courbe.climat_integre`` vaut True quand la courbe porte déjà l'effet du
+    climat futur (aucun facteur climatique ne doit alors lui être appliqué).
     """
     strat = (abaques or {}).get("strategie", {})
+    poids = {climat: 1.0} if isinstance(climat, str) else {k: w for k, w in climat.items() if w > 1e-9} or {"ref": 1.0}
     if strat:
-        cle = (culture, pra, sol, annee, calendrier, climat)
-        d = strat.get(cle)
-        note = ""
-        if d is None and calendrier != "C0":
-            d = strat.get((culture, pra, sol, annee, "C0", climat))
-            note = " (sans restriction)" if d else ""
-        if d is None:
-            autres = [k for k in strat if k[0] == culture and k[2] == sol and k[3] == annee and k[4] == "C0" and k[5] == climat]
-            if autres:
-                d = strat[sorted(autres)[0]]
-                note = f" (PRA {sorted(autres)[0][1]} par défaut)"
-        if d is not None and "pluvial" not in d:
-            # le rendement pluvial ne dépend pas du calendrier de restriction : repris du calendrier C0
-            base = strat.get((cle[0], cle[1], sol, annee, "C0", climat)) or {}
-            if "pluvial" in base:
-                d = dict(d, pluvial=base["pluvial"])
-        if d and "pluvial" in d and len(d) >= 2:
-            pts = enveloppe_concave([(0.0, d["pluvial"][1])] + [d[s] for s in STRATEGIES[1:] if s in d])
-            if len(pts) >= 2:
-                y0, ymax, v95 = caracteristiques(pts)
-                return Courbe(y0, ymax, v95, pts, "abaque CropWat provisoire" + note, par_annee=True, strategies=d)
-            return Courbe(pts[0][1], pts[0][1], 1.0, [(0.0, pts[0][1]), (1.0, pts[0][1])],
-                          "abaque CropWat provisoire (pas de gain)" + note, par_annee=True, strategies=d)
+        morceaux, notes = [], set()
+        for cl, w in poids.items():
+            d, note = _couples(strat, culture, pra, sol, annee, calendrier, cl)
+            if not d or "pluvial" not in d:
+                morceaux = None
+                break
+            morceaux.append((w, d))
+            if note:
+                notes.add(note)
+        if morceaux:
+            d = melanger(morceaux) if len(morceaux) > 1 else morceaux[0][1]
+            note = "".join(sorted(notes))
+            if any(cl != "ref" for cl in poids):
+                note += " ; climat " + " + ".join(f"{round(w * 100)} % {cl}" for cl, w in sorted(poids.items()))
+            integre = any(cl != "ref" for cl in poids)
+            if len(d) >= 2:
+                pts = enveloppe_concave([(0.0, d["pluvial"][1])] + [d[s] for s in STRATEGIES[1:] if s in d])
+                if len(pts) >= 2:
+                    y0, ymax, v95 = caracteristiques(pts)
+                    c = Courbe(y0, ymax, v95, pts, "abaque CropWat provisoire" + note, par_annee=True, strategies=d)
+                    c.climat_integre = integre
+                    return c
+                c = Courbe(pts[0][1], pts[0][1], 1.0, [(0.0, pts[0][1]), (1.0, pts[0][1])],
+                           "abaque CropWat provisoire (pas de gain)" + note, par_annee=True, strategies=d)
+                c.climat_integre = integre
+                return c
     pts = (abaques or {}).get("plafond", {}).get((culture, sol))
     if pts and len(pts) >= 3:
         y0, ymax, v95 = caracteristiques(pts)
         return Courbe(y0, ymax, v95, pts, "abaque OPTIRRIG")
     y0, ymax, v95 = params
     return Courbe(y0, ymax, v95, None, "3 points")
+
+
+def part_et(abaques: Dict, culture: str, sol: str, climat: Union[str, Dict[str, float], None] = "ref") -> Optional[float]:
+    """Part de l'eau apportée à la parcelle évapotranspirée en plus par la culture (bilan hydrique CropWat,
+    ``outils/bilan_eau_construire.py``), pondérée par les climats de l'horizon. None sans bilan pour la culture."""
+    b = ((abaques or {}).get("bilan_eau") or {}).get("part_et", {}).get(culture, {}).get(sol)
+    if not b:
+        return None
+    poids = {climat or "ref": 1.0} if not isinstance(climat, dict) else climat
+    tot = val = 0.0
+    for cl, w in poids.items():
+        x = b.get(cl) or b.get("ref")
+        if x:
+            val += w * x["part_et"]
+            tot += w
+    return val / tot if tot else None

@@ -19,6 +19,8 @@
      "O04",
      "O05"
     ],
+    "part_retours_etiage": 0.4,
+    "source_retours": "ESTIMATION à valider (SMEAG, BRGM) : part des retours d'irrigation restituée au cours d'eau pendant l'étiage, selon le contexte hydrologique du sous-bassin (nappe alluviale connectée en vallée, coteaux argileux).",
     "aep_mm3": 19.05,
     "irrigation_bnpe_2018_mm3": 0.1
    },
@@ -31,6 +33,8 @@
      "O06",
      "O08"
     ],
+    "part_retours_etiage": 0.5,
+    "source_retours": "ESTIMATION à valider (SMEAG, BRGM) : part des retours d'irrigation restituée au cours d'eau pendant l'étiage, selon le contexte hydrologique du sous-bassin (nappe alluviale connectée en vallée, coteaux argileux).",
     "aep_mm3": 6.03,
     "irrigation_bnpe_2018_mm3": 5.78
    },
@@ -42,6 +46,8 @@
      "O07",
      "O09"
     ],
+    "part_retours_etiage": 0.2,
+    "source_retours": "ESTIMATION à valider (SMEAG, BRGM) : part des retours d'irrigation restituée au cours d'eau pendant l'étiage, selon le contexte hydrologique du sous-bassin (nappe alluviale connectée en vallée, coteaux argileux).",
     "aep_mm3": 6.49,
     "irrigation_bnpe_2018_mm3": 5.63
    },
@@ -52,10 +58,13 @@
     "codes": [
      "PGC230"
     ],
+    "part_retours_etiage": 0.3,
+    "source_retours": "ESTIMATION à valider (SMEAG, BRGM) : part des retours d'irrigation restituée au cours d'eau pendant l'étiage, selon le contexte hydrologique du sous-bassin (nappe alluviale connectée en vallée, coteaux argileux).",
     "aep_mm3": 68.3,
     "irrigation_bnpe_2018_mm3": 7.96
    }
   ],
+  "agence_eau": "adour_garonne",
   "volume_prelevable_actuel_mm3": 19.47,
   "volume_prelevable_note": "Prélèvements d'irrigation 2018 dans le périmètre (BNPE, OFB). L'AUP de l'OUGC Garonne amont (janvier 2024) porte sur un périmètre plus large que le PTGE : 63,60 Mm³ en 2024 → 48,21 Mm³ en 2027 en cours d'eau et nappe d'accompagnement ; Saint-Martory : 32 → 27,24 Mm³ à l'horizon 2031.",
   "reduction_reglementaire_pct": 20.4,
@@ -125,27 +134,45 @@
  "trajectoires_climat": [
   {
    "id": "limite",
-   "libelle": "Milieu de siècle (DRIAS RCP4.5, 2041-2070)",
-   "facteur_besoin": 1.106,
-   "facteur_y0": 0.98,
+   "libelle": "Réchauffement plus lent que la TRACC (test) : 2050 à mi-chemin du climat H2",
+   "facteur_besoin": 1.053,
+   "facteur_y0": 0.99,
    "facteur_ymax": 1.0,
-   "disponibilite": 1.0
+   "disponibilite": 1.0,
+   "ancres": {
+    "2025": "ref",
+    "2050": {
+     "ref": 0.5,
+     "H2": 0.5
+    },
+    "2070": "H2"
+   }
   },
   {
    "id": "central",
-   "libelle": "Fin de siècle (DRIAS RCP4.5, 2071-2100)",
-   "facteur_besoin": 1.121,
-   "facteur_y0": 0.936,
+   "libelle": "TRACC : +2 °C en 2030, +2,7 °C en 2050, +4 °C en 2100 (2050 = DRIAS H2, 2070 = DRIAS H3)",
+   "facteur_besoin": 1.106,
+   "facteur_y0": 0.98,
    "facteur_ymax": 1.0,
-   "disponibilite": 1.0
+   "disponibilite": 1.0,
+   "ancres": {
+    "2025": "ref",
+    "2050": "H2",
+    "2070": "H3"
+   }
   },
   {
    "id": "stress",
-   "libelle": "Stress (extrapolation ×1,5 des écarts de fin de siècle)",
-   "facteur_besoin": 1.181,
-   "facteur_y0": 0.904,
+   "libelle": "Réchauffement plus rapide (test) : climat de fin de siècle (DRIAS H3) dès 2050",
+   "facteur_besoin": 1.121,
+   "facteur_y0": 0.936,
    "facteur_ymax": 1.0,
-   "disponibilite": 1.0
+   "disponibilite": 1.0,
+   "ancres": {
+    "2025": "ref",
+    "2050": "H3",
+    "2070": "H3"
+   }
   },
   {
    "id": "sans_cc",
@@ -279,7 +306,7 @@
   "mais_grain": {
    "libelle": "Maïs grain",
    "unite": "t/ha",
-   "prix": 147.0,
+   "prix": 181.0,
    "charges_ope": 891,
    "filiere": "coop_gc",
    "sensibilite_secheresse": 1.0,
@@ -300,14 +327,20 @@
      239
     ]
    },
-   "source_prix": "FranceAgriMer, moyenne olympique 5 campagnes (référentiel v3)",
-   "source_charges": "RICA GC Occitanie (approvisionnements, 557 €/ha) × indice 1.6 (ESTIMATION à valider)",
+   "prix_min": 159.0,
+   "prix_max": 261.8,
+   "prix_derniere_campagne": 155.0,
+   "source_prix": "FranceAgriMer, prix moyens payés aux producteurs (France, fin de campagne), moyenne olympique 2020/21-2024/25 ; 2025/26 : 155 €/t (test de sensibilité)",
+   "indice_charges": 1.6,
+   "source_charges": "RICA GC Occitanie (approvisionnements, 557 €/ha, moyenne de l'exploitation) × indice de culture 1.6 (rapport aux charges du blé ; ESTIMATION à valider). Repère : CA Landes 2024 : maïs irrigué 1 138 €/ha (irrigation comprise), maïs sec 874 €/ha",
+   "url_charges": "https://landes.chambres-agriculture.fr/fileadmin/user_upload/296_chambre_dagriculture_des_landes/DOCUMENTS/informer/Gerer_entreprise/marges_brutes/2025_04_soja.pdf",
+   "priorite": 0,
    "source_courbes": "Abaque CropWat provisoire (moyenne des PRA) ; courbe par PRA lue dans l'abaque"
   },
   "soja": {
    "libelle": "Soja",
    "unite": "t/ha",
-   "prix": 391.0,
+   "prix": 475.0,
    "charges_ope": 501,
    "filiere": "coop_gc",
    "sensibilite_secheresse": 1.0,
@@ -328,14 +361,20 @@
      240
     ]
    },
-   "source_prix": "FranceAgriMer, moyenne olympique 5 campagnes (référentiel v3)",
-   "source_charges": "RICA GC Occitanie (approvisionnements, 557 €/ha) × indice 0.9 (ESTIMATION à valider)",
+   "prix_min": 373.6,
+   "prix_max": 593.0,
+   "prix_derniere_campagne": 401.4,
+   "source_prix": "FranceAgriMer, prix moyens payés aux producteurs (France, fin de campagne), moyenne olympique 2020/21-2024/25 ; 2025/26 : 401 €/t (test de sensibilité)",
+   "indice_charges": 0.9,
+   "source_charges": "RICA GC Occitanie (approvisionnements, 557 €/ha, moyenne de l'exploitation) × indice de culture 0.9 (rapport aux charges du blé ; ESTIMATION à valider). Repère : CA Landes 2024 : soja irrigué 854 €/ha (irrigation comprise), soja sec 633 €/ha",
+   "url_charges": "https://landes.chambres-agriculture.fr/fileadmin/user_upload/296_chambre_dagriculture_des_landes/DOCUMENTS/informer/Gerer_entreprise/marges_brutes/2025_04_soja.pdf",
+   "priorite": 0,
    "source_courbes": "Abaque CropWat provisoire (moyenne des PRA) ; courbe par PRA lue dans l'abaque"
   },
   "sorgho": {
    "libelle": "Sorgho grain",
    "unite": "t/ha",
-   "prix": 139.0,
+   "prix": 173.0,
    "charges_ope": 501,
    "filiere": "coop_gc",
    "sensibilite_secheresse": 0.8,
@@ -356,14 +395,20 @@
      140
     ]
    },
-   "source_prix": "FranceAgriMer, moyenne olympique 5 campagnes (référentiel v3)",
-   "source_charges": "RICA GC Occitanie (approvisionnements, 557 €/ha) × indice 0.9 (ESTIMATION à valider)",
+   "prix_min": 144.6,
+   "prix_max": 270.1,
+   "prix_derniere_campagne": 141.8,
+   "source_prix": "FranceAgriMer, prix moyens payés aux producteurs (France, fin de campagne), moyenne olympique 2020/21-2024/25 ; 2025/26 : 142 €/t (test de sensibilité)",
+   "indice_charges": 0.9,
+   "source_charges": "RICA GC Occitanie (approvisionnements, 557 €/ha, moyenne de l'exploitation) × indice de culture 0.9 (rapport aux charges du blé ; ESTIMATION à valider). Repère : Terres Inovia (sorgho grain) : proche du soja, à confirmer",
+   "url_charges": null,
+   "priorite": 0,
    "source_courbes": "Abaque CropWat provisoire (moyenne des PRA) ; courbe par PRA lue dans l'abaque"
   },
   "ble": {
    "libelle": "Blé tendre",
    "unite": "t/ha",
-   "prix": 160.0,
+   "prix": 205.0,
    "charges_ope": 557,
    "filiere": "coop_gc",
    "sensibilite_secheresse": 0.45,
@@ -384,14 +429,20 @@
      1
     ]
    },
-   "source_prix": "FranceAgriMer, moyenne olympique 5 campagnes (référentiel v3)",
-   "source_charges": "RICA GC Occitanie (approvisionnements, 557 €/ha) × indice 1.0 (ESTIMATION à valider)",
+   "prix_min": 178.5,
+   "prix_max": 270.2,
+   "prix_derniere_campagne": 169.8,
+   "source_prix": "FranceAgriMer, prix moyens payés aux producteurs (France, fin de campagne), moyenne olympique 2020/21-2024/25 ; 2025/26 : 170 €/t (test de sensibilité)",
+   "indice_charges": 1.0,
+   "source_charges": "RICA GC Occitanie (approvisionnements, 557 €/ha, moyenne de l'exploitation) × indice de culture 1.0 (rapport aux charges du blé ; ESTIMATION à valider). Repère : Référence de l'indice (1)",
+   "url_charges": null,
+   "priorite": 0,
    "source_courbes": "Référentiel v3 (70 q/ha en sec, SGPE) ; ±15 % selon le sol (estimation) ; non irrigué"
   },
   "tournesol": {
    "libelle": "Tournesol",
    "unite": "t/ha",
-   "prix": 501.0,
+   "prix": 457.0,
    "charges_ope": 390,
    "filiere": "coop_gc",
    "sensibilite_secheresse": 0.7,
@@ -412,14 +463,20 @@
      176
     ]
    },
-   "source_prix": "FranceAgriMer, moyenne olympique 5 campagnes (référentiel v3)",
-   "source_charges": "RICA GC Occitanie (approvisionnements, 557 €/ha) × indice 0.7 (ESTIMATION à valider)",
+   "prix_min": 368.5,
+   "prix_max": 588.6,
+   "prix_derniere_campagne": 511.8,
+   "source_prix": "FranceAgriMer, prix moyens payés aux producteurs (France, fin de campagne), moyenne olympique 2020/21-2024/25 ; 2025/26 : 512 €/t (test de sensibilité)",
+   "indice_charges": 0.7,
+   "source_charges": "RICA GC Occitanie (approvisionnements, 557 €/ha, moyenne de l'exploitation) × indice de culture 0.7 (rapport aux charges du blé ; ESTIMATION à valider). Repère : Terres Inovia / CER France : 250 à 450 €/ha, 350 €/ha en moyenne",
+   "url_charges": null,
+   "priorite": 0,
    "source_courbes": "Abaque CropWat provisoire (moyenne des PRA) ; courbe par PRA lue dans l'abaque"
   },
   "mais_fourrage": {
    "libelle": "Maïs fourrage",
    "unite": "t MS/ha",
-   "prix": 150.0,
+   "prix": 130.0,
    "charges_ope": 780,
    "filiere": null,
    "sensibilite_secheresse": 1.0,
@@ -441,14 +498,17 @@
      239
     ]
    },
-   "source_prix": "ESTIMATION à valider : prix de substitution du fourrage (t MS)",
-   "source_charges": "RICA GC Occitanie (approvisionnements, 557 €/ha) × indice 1.4 (ESTIMATION à valider)",
+   "source_prix": "Chambres d'agriculture (2024), « Quel prix pour le maïs sur pied en 2024 » : 86 €/t MS sur pied (75-97), 109 à 153 €/t MS rendu silo ; valeur retenue 130 €/t MS (silo). À confirmer CA Occitanie. https://opera-connaissances.chambres-agriculture.fr/doc_num.php?explnum_id=216158",
+   "indice_charges": 1.4,
+   "source_charges": "RICA GC Occitanie (approvisionnements, 557 €/ha, moyenne de l'exploitation) × indice de culture 1.4 (rapport aux charges du blé ; ESTIMATION à valider). Repère : Proche du maïs grain sans séchage ni récolte grain : à confirmer (Arvalis, CA Occitanie)",
+   "url_charges": null,
+   "priorite": 1,
    "source_courbes": "Abaque CropWat provisoire (moyenne des PRA) ; courbe par PRA lue dans l'abaque"
   },
   "prairie": {
    "libelle": "Prairie (fourrage)",
    "unite": "t MS/ha",
-   "prix": 150.0,
+   "prix": 125.0,
    "charges_ope": 167,
    "filiere": null,
    "sensibilite_secheresse": 1.0,
@@ -469,14 +529,17 @@
      160
     ]
    },
-   "source_prix": "ESTIMATION à valider : prix de substitution du fourrage (t MS)",
-   "source_charges": "RICA GC Occitanie (approvisionnements, 557 €/ha) × indice 0.3 (ESTIMATION à valider)",
+   "source_prix": "CA Hauts-de-France, barème 2024 des pailles et fourrages : foin de prairie 120 à 130 €/t MS (herbe sur pied 40 à 50) ; Cantal 2024 : foin ≈ 100 €/t MS au champ ; valeur retenue 125 €/t MS. À confirmer CA Occitanie. https://hautsdefrance.chambres-agriculture.fr/actualites/actualite/prix-de-la-paille-et-des-fourrages-bareme-pour-lannee-2024",
+   "indice_charges": 0.3,
+   "source_charges": "RICA GC Occitanie (approvisionnements, 557 €/ha, moyenne de l'exploitation) × indice de culture 0.3 (rapport aux charges du blé ; ESTIMATION à valider). Repère : Prairie temporaire : semis amorti, fertilisation faible ; à confirmer",
+   "url_charges": null,
+   "priorite": 0,
    "source_courbes": "Repris du démonstrateur (valeur générique) : à valider pour Garonne Amont"
   }
  },
  "eau": {
   "energie_m3": 0.07,
-  "redevance_m3": 0.012,
+  "redevance_m3": 0.0208,
   "asa_part_volumetrique_m3": 0.13,
   "asa_part_fixe_ha": 180.0,
   "part_consommee": 0.85,
@@ -647,7 +710,7 @@
    "statut": "proposition à valider",
    "atelier": {
     "libelle": "Atelier bovins (calé sur l'EBE RICA)",
-    "produit": 92900.0,
+    "produit": 80700.0,
     "charges": 0.0,
     "besoin_fourrage_t": 519,
     "note": "Produit net de l'atelier calé pour que l'EBE de l'année médiane égale l'EBE RICA Occitanie polyculture polyelevage (moyenne 2021-2023-2024, ramenée à la SAU)"
@@ -1229,12 +1292,12 @@
   },
   {
    "cle": "prix_energie_m3",
-   "libelle": "Coût de l'énergie de pompage",
+   "libelle": "Coût forfaitaire de l'énergie (repli, matériel sans consommation connue)",
    "categorie": "Eau",
    "valeur": 0.07,
    "unite": "€/m³",
    "statut": "nationale",
-   "source": "CGEDD et CGAAER (2020), référentiel v3",
+   "source": "CGEDD et CGAAER (2020), référentiel v3 ; remplacé par prix de l'électricité × kWh/m³ du matériel",
    "annee": 2020,
    "echelle": "France",
    "methode": "Forfait",
@@ -1306,70 +1369,70 @@
    "cle": "prix.mais_grain",
    "libelle": "Prix du maïs grain",
    "categorie": "Prix",
-   "valeur": 147.0,
+   "valeur": 181.0,
    "unite": "€/t",
    "statut": "nationale",
-   "source": "FranceAgriMer, moyenne olympique 5 campagnes (référentiel v3)",
-   "annee": 2023,
+   "source": "FranceAgriMer, prix moyens payés aux producteurs (France, fin de campagne), moyenne olympique 2020/21-2024/25 ; 2025/26 : 155 €/t (test de sensibilité)",
+   "annee": 2025,
    "echelle": "France",
-   "methode": "Moyenne olympique",
+   "methode": "Moyenne olympique 2020/21-2024/25 (sans la plus haute ni la plus basse)",
    "confiance": "moyenne",
-   "min": 150,
-   "max": 260
+   "min": 159.0,
+   "max": 261.8
   },
   {
    "cle": "prix.soja",
    "libelle": "Prix du soja",
    "categorie": "Prix",
-   "valeur": 391.0,
+   "valeur": 475.0,
    "unite": "€/t",
    "statut": "nationale",
-   "source": "FranceAgriMer, moyenne olympique 5 campagnes (référentiel v3)",
-   "annee": 2023,
+   "source": "FranceAgriMer, prix moyens payés aux producteurs (France, fin de campagne), moyenne olympique 2020/21-2024/25 ; 2025/26 : 401 €/t (test de sensibilité)",
+   "annee": 2025,
    "echelle": "France",
-   "methode": "Moyenne olympique",
+   "methode": "Moyenne olympique 2020/21-2024/25 (sans la plus haute ni la plus basse)",
    "confiance": "moyenne",
-   "min": 340,
-   "max": 520
+   "min": 373.6,
+   "max": 593.0
   },
   {
    "cle": "prix.sorgho",
    "libelle": "Prix du sorgho",
    "categorie": "Prix",
-   "valeur": 139.0,
+   "valeur": 173.0,
    "unite": "€/t",
-   "statut": "estimation",
-   "source": "FranceAgriMer, moyenne olympique 5 campagnes (référentiel v3)",
-   "annee": 2023,
+   "statut": "nationale",
+   "source": "FranceAgriMer, prix moyens payés aux producteurs (France, fin de campagne), moyenne olympique 2020/21-2024/25 ; 2025/26 : 142 €/t (test de sensibilité)",
+   "annee": 2025,
    "echelle": "France",
-   "methode": "Ratio au prix du maïs",
-   "confiance": "faible",
-   "min": 140,
-   "max": 230
+   "methode": "Moyenne olympique 2020/21-2024/25 (sans la plus haute ni la plus basse)",
+   "confiance": "moyenne",
+   "min": 144.6,
+   "max": 270.1
   },
   {
    "cle": "prix.ble",
    "libelle": "Prix du blé tendre",
    "categorie": "Prix",
-   "valeur": 160.0,
+   "valeur": 205.0,
    "unite": "€/t",
    "statut": "nationale",
-   "source": "FranceAgriMer, moyenne olympique 5 campagnes (référentiel v3)",
-   "annee": 2023,
+   "source": "FranceAgriMer, prix moyens payés aux producteurs (France, fin de campagne), moyenne olympique 2020/21-2024/25 ; 2025/26 : 170 €/t (test de sensibilité)",
+   "annee": 2025,
    "echelle": "France",
-   "methode": "Moyenne olympique",
+   "methode": "Moyenne olympique 2020/21-2024/25 (sans la plus haute ni la plus basse)",
    "confiance": "moyenne",
-   "min": 170,
-   "max": 280
+   "min": 178.5,
+   "max": 270.2
   },
   {
    "cle": "prix.mais_fourrage",
    "libelle": "Valeur de substitution du fourrage",
    "categorie": "Prix",
-   "valeur": 150.0,
+   "valeur": 130.0,
    "unite": "€/t MS",
    "statut": "regionale",
-   "source": "ESTIMATION à valider : prix de substitution du fourrage (t MS)",
+   "source": "Chambres d'agriculture (2024), « Quel prix pour le maïs sur pied en 2024 » : 86 €/t MS sur pied (75-97), 109 à 153 €/t MS rendu silo ; valeur retenue 130 €/t MS (silo). À confirmer CA Occitanie. https://opera-connaissances.chambres-agriculture.fr/doc_num.php?explnum_id=216158",
    "annee": 2024,
    "echelle": "Région",
    "methode": "Prix observé",
@@ -1408,6 +1471,37 @@
    "max": null
   },
   {
+   "cle": "prix.tournesol",
+   "libelle": "Prix du tournesol",
+   "categorie": "Prix",
+   "valeur": 457.0,
+   "unite": "€/t",
+   "statut": "nationale",
+   "source": "FranceAgriMer, prix moyens payés aux producteurs (France, fin de campagne), moyenne olympique 2020/21-2024/25 ; 2025/26 : 512 €/t (test de sensibilité)",
+   "annee": 2025,
+   "echelle": "France",
+   "methode": "Moyenne olympique 2020/21-2024/25 (sans la plus haute ni la plus basse)",
+   "confiance": "moyenne",
+   "min": 368.5,
+   "max": 588.6
+  },
+  {
+   "cle": "prix_electricite_kwh",
+   "libelle": "Prix de l'électricité (clients non résidentiels, hors TVA)",
+   "categorie": "Eau",
+   "valeur": 0.209,
+   "unite": "€/kWh",
+   "statut": "nationale",
+   "source": "Eurostat nrg_pc_205, France, tranche 20-499 MWh/an, hors TVA et taxes récupérables : 0,2234 €/kWh (2025-S1) et 0,1946 €/kWh (2025-S2), moyenne 0,209 ; 0,205 au 2026-S1. Les tarifs agricoles d'été (heures creuses, TURPE) peuvent être plus bas : à confirmer avec la chambre d'agriculture.",
+   "url": "https://ec.europa.eu/eurostat/databrowser/view/nrg_pc_205/default/table?lang=fr",
+   "annee": 2025,
+   "echelle": "France",
+   "methode": "Énergie par m³ = prix × kWh/m³ (pression du matériel + relevage du forage + remplissage pompé)",
+   "confiance": "moyenne",
+   "min": 0.15,
+   "max": 0.27
+  },
+  {
    "cle": "efficience_deficit_agricole",
    "libelle": "Efficience d'une économie d'eau agricole sur le déficit à Marquefave",
    "categorie": "Eau",
@@ -1421,6 +1515,66 @@
    "confiance": "moyenne",
    "min": 0.07,
    "max": 0.17
+  },
+  {
+   "cle": "irrigation_rica_part_sau_gc",
+   "libelle": "Part de la SAU irriguée de l'exploitation moyenne RICA grandes cultures",
+   "categorie": "Eau",
+   "valeur": 0.1,
+   "unite": "",
+   "statut": "estimation",
+   "source": "ESTIMATION à valider : part irriguée de l'échantillon RICA grandes cultures Occitanie, à demander au SRISE (DRAAF Occitanie). Sert à retirer des charges RICA l'irrigation déjà comptée (pas de double compte)",
+   "annee": 2024,
+   "echelle": "Occitanie",
+   "methode": "Estimation",
+   "confiance": "faible",
+   "min": 0.05,
+   "max": 0.2
+  },
+  {
+   "cle": "irrigation_rica_part_sau_pcpe",
+   "libelle": "Part de la SAU irriguée de l'exploitation moyenne RICA polyculture-élevage",
+   "categorie": "Eau",
+   "valeur": 0.05,
+   "unite": "",
+   "statut": "estimation",
+   "source": "ESTIMATION à valider : à demander au SRISE (DRAAF Occitanie)",
+   "annee": 2024,
+   "echelle": "Occitanie",
+   "methode": "Estimation",
+   "confiance": "faible",
+   "min": 0.02,
+   "max": 0.1
+  },
+  {
+   "cle": "prelevement_rica_m3_ha",
+   "libelle": "Prélèvement moyen par hectare irrigué de l'exploitation moyenne RICA",
+   "categorie": "Eau",
+   "valeur": 1700.0,
+   "unite": "m³/ha",
+   "statut": "estimation",
+   "source": "ESTIMATION à valider : ordre de grandeur BNPE et RA 2020 en Occitanie",
+   "annee": 2020,
+   "echelle": "Occitanie",
+   "methode": "Estimation",
+   "confiance": "faible",
+   "min": 1200.0,
+   "max": 2200.0
+  },
+  {
+   "cle": "dispersion_revenu_type",
+   "libelle": "Dispersion des revenus à l'intérieur d'un type (écart-type / EBE moyen)",
+   "categorie": "Économie",
+   "valeur": 0.5,
+   "unite": "",
+   "statut": "estimation",
+   "source": "ESTIMATION à valider : écart entre quartiles du RICA par orientation (Agreste, SSP), à demander au SRISE. Les exploitations d'un type ne passent pas toutes sous le seuil de revenu en même temps",
+   "annee": 2024,
+   "echelle": "Occitanie",
+   "methode": "Loi normale autour du revenu moyen du type",
+   "confiance": "faible",
+   "min": 0.3,
+   "max": 0.8
   }
  ],
  "regles_repartition": [
@@ -1624,7 +1778,17 @@
  "id": "garonne_amont",
  "abaques": "garonne_amont",
  "annees_types_note": "Années types par PRA d'après le déficit climatique avril-septembre (ET0 − P) 2003-2022 (ERA5) : médiane ; sèche 1/5 = moyenne des années au-delà du 80e centile ; sèche 1/10 = au-delà du 90e. Restrictions : aucune (C0), interdiction du 5 au 18 août (C2), arrêt au 1er août (C3) – calendriers provisoires, à caler sur les arrêtés sécheresse (VigiEau). Fiabilité des retenues : valeurs génériques à valider.",
- "trajectoires_note": "Rapports de l'abaque CropWat entre climats futurs (série observée × deltas mensuels DRIAS ALADIN63_CNRM-CM5 RCP4.5) et climat de référence. La baisse de la ressource (Explore2) n'est pas encore représentée : disponibilité = 1.",
+ "tracc": {
+  "niveaux_france_c": {
+   "2030": 2.0,
+   "2050": 2.7,
+   "2100": 4.0
+  },
+  "reference": "Préindustriel (1850-1900)",
+  "source": "Arrêté et décret n° 2026-23 du 23 janvier 2026 fixant la trajectoire de réchauffement de référence pour l'adaptation au changement climatique (TRACC), code de l'environnement",
+  "url": "https://www.ecologie.gouv.fr/politiques-publiques/trajectoire-rechauffement-reference-ladaptation-changement-climatique-tracc"
+ },
+ "trajectoires_note": "Climats de l'abaque CropWat : « ref » = série observée 2003-2022 (ERA5), proche du climat actuel ; « H2 » et « H3 » = même série corrigée des écarts mensuels DRIAS (ALADIN63_CNRM-CM5, RCP4.5) entre 2021-2050 et 2041-2070 (H2) ou 2071-2100 (H3). Correspondance retenue avec la TRACC : 2025 = ref, 2050 (+2,7 °C) = H2, 2070 (≈ +3,2 °C) = H3 ; entre deux ancres, les couples volume-rendement de chaque stratégie sont interpolés linéairement. HYPOTHÈSE À REMPLACER par les projections DRIAS par niveau de réchauffement de la TRACC (Météo-France, DRIAS-2020 et Explore2) dès qu'elles seront dans l'abaque. Les facteurs globaux (maïs grain, sol moyen) ne servent qu'aux cultures hors abaque (blé, prairie). La baisse de la ressource (Explore2) n'est pas encore représentée : disponibilité = 1.",
  "eau_note": "Tarif ASA : référentiel v3 (Réussir 2026) ; tarif réel de Réseau 31 à obtenir.",
  "marches_note": "Repris du démonstrateur (valeur générique) : à valider pour Garonne Amont",
  "intrants_note": "Repris du démonstrateur (valeur générique) : à valider pour Garonne Amont",

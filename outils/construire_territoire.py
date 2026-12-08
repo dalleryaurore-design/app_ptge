@@ -33,20 +33,60 @@ A_VALIDER = "Repris du démonstrateur (valeur générique) : à valider pour Gar
 
 GROUPES_SB = [
     {"id": "montagne", "nom": "Montagne (Garonne et Neste amont, Salat, Lez)", "codes": ["O00", "O01", "O03", "O04", "O05"],
-     "description": "Têtes de bassin pyrénéennes : élevage herbivore, estives ; irrigation quasi nulle."},
+     "description": "Têtes de bassin pyrénéennes : élevage herbivore, estives ; irrigation quasi nulle.",
+     "part_retours_etiage": 0.4},
     {"id": "vallee", "nom": "Vallée de la Garonne (Neste → Arize)", "codes": ["O02", "O06", "O08"],
-     "description": "Plaine et terrasses de la Garonne : grandes cultures irriguées par prélèvement en rivière et en nappe d'accompagnement."},
+     "description": "Plaine et terrasses de la Garonne : grandes cultures irriguées par prélèvement en rivière et en nappe d'accompagnement.",
+     "part_retours_etiage": 0.5},
     {"id": "coteaux", "nom": "Coteaux (Arize, Louge, Nère)", "codes": ["O07", "O09"],
-     "description": "Coteaux de Gascogne et du Volvestre : grandes cultures et polyculture-élevage, retenues collinaires et réalimentation."},
+     "description": "Coteaux de Gascogne et du Volvestre : grandes cultures et polyculture-élevage, retenues collinaires et réalimentation.",
+     "part_retours_etiage": 0.2},
     {"id": "saint_martory", "nom": "Canal de Saint-Martory (Touch, Louge aval)", "codes": ["PGC230"],
-     "description": "Périmètre de gestion collective 230 : irrigation desservie par le canal (Réseau 31) et ses prises."},
+     "description": "Périmètre de gestion collective 230 : irrigation desservie par le canal (Réseau 31) et ses prises.",
+     "part_retours_etiage": 0.3},
 ]
+# Part des retours d'irrigation (drainage, ruissellement, pertes non évaporées) qui rejoint le cours d'eau pendant la
+# période d'étiage, selon le contexte hydrologique : rapide en plaine alluviale (nappe d'accompagnement connectée),
+# lente ou captée en coteaux argileux (ruissellement vers les retenues, drainage tardif). ESTIMATION à valider avec
+# les études HMUC / PGE Garonne-Ariège (SMEAG) et le BRGM.
+SOURCE_RETOURS = ("ESTIMATION à valider (SMEAG, BRGM) : part des retours d'irrigation restituée au cours d'eau pendant l'étiage, "
+                  "selon le contexte hydrologique du sous-bassin (nappe alluviale connectée en vallée, coteaux argileux).")
 
-# Prix (€/t) : FranceAgriMer, moyenne olympique des cinq dernières campagnes (référentiel v3) ; charges
+# Prix (€/t) : FranceAgriMer, prix payés aux producteurs, moyenne olympique 2020/21-2024/25 recalculée sur la série
+# (donnees/referentiels/prix_franceagrimer.json ; le référentiel v3 donnait la campagne 2025/26 seule) ; charges
 # opérationnelles : approvisionnements RICA grandes cultures Occitanie (moyenne 2021-2023-2024, €/ha) × indice de
 # culture (ESTIMATION à valider avec la chambre d'agriculture).
 INDICE_CHARGES = {"mais_grain": 1.6, "mais_fourrage": 1.4, "soja": 0.9, "sorgho": 0.9, "tournesol": 0.7, "ble": 1.0,
                   "prairie": 0.3}
+# Indice de culture : rapport entre les charges opérationnelles (semences, engrais, phytosanitaires, hors irrigation) de la
+# culture et celles du blé tendre, culture moyenne de l'échantillon RICA grandes cultures (indice 1). Le RICA ne publie que
+# les approvisionnements de l'exploitation entière, pas par culture : l'indice les répartit. Repères pour l'expertise
+# (charges €/ha, irrigation comprise ou non selon la source) :
+REPERES_CHARGES = {
+    "mais_grain": "CA Landes 2024 : maïs irrigué 1 138 €/ha (irrigation comprise), maïs sec 874 €/ha",
+    "soja": "CA Landes 2024 : soja irrigué 854 €/ha (irrigation comprise), soja sec 633 €/ha",
+    "tournesol": "Terres Inovia / CER France : 250 à 450 €/ha, 350 €/ha en moyenne",
+    "sorgho": "Terres Inovia (sorgho grain) : proche du soja, à confirmer",
+    "mais_fourrage": "Proche du maïs grain sans séchage ni récolte grain : à confirmer (Arvalis, CA Occitanie)",
+    "prairie": "Prairie temporaire : semis amorti, fertilisation faible ; à confirmer",
+    "ble": "Référence de l'indice (1)",
+}
+URL_REPERES_CHARGES = ("https://landes.chambres-agriculture.fr/fileadmin/user_upload/296_chambre_dagriculture_des_landes/"
+                       "DOCUMENTS/informer/Gerer_entreprise/marges_brutes/2025_04_soja.pdf")
+# Prix des fourrages (t MS) : maïs ensilage en silo et foin de prairie, barèmes des chambres d'agriculture 2024 (hors
+# Occitanie, à confirmer avec la chambre régionale d'agriculture d'Occitanie)
+PRIX_FOURRAGE = {
+    "mais_fourrage": (130.0, "Chambres d'agriculture (2024), « Quel prix pour le maïs sur pied en 2024 » : 86 €/t MS sur pied "
+                             "(75-97), 109 à 153 €/t MS rendu silo ; valeur retenue 130 €/t MS (silo). À confirmer CA Occitanie. "
+                             "https://opera-connaissances.chambres-agriculture.fr/doc_num.php?explnum_id=216158"),
+    "prairie": (125.0, "CA Hauts-de-France, barème 2024 des pailles et fourrages : foin de prairie 120 à 130 €/t MS (herbe sur "
+                       "pied 40 à 50) ; Cantal 2024 : foin ≈ 100 €/t MS au champ ; valeur retenue 125 €/t MS. À confirmer "
+                       "CA Occitanie. https://hautsdefrance.chambres-agriculture.fr/actualites/actualite/"
+                       "prix-de-la-paille-et-des-fourrages-bareme-pour-lannee-2024"),
+}
+# Priorité d'irrigation (stratégie d'allocation « priorité par culture ») : le maïs fourrage passe d'abord, car il nourrit
+# le troupeau (sécurité fourragère) ; les semences sous contrat auraient la même priorité. Modifiable par le comité.
+PRIORITE = {"mais_fourrage": 1, "mais_semence": 1}
 
 
 def lire(f):
@@ -109,6 +149,7 @@ def construire():
     sous_bassins = []
     for g in GROUPES_SB:
         sous_bassins.append({"id": g["id"], "nom": g["nom"], "description": g["description"], "codes": g["codes"],
+                             "part_retours_etiage": g["part_retours_etiage"], "source_retours": SOURCE_RETOURS,
                              "aep_mm3": round(sum(sbb.get(c, {}).get("vol_aep", 0) for c in g["codes"]) / 1e6, 2),
                              "irrigation_bnpe_2018_mm3": round(sum(sbb.get(c, {}).get("vol_irr", 0) for c in g["codes"]) / 1e6, 2)})
     code_vers_groupe = {c: g["id"] for g in GROUPES_SB for c in g["codes"]}
@@ -127,7 +168,7 @@ def construire():
                           "l'eau provisoires (CropWat) en attendant les abaques OPTIRRIG de l'INRAE."),
         "surface_km2": None, "structure_porteuse": "PTGE Garonne Amont (à préciser)",
         "ougc": "OUGC Garonne amont (Chambre d'agriculture 31) ; OUGC Canal de Saint-Martory (Réseau 31)",
-        "etape_ptge": 3, "perimetre": perim["description"], "sous_bassins": sous_bassins,
+        "etape_ptge": 3, "perimetre": perim["description"], "sous_bassins": sous_bassins, "agence_eau": "adour_garonne",
         "volume_prelevable_actuel_mm3": round(bnpe["perimetre"]["vol_irr"] / 1e6, 2),
         "volume_prelevable_note": ("Prélèvements d'irrigation 2018 dans le périmètre (BNPE, OFB). L'AUP de l'OUGC "
                                    "Garonne amont (janvier 2024) porte sur un périmètre plus large que le PTGE : 63,60 "
@@ -167,36 +208,59 @@ def construire():
     h2, h3 = facteurs_climat(ab, "H2"), facteurs_climat(ab, "H3")
     tr = copy.deepcopy(demo["trajectoires_climat"])
     if h2 and h3:
-        tr[0].update({"libelle": "Milieu de siècle (DRIAS RCP4.5, 2041-2070)", "facteur_besoin": h2[0], "facteur_y0": h2[1],
-                      "facteur_ymax": 1.0, "disponibilite": 1.0})
-        tr[1].update({"libelle": "Fin de siècle (DRIAS RCP4.5, 2071-2100)", "facteur_besoin": h3[0], "facteur_y0": h3[1],
-                      "facteur_ymax": 1.0, "disponibilite": 1.0})
-        tr[2].update({"libelle": "Stress (extrapolation ×1,5 des écarts de fin de siècle)",
-                      "facteur_besoin": round(1 + (h3[0] - 1) * 1.5, 3), "facteur_y0": round(1 - (1 - h3[1]) * 1.5, 3),
-                      "facteur_ymax": 1.0, "disponibilite": 1.0})
+        # Trajectoires par ancres (08/12/2026) : chaque horizon lit directement les courbes de l'abaque du climat
+        # correspondant, culture × sol × PRA × type d'année (moteur/scenario.poids_climat, courbes.courbe). Les facteurs
+        # globaux (maïs grain, sol moyen) ne servent plus qu'aux cultures hors abaque (blé, prairie), à l'horizon 2050.
+        mi = lambda f, k: round(1 + (f - 1) * k, 3)  # noqa: E731
+        tr[0].update({"libelle": "Réchauffement plus lent que la TRACC (test) : 2050 à mi-chemin du climat H2",
+                      "ancres": {"2025": "ref", "2050": {"ref": 0.5, "H2": 0.5}, "2070": "H2"},
+                      "facteur_besoin": mi(h2[0], 0.5), "facteur_y0": mi(h2[1], 0.5), "facteur_ymax": 1.0, "disponibilite": 1.0})
+        tr[1].update({"libelle": "TRACC : +2 °C en 2030, +2,7 °C en 2050, +4 °C en 2100 (2050 = DRIAS H2, 2070 = DRIAS H3)",
+                      "ancres": {"2025": "ref", "2050": "H2", "2070": "H3"},
+                      "facteur_besoin": h2[0], "facteur_y0": h2[1], "facteur_ymax": 1.0, "disponibilite": 1.0})
+        tr[2].update({"libelle": "Réchauffement plus rapide (test) : climat de fin de siècle (DRIAS H3) dès 2050",
+                      "ancres": {"2025": "ref", "2050": "H3", "2070": "H3"},
+                      "facteur_besoin": h3[0], "facteur_y0": h3[1], "facteur_ymax": 1.0, "disponibilite": 1.0})
     d["trajectoires_climat"] = tr
-    d["trajectoires_note"] = ("Rapports de l'abaque CropWat entre climats futurs (série observée × deltas mensuels DRIAS "
-                              "ALADIN63_CNRM-CM5 RCP4.5) et climat de référence. La baisse de la ressource (Explore2) "
-                              "n'est pas encore représentée : disponibilité = 1.")
+    d["tracc"] = {"niveaux_france_c": {"2030": 2.0, "2050": 2.7, "2100": 4.0},
+                  "reference": "Préindustriel (1850-1900)",
+                  "source": ("Arrêté et décret n° 2026-23 du 23 janvier 2026 fixant la trajectoire de réchauffement de référence "
+                             "pour l'adaptation au changement climatique (TRACC), code de l'environnement"),
+                  "url": "https://www.ecologie.gouv.fr/politiques-publiques/trajectoire-rechauffement-reference-ladaptation-changement-climatique-tracc"}
+    d["trajectoires_note"] = ("Climats de l'abaque CropWat : « ref » = série observée 2003-2022 (ERA5), proche du climat actuel ; "
+                              "« H2 » et « H3 » = même série corrigée des écarts mensuels DRIAS (ALADIN63_CNRM-CM5, RCP4.5) entre "
+                              "2021-2050 et 2041-2070 (H2) ou 2071-2100 (H3). Correspondance retenue avec la TRACC : 2025 = ref, "
+                              "2050 (+2,7 °C) = H2, 2070 (≈ +3,2 °C) = H3 ; entre deux ancres, les couples volume-rendement de "
+                              "chaque stratégie sont interpolés linéairement. HYPOTHÈSE À REMPLACER par les projections DRIAS "
+                              "par niveau de réchauffement de la TRACC (Météo-France, DRIAS-2020 et Explore2) dès qu'elles seront "
+                              "dans l'abaque. Les facteurs globaux (maïs grain, sol moyen) ne servent qu'aux cultures hors abaque "
+                              "(blé, prairie). La baisse de la ressource (Explore2) n'est pas encore représentée : disponibilité = 1.")
 
     # cultures
     gc = rica["orientations"]["grandes_cultures"]
     appro_ha = sum(v["approvisionnement"] / v["sau"] for v in gc.values()) / len(gc) * 1000
     prix = {"mais_grain": "mais_grain", "soja": "soja", "sorgho": "sorgho", "tournesol": "tournesol", "ble": "ble"}
+    fam = lire(os.path.join(REF, "prix_franceagrimer.json"))
     cultures = {}
     for c, cu in demo["cultures"].items():
         if c not in INDICE_CHARGES:
             continue
         x = copy.deepcopy(cu)
         if c in prix:
-            x["prix"] = float(v3["cultures"][prix[c]]["prix_vente"]["valeur"])
-            x["source_prix"] = "FranceAgriMer, moyenne olympique 5 campagnes (référentiel v3)"
+            p = fam["cultures"][prix[c]]
+            x["prix"] = float(p["moyenne_olympique"])
+            x["prix_min"], x["prix_max"], x["prix_derniere_campagne"] = p["min"], p["max"], p["derniere_campagne"]
+            x["source_prix"] = ("FranceAgriMer, prix moyens payés aux producteurs (France, fin de campagne), moyenne olympique "
+                                f"2020/21-2024/25 ; 2025/26 : {p['derniere_campagne']:.0f} €/t (test de sensibilité)")
         else:
-            x["prix"] = 150.0
-            x["source_prix"] = "ESTIMATION à valider : prix de substitution du fourrage (t MS)"
+            x["prix"], x["source_prix"] = PRIX_FOURRAGE[c]
         x["charges_ope"] = round(appro_ha * INDICE_CHARGES[c])
-        x["source_charges"] = (f"RICA GC Occitanie (approvisionnements, {appro_ha:.0f} €/ha) × indice {INDICE_CHARGES[c]} "
-                               "(ESTIMATION à valider)")
+        x["indice_charges"] = INDICE_CHARGES[c]
+        x["source_charges"] = (f"RICA GC Occitanie (approvisionnements, {appro_ha:.0f} €/ha, moyenne de l'exploitation) × "
+                               f"indice de culture {INDICE_CHARGES[c]} (rapport aux charges du blé ; ESTIMATION à valider). "
+                               f"Repère : {REPERES_CHARGES.get(c, '')}")
+        x["url_charges"] = URL_REPERES_CHARGES if c in ("mais_grain", "soja") else None
+        x["priorite"] = PRIORITE.get(c, 0)
         c3 = courbes_3pts(ab, c)
         if c3:
             x["courbes"] = {s: c3.get(s, x["courbes"][s]) for s in x["courbes"]}
@@ -212,7 +276,9 @@ def construire():
         cultures["ble"]["source_courbes"] = "Référentiel v3 (70 q/ha en sec, SGPE) ; ±15 % selon le sol (estimation) ; non irrigué"
     d["cultures"] = cultures
 
-    d["eau"] = dict(demo["eau"], asa_part_volumetrique_m3=float(v3["acces"]["ASA"]["part_volumetrique"]["valeur"]),
+    d["eau"] = dict(demo["eau"], redevance_m3=float(v3["redevance"]["cat2_superficielle"]["valeur"]) / 100,
+                    energie_m3=float(v3["energie"]["prix_energie_m3"]["valeur"]),
+                    asa_part_volumetrique_m3=float(v3["acces"]["ASA"]["part_volumetrique"]["valeur"]),
                     asa_part_fixe_ha=float(v3["acces"]["ASA"]["part_fixe"]["valeur"]))
     d["eau_note"] = "Tarif ASA : référentiel v3 (Réussir 2026) ; tarif réel de Réseau 31 à obtenir."
 
@@ -298,7 +364,9 @@ def construire():
             h.update({"valeur": float(v3["redevance"]["cat2_superficielle"]["valeur"]) / 100, "statut": "nationale",
                       "source": "Agence de l'eau Adour-Garonne, délibération DL/CA/25-39 (catégorie 2, ZRE), 2,08 c€/m³"})
         elif h["cle"] == "prix_energie_m3":
-            h.update({"valeur": float(v3["energie"]["prix_energie_m3"]["valeur"]), "source": "CGEDD et CGAAER (2020), référentiel v3"})
+            h.update({"valeur": float(v3["energie"]["prix_energie_m3"]["valeur"]),
+                      "libelle": "Coût forfaitaire de l'énergie (repli, matériel sans consommation connue)",
+                      "source": "CGEDD et CGAAER (2020), référentiel v3 ; remplacé par prix de l'électricité × kWh/m³ du matériel"})
         elif h["cle"] == "typologie":
             h.update({"libelle": f"Typologie des exploitations ({len(d['types'])} types)", "valeur": f"{len(d['types'])} types",
                       "statut": "locale", "annee": 2020, "echelle": "Garonne Amont",
@@ -312,12 +380,51 @@ def construire():
                       "methode": "Couples (volume, rendement) par stratégie, enveloppe concave croissante, interpolation linéaire ; "
                                  "à défaut Y(V) = Y0 + (Ymax − Y0)(1 − e^(−kV)), k = ln 20 / V95"})
         elif h["cle"].startswith("prix.") and h["cle"][5:] in cultures:
-            h["valeur"] = cultures[h["cle"][5:]]["prix"]
-            h["source"] = cultures[h["cle"][5:]]["source_prix"]
+            cu = cultures[h["cle"][5:]]
+            h["valeur"] = cu["prix"]
+            h["source"] = cu["source_prix"]
+            if "prix_min" in cu:
+                h.update({"min": cu["prix_min"], "max": cu["prix_max"], "statut": "nationale", "annee": 2025, "echelle": "France",
+                          "methode": "Moyenne olympique 2020/21-2024/25 (sans la plus haute ni la plus basse)", "confiance": "moyenne"})
     d["hypotheses"] = [h for h in d["hypotheses"] if not h["cle"].startswith("prix.") or h["cle"][5:] in cultures]
+    if "tournesol" in cultures and not any(h["cle"] == "prix.tournesol" for h in d["hypotheses"]):
+        cu = cultures["tournesol"]
+        d["hypotheses"].append({"cle": "prix.tournesol", "libelle": "Prix du tournesol", "categorie": "Prix", "valeur": cu["prix"],
+                                "unite": "€/t", "statut": "nationale", "source": cu["source_prix"], "annee": 2025, "echelle": "France",
+                                "methode": "Moyenne olympique 2020/21-2024/25 (sans la plus haute ni la plus basse)",
+                                "confiance": "moyenne", "min": cu["prix_min"], "max": cu["prix_max"]})
     ajouter_programme(d)
     ajouter_horizons_climat(d)
+    ajouter_cout_complet_eau(d)
     return d
+
+
+def ajouter_cout_complet_eau(d):
+    """Coût complet de l'eau dans le compte des types (demande du 08/12/2026) : hypothèses pour retirer des charges RICA
+    l'irrigation de l'exploitation moyenne, et dispersion des revenus à l'intérieur d'un type."""
+    nouvelles = [
+        {"cle": "irrigation_rica_part_sau_gc", "libelle": "Part de la SAU irriguée de l'exploitation moyenne RICA grandes cultures",
+         "categorie": "Eau", "valeur": 0.10, "unite": "", "statut": "estimation",
+         "source": "ESTIMATION à valider : part irriguée de l'échantillon RICA grandes cultures Occitanie, à demander au SRISE "
+                   "(DRAAF Occitanie). Sert à retirer des charges RICA l'irrigation déjà comptée (pas de double compte)",
+         "annee": 2024, "echelle": "Occitanie", "methode": "Estimation", "confiance": "faible", "min": 0.05, "max": 0.20},
+        {"cle": "irrigation_rica_part_sau_pcpe", "libelle": "Part de la SAU irriguée de l'exploitation moyenne RICA polyculture-élevage",
+         "categorie": "Eau", "valeur": 0.05, "unite": "", "statut": "estimation",
+         "source": "ESTIMATION à valider : à demander au SRISE (DRAAF Occitanie)", "annee": 2024, "echelle": "Occitanie",
+         "methode": "Estimation", "confiance": "faible", "min": 0.02, "max": 0.10},
+        {"cle": "prelevement_rica_m3_ha", "libelle": "Prélèvement moyen par hectare irrigué de l'exploitation moyenne RICA",
+         "categorie": "Eau", "valeur": 1700.0, "unite": "m³/ha", "statut": "estimation",
+         "source": "ESTIMATION à valider : ordre de grandeur BNPE et RA 2020 en Occitanie", "annee": 2020, "echelle": "Occitanie",
+         "methode": "Estimation", "confiance": "faible", "min": 1200.0, "max": 2200.0},
+        {"cle": "dispersion_revenu_type", "libelle": "Dispersion des revenus à l'intérieur d'un type (écart-type / EBE moyen)",
+         "categorie": "Économie", "valeur": 0.5, "unite": "", "statut": "estimation",
+         "source": "ESTIMATION à valider : écart entre quartiles du RICA par orientation (Agreste, SSP), à demander au SRISE. "
+                   "Les exploitations d'un type ne passent pas toutes sous le seuil de revenu en même temps",
+         "annee": 2024, "echelle": "Occitanie", "methode": "Loi normale autour du revenu moyen du type", "confiance": "faible",
+         "min": 0.3, "max": 0.8},
+    ]
+    cles = {h["cle"] for h in nouvelles}
+    d["hypotheses"] = [h for h in d["hypotheses"] if h["cle"] not in cles] + nouvelles
 
 
 def ajouter_horizons_climat(d):
@@ -325,6 +432,7 @@ def ajouter_horizons_climat(d):
     et horizons de programme 2031 et 2036 (fraction d'horizon interpolée entre 2030 et 2040)."""
     if not any(t["id"] == "sans_cc" for t in d["trajectoires_climat"]):
         d["trajectoires_climat"].append({"id": "sans_cc", "libelle": "Sans changement climatique (théorique, climat actuel prolongé)",
+                                         "ancres": {"2025": "ref"},
                                          "facteur_besoin": 1.0, "facteur_y0": 1.0, "facteur_ymax": 1.0, "disponibilite": 1.0})
     h = d["horizons"]
     pas = (h["2040"] - h["2030"]) / 10
@@ -336,6 +444,15 @@ def ajouter_programme(d):
     """Programme d'actions adopté et point nodal de Marquefave (décisions Q1 et Q3 du 07/12/2026) : lus dans le livrable,
     fichier donnees/programmes/PTGE05009_ptga_2020.json ; dans Grist, tables Programme_actions et Bilans_hydrologiques."""
     d["programme_fichier"] = "PTGE05009_ptga_2020.json"
+    v3 = lire(os.path.join(REF, "irrigation_v3.json"))
+    e = v3["energie"].get("prix_electricite_kwh")
+    if e:
+        d["hypotheses"] = [h for h in d["hypotheses"] if h["cle"] != "prix_electricite_kwh"] + [{
+            "cle": "prix_electricite_kwh", "libelle": "Prix de l'électricité (clients non résidentiels, hors TVA)",
+            "categorie": "Eau", "valeur": float(e["valeur"]), "unite": "€/kWh", "statut": "nationale",
+            "source": e["precision"], "url": e.get("url"), "annee": 2025, "echelle": "France",
+            "methode": "Énergie par m³ = prix × kWh/m³ (pression du matériel + relevage du forage + remplissage pompé)",
+            "confiance": "moyenne", "min": 0.15, "max": 0.27}]
     d["hypotheses"] = [h for h in d["hypotheses"] if h["cle"] != "efficience_deficit_agricole"] + [{
         "cle": "efficience_deficit_agricole", "libelle": "Efficience d'une économie d'eau agricole sur le déficit à Marquefave",
         "categorie": "Eau", "valeur": 0.12, "unite": "", "statut": "locale",
@@ -348,6 +465,11 @@ def ajouter_programme(d):
 if __name__ == "__main__":
     d = construire()
     f = os.path.join(DON, "territoire_garonne_amont.json")
+    if os.path.exists(f):   # éléments ajoutés hors de ce script (livrables) : conservés
+        ancien = lire(f)
+        for k in ("livrables", "livrables_note"):
+            if k in ancien:
+                d[k] = ancien[k]
     json.dump(d, open(f, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(f)
     print("réduction", d["territoire"]["reduction_reglementaire_pct"], "% ; VP", sum(t["nombre"] * t["v_attribue"] for t in d["types"]) / 1e6)

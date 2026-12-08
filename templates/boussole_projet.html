@@ -35,7 +35,7 @@
         <p class="fr-text--sm">{{ n_hyp }} hypothèses documentées. Chacune porte un statut :</p>
         <ul class="fr-text--sm">{% for st, s in STATUTS.items() %}<li>{{ m.statut(st) }} : {{ stats.get(st, 0) }}</li>{% endfor %}</ul>
         <p class="fr-text--xs">Une estimation n'est jamais présentée comme une observation. Les valeurs manquantes sont remplacées par une valeur par défaut, signalée.</p>
-        <a class="fr-link" href="{{ url_for('hypotheses') }}">Voir et modifier les hypothèses</a>
+        <a class="fr-link" href="{{ url_for('phase', n=2) }}">Voir et modifier les hypothèses</a>
       </div>
     </div>
   </div>

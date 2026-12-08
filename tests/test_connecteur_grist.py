@@ -187,7 +187,7 @@ rep = c.post("/identification", data={"email": "animation.garonne@example.org", 
 verifie(rep.status_code == 302 and rep.headers["Location"].endswith("/ptge/PTGE05009"), "identifié")
 rep = c.get("/ptge/PTGE05009")
 verifie(rep.status_code == 302, "PTGE ouvert")
-page = c.get("/analyse/hypotheses").get_data(as_text=True)
+page = c.get("/analyse/guide/2").get_data(as_text=True)   # l'ancienne page Hypothèses redirige ici (08/12/2026)
 verifie("PTGE05009" in page and "Grist (valeur locale)" in page and "Garonne" in page, "page préremplie et provenance affichée")
 jet = A._GRIST_PTGE["PTGE05009"]["_grist"]["jetons"]["hyp:redevance_m3"]
 rep = c.post("/analyse/hypotheses", data={"cle": "redevance_m3", "valeur": "0,021", "statut": "locale", "source": "Agence de l'eau 2026", "jeton": jet})
@@ -200,7 +200,7 @@ verifie(c.get("/ptge/PTGE05005").status_code == 403, "PTGE non rattaché : refus
 c2 = A.app.test_client()
 c2.post("/identification", data={"email": "lecteur.ddt@example.org", "code": CODE, "suite": "/"})
 c2.get("/ptge/PTGE05009")
-verifie(c2.get("/analyse/hypotheses").status_code == 200, "lecteur : consultation")
+verifie(c2.get("/analyse/guide/2").status_code == 200, "lecteur : consultation")
 verifie(c2.post("/analyse/hypotheses", data={"cle": "redevance_m3", "valeur": "1", "jeton": "x"}).status_code == 403, "lecteur : écriture refusée")
 c3 = A.app.test_client()
 verifie(c3.post("/identification", data={"email": "intrus@example.org", "code": CODE}).status_code == 200, "compte inactif refusé")

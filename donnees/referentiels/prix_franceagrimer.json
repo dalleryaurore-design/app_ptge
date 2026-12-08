@@ -1,0 +1,179 @@
+{
+ "source": "FranceAgriMer, Historique des prix moyens payés aux producteurs depuis 2005 - céréales et oléoprotéagineux (SCR-CER-HISTOPRIXTRIMESTRIELS-C25-26.xlsx, feuille Publication nationale), data.gouv.fr ; téléchargé le 08/12/2026",
+ "methode": "Prix France de fin de campagne (4e trimestre, avril-juin). Moyenne olympique des campagnes 2020/21 à 2024/25 : on retire la plus haute et la plus basse et on fait la moyenne des trois autres (pratique des chambres d'agriculture et de l'Institut de l'élevage). La campagne 2025/26 sert de test de sensibilité.",
+ "unite": "€/t",
+ "campagnes": [
+  "2020/21",
+  "2021/22",
+  "2022/23",
+  "2023/24",
+  "2024/25"
+ ],
+ "cultures": {
+  "ble": {
+   "libelle": "Blé tendre",
+   "serie": {
+    "2020/21": 178.5,
+    "2021/22": 216.7,
+    "2022/23": 270.2,
+    "2023/24": 205.3,
+    "2024/25": 193.9,
+    "2025/26": 169.8
+   },
+   "moyenne_olympique": 205.0,
+   "min": 178.5,
+   "max": 270.2,
+   "derniere_campagne": 169.8
+  },
+  "ble_dur": {
+   "libelle": "Blé dur",
+   "serie": {
+    "2020/21": 241.4,
+    "2021/22": 358.0,
+    "2022/23": 406.1,
+    "2023/24": 328.0,
+    "2024/25": 244.4,
+    "2025/26": 229.0
+   },
+   "moyenne_olympique": 310.0,
+   "min": 241.4,
+   "max": 406.1,
+   "derniere_campagne": 229.0
+  },
+  "orge": {
+   "libelle": "Orges",
+   "serie": {
+    "2020/21": 157.2,
+    "2021/22": 202.8,
+    "2022/23": 266.3,
+    "2023/24": 202.7,
+    "2024/25": 182.0,
+    "2025/26": 164.9
+   },
+   "moyenne_olympique": 196.0,
+   "min": 157.2,
+   "max": 266.3,
+   "derniere_campagne": 164.9
+  },
+  "mais_grain": {
+   "libelle": "Maïs",
+   "serie": {
+    "2020/21": 159.0,
+    "2021/22": 209.7,
+    "2022/23": 261.8,
+    "2023/24": 172.6,
+    "2024/25": 160.8,
+    "2025/26": 155.0
+   },
+   "moyenne_olympique": 181.0,
+   "min": 159.0,
+   "max": 261.8,
+   "derniere_campagne": 155.0
+  },
+  "sorgho": {
+   "libelle": "Sorgho",
+   "serie": {
+    "2020/21": 144.6,
+    "2021/22": 197.7,
+    "2022/23": 270.1,
+    "2023/24": 167.8,
+    "2024/25": 153.9,
+    "2025/26": 141.8
+   },
+   "moyenne_olympique": 173.0,
+   "min": 144.6,
+   "max": 270.1,
+   "derniere_campagne": 141.8
+  },
+  "triticale": {
+   "libelle": "Triticale",
+   "serie": {
+    "2020/21": 153.7,
+    "2021/22": 192.0,
+    "2022/23": 248.3,
+    "2023/24": 170.7,
+    "2024/25": 161.5,
+    "2025/26": 144.6
+   },
+   "moyenne_olympique": 175.0,
+   "min": 153.7,
+   "max": 248.3,
+   "derniere_campagne": 144.6
+  },
+  "colza": {
+   "libelle": "Colza",
+   "serie": {
+    "2020/21": 399.7,
+    "2021/22": 549.1,
+    "2022/23": 590.6,
+    "2023/24": 430.0,
+    "2024/25": 471.2,
+    "2025/26": 472.9
+   },
+   "moyenne_olympique": 483.0,
+   "min": 399.7,
+   "max": 590.6,
+   "derniere_campagne": 472.9
+  },
+  "pois": {
+   "libelle": "Pois",
+   "serie": {
+    "2020/21": 213.5,
+    "2021/22": 266.5,
+    "2022/23": 339.6,
+    "2023/24": 247.1,
+    "2024/25": 274.9,
+    "2025/26": 222.2
+   },
+   "moyenne_olympique": 263.0,
+   "min": 213.5,
+   "max": 339.6,
+   "derniere_campagne": 222.2
+  },
+  "tournesol": {
+   "libelle": "Tournesol",
+   "serie": {
+    "2020/21": 368.5,
+    "2021/22": 517.0,
+    "2022/23": 588.6,
+    "2023/24": 373.5,
+    "2024/25": 481.4,
+    "2025/26": 511.8
+   },
+   "moyenne_olympique": 457.0,
+   "min": 368.5,
+   "max": 588.6,
+   "derniere_campagne": 511.8
+  },
+  "feverole": {
+   "libelle": "Féverole",
+   "serie": {
+    "2020/21": 241.7,
+    "2021/22": 280.4,
+    "2022/23": 345.9,
+    "2023/24": 256.8,
+    "2024/25": 272.9,
+    "2025/26": 230.8
+   },
+   "moyenne_olympique": 270.0,
+   "min": 241.7,
+   "max": 345.9,
+   "derniere_campagne": 230.8
+  },
+  "soja": {
+   "libelle": "Soja",
+   "serie": {
+    "2020/21": 373.6,
+    "2021/22": 518.1,
+    "2022/23": 593.0,
+    "2023/24": 439.2,
+    "2024/25": 467.8,
+    "2025/26": 401.4
+   },
+   "moyenne_olympique": 475.0,
+   "min": 373.6,
+   "max": 593.0,
+   "derniere_campagne": 401.4
+  }
+ }
+}

@@ -305,3 +305,9 @@ a.a-renseigner { background-image: none; text-decoration: underline dotted; curs
 .illus-flux-barre { width: 60%; display: block; } .illus-flux-barre.pos { background: #18753C; } .illus-flux-barre.neg { background: #CE614A; }.etapes-gesteau { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: .75rem; padding: 0; list-style: none; counter-reset: eg; }
 .etapes-gesteau > li { background: #F5F5FE; border-top: 4px solid #000091; padding: .75rem 1rem; counter-increment: eg; }
 .etapes-gesteau > li > p:first-child::before { content: counter(eg) ". "; color: #000091; }
+/* Restitution : barres empilées */
+.barre-empilee { display: flex; height: 1.1rem; background: #EEE; margin: .25rem 0 .4rem; overflow: hidden; border-radius: .2rem; }
+.seg { display: inline-block; height: 100%; } .legende-empilee .seg { width: .8rem; height: .8rem; margin-right: .3rem; vertical-align: middle; }
+.seg-success { background: #18753C; } .seg-warning { background: #D64D00; } .seg-info { background: #000091; } .seg-error { background: #CE0500; }
+.seg-new { background: #6A6AF4; } .seg-grise { background: #929292; } .seg-vide { background: #EEE; }
+.legende-empilee { display: flex; flex-wrap: wrap; gap: .25rem 1rem; list-style: none; padding: 0; margin: 0 0 .5rem; }

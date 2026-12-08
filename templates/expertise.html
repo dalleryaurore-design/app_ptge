@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block titre %}Données à expertiser{% endblock %}
+{% block contenu %}
+<h1 class="fr-h3">Données à expertiser</h1>
+<p class="fr-text--sm">Valeurs du modèle qui reposent sur une estimation ou une source hors territoire, avec l'organisme à solliciter.
+  Saisissez la valeur obtenue et sa source : elle remplace la valeur de référence dans tous les calculs du PTGE.
+  {% if lien %}<strong>Ce PTGE est ouvert depuis le référentiel : chaque saisie est écrite dans Grist (table Hypotheses), avec sa version et le journal des modifications.</strong>
+  {% else %}La saisie est gardée dans le registre du projet (Grist en déploiement), avec le journal des modifications.{% endif %}
+  Les contacts sont des organismes et des rôles, jamais des personnes nommées.</p>
+{% if message %}<div class="fr-alert fr-alert--info fr-alert--sm fr-mb-2w"><p>{{ message }}</p></div>{% endif %}
+
+<div class="fr-table tableau-compact"><table>
+  <caption>Données à expertiser du PTGE ({{ lignes|length }})</caption>
+  <thead><tr><th scope="col">Thème</th><th scope="col">Donnée</th><th scope="col">Valeur de référence</th><th scope="col">Pourquoi l'expertiser</th>
+    <th scope="col">Organisme à contacter</th><th scope="col">Valeur locale et source</th></tr></thead>
+  <tbody>
+  {% for l in lignes %}
+  <tr id="x-{{ l.cle|replace('.', '-') }}">
+    <td>{{ l.theme }}</td>
+    <td>{{ l.libelle }} {% if l.source %}{{ m.source(l.source) }}{% endif %}<br><code class="fr-text--xs">{{ l.cle }}</code></td>
+    <td class="num">{{ l.defaut if l.defaut is not none else '–' }} {{ l.unite }}</td>
+    <td class="fr-text--xs">{{ l.pourquoi }}</td>
+    <td class="fr-text--xs"><strong>{{ l.organisme }}</strong><br>{{ l.role }}</td>
+    <td>
+      {% if PEUT_MODIFIER %}
+      <form method="post" action="{{ url_for('maj_hypothese') }}" class="form-ligne">
+        <input type="hidden" name="cle" value="{{ l.cle }}"><input type="hidden" name="suite" value="{{ url_for('expertise') }}">
+        <input type="hidden" name="statut" value="locale">
+        <label class="fr-sr-only" for="v-{{ loop.index }}">Valeur locale</label>
+        <input class="fr-input fr-input--sm" id="v-{{ loop.index }}" name="valeur" inputmode="decimal" required
+               value="{{ l.locale if l.locale is not none else '' }}" placeholder="valeur" style="max-width:8rem">
+        <label class="fr-sr-only" for="s-{{ loop.index }}">Source</label>
+        <input class="fr-input fr-input--sm" id="s-{{ loop.index }}" name="source" placeholder="source (organisme, document, date)">
+        <button class="fr-btn fr-btn--sm fr-btn--secondary">Enregistrer</button>
+      </form>
+      {% if l.locale is not none %}<p class="fr-text--xs fr-mb-0">Valeur locale en vigueur : <strong>{{ l.locale }}</strong>{% if l.statut %} ({{ l.statut }}){% endif %}</p>{% endif %}
+      {% else %}{{ l.locale if l.locale is not none else '–' }}{% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+  </tbody></table></div>
+
+<h2 class="fr-h5 fr-mt-3w">Référentiel national de coûts de l'irrigation : valeurs estimées</h2>
+<p class="fr-text--sm">Ces valeurs valent pour tous les PTGE. Elles se corrigent dans Grist (table Referentiel_irrigation) par la personne habilitée au référentiel national ;
+  TERRITEAU les relit à l'ouverture.</p>
+<div class="fr-table tableau-compact"><table><caption class="fr-sr-only">Valeurs estimées du référentiel national</caption>
+  <thead><tr><th scope="col">Code</th><th scope="col">Donnée</th><th scope="col">Valeur</th><th scope="col">Précision</th></tr></thead>
+  <tbody>{% for r in nationales %}<tr><td><code class="fr-text--xs">{{ r.code }}</code></td><td>{{ r.libelle }}</td><td class="num">{{ r.valeur }} {{ r.unite }}</td><td class="fr-text--xs">{{ r.precision }}</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}

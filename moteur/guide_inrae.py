@@ -29,8 +29,8 @@ PHASES: List[Dict[str, Any]] = [
          ("L'analyse est proportionnée aux enjeux : actions irréversibles (stockage, transfert, infrastructures) = analyse approfondie ; exprimer le coût de l'étude en €/ha irrigué, c€/m³ et €/exploitation.", "p. 40-44"),
          ("Le changement climatique s'impose à tous les scénarios ; l'ignorer est une faute méthodologique grave.", "p. 27"),
      ],
-     "rubriques": [("projet", {}, "Périmètre et acteurs"), ("donnees", {}, "Données et sources (import, formulaires Grist)"),
-                   ("hypotheses", {"_ancre": "ref-cadre"}, "Durée, taux, horizon et cadre d'analyse")]},
+     "rubriques": [("phase", {"n": 1, "_ancre": "t-carte"}, "Périmètre et carte"), ("donnees", {}, "Données et sources (import, formulaires Grist)"),
+                   ("phase", {"n": 2, "_ancre": "ref-cadre"}, "Horizon et cadre d'analyse")]},
     {"num": 1, "id": "annee_zero", "titre": "Année zéro", "partie": "§ 3.5.1, phase 1",
      "question": "À quoi ressemble le secteur agricole au départ de l'analyse ?",
      "recommandations": [
@@ -41,7 +41,7 @@ PHASES: List[Dict[str, Any]] = [
          ("Croisement des typologies : effectifs par zone pédoclimatique, en contrôlant l'écart à la surface irriguée théorique.", "p. 55-56"),
          ("Caractériser les filières liées à l'irrigation : productions, opérateurs, circuits courts.", "p. 57"),
      ],
-     "rubriques": [("carte", {}, "Carte du territoire (RPG, RA 2020, besoins)"), ("typologie", {}, "Typologie des exploitations"),
+     "rubriques": [("phase", {"n": 1, "_ancre": "t-carte"}, "Carte du territoire (RPG, RA 2020, besoins)"), ("phase", {"n": 1, "_ancre": "t-types"}, "Fiches des exploitations types"),
                    ("diagnostic", {}, "Diagnostic : dépendance à l'irrigation, filières")]},
     {"num": 2, "id": "sans_projet", "titre": "Sans projet", "partie": "§ 1.3 et § 3.5.2, phase 2",
      "question": "Que devient le territoire si l'on ne fait rien de plus ?",
@@ -53,7 +53,7 @@ PHASES: List[Dict[str, Any]] = [
          ("Modèles technico-économiques de simulation (plutôt que d'optimisation) pour chaque type.", "p. 63"),
          ("Filières : flux, enjeux liés à l'irrigation, volumes et valeurs, réintroduits dans le simulateur.", "p. 64-66"),
      ],
-     "rubriques": [("hypotheses", {}, "Hypothèses et trajectoire tendancielle"), ("analyses", {"onglet": "hydrologie"}, "Besoins et volumes, déficit au point nodal"),
+     "rubriques": [("phase", {"n": 2, "_ancre": "d-hypotheses"}, "Hypothèses et trajectoire tendancielle"), ("analyses", {"onglet": "hydrologie"}, "Besoins et volumes, déficit au point nodal"),
                    ("diagnostic", {}, "Exploitations fragilisées sans projet")]},
     {"num": 3, "id": "avec_projet", "titre": "Caractérisation des scénarios", "court": "Scénarios", "partie": "§ 1.4 et § 3.5.3, phase 3",
      "question": "Quels leviers, quels scénarios, et combien d'eau gagnent-ils ? (les coûts sont traités dans l'analyse économique et financière)",
@@ -519,7 +519,7 @@ def a_completer(n: int, data: Dict[str, Any], etat: Dict[str, Any], calc: Dict[s
             "Effectifs des types par zone pédoclimatique (réserve utile × déficit) : la répartition des types par sous-bassin en tient lieu",
             "Déficit climatique de printemps (le déficit d'été est calculé par sous-bassin)"],
         2: ["Résultats d'enquêtes auprès des exploitations types (2 à 3 par type)",
-            "Volumes déclarés à l'OUGC et volumes des redevances (la BNPE 2018 est utilisée)",
+            "Volumes déclarés à l'OUGC et volumes des redevances (la BNPE 2012-2024 de Hub'Eau est utilisée)",
             "Hypothèses basse, moyenne et haute de prélèvements"],
         3: ["Typologie des actions techniquement proches (réserves) et marché à options",
             "Majoration ERC à arrêter avec l'État et l'agence de l'eau (valeur provisoire)"],
@@ -688,4 +688,81 @@ def synthese_scenarios(data, etat, calc) -> List[Dict[str, Any]]:
                     "origine": s.get("origine"), "leviers": params, "n_actions": len(prog.get("actions") or []),
                     "vol_economise": _m(ev.get("vol_economise")), "vol_mobilise": _m(ev.get("vol_mobilise")),
                     "vol_gagne": _m(ev.get("vol_gagne")), "ajustement_vp": s.get("ajustement_vp_pct")})
+    return out
+
+# --- Parties 4 à 6 : explications vulgarisées des résultats (gouttes) et graphiques d'écart -----------------
+EXPL_ECO = {
+    "van_eco": "Valeur actuelle nette pour la société : on additionne, année après année sur toute la durée de l'analyse, ce que le "
+               "scénario rapporte en plus (valeur ajoutée agricole et des filières, par rapport au scénario sans projet) moins ce qu'il "
+               "coûte (investissements, entretien, animation). Les années lointaines comptent un peu moins (actualisation). Les "
+               "subventions n'y figurent pas : elles passent d'une poche à l'autre. Positive : le scénario crée plus de richesse qu'il n'en coûte.",
+    "tri_eco": "Taux de rentabilité interne : le taux d'actualisation pour lequel la VAN serait nulle. S'il dépasse le taux retenu "
+               "pour la société, le projet est rentable pour elle. « – » : la VAN reste négative quel que soit le taux.",
+    "retour": "Délai de retour : première année où le cumul des gains actualisés dépasse le cumul des coûts. « – » : jamais pendant la durée de l'analyse.",
+    "cout_m3": "Coût public par mètre cube gagné et par an : coût public actualisé ÷ eau gagnée chaque année ÷ durée de l'analyse. "
+               "Il permet de comparer des actions très différentes (goutte-à-goutte, retenue, changement de cultures).",
+    "deficit": "Volume qui manquerait encore à la rivière au point nodal, une année sèche sur cinq, pour respecter le débit "
+               "d'objectif d'étiage : déficit sans projet, moins l'effet des prélèvements en moins et des actions du programme.",
+    "cas": "Les quatre cas du guide INRAE (p. 31-32) croisent la VAN économique (bon pour la société ?) et la VAN financière des "
+           "irrigants (rentable pour eux ?). 1. réalisable ; 2. à aider (bon pour la société mais pas pour les irrigants) ; "
+           "3. à dissuader (rentable pour eux mais coûteux pour la société) ; 4. non réalisable.",
+    "van_privee": "Flux net de trésorerie actualisé (FNTA) des irrigants : ce que les exploitants gagnent ou perdent en trésorerie "
+                  "avec le scénario, aides comprises, sur leur propre horizon (plus court) et avec un taux plus élevé, car un "
+                  "exploitant raisonne à 15-20 ans et emprunte cher.",
+    "tri_prive": "Taux de rentabilité interne pour les irrigants : comparé à leur coût du capital (6 à 10 %).",
+    "aide_eq": "Taux d'aide sur les investissements des exploitants qui ramènerait leur trésorerie actualisée à zéro : "
+               "c'est l'aide minimale pour qu'ils n'y perdent pas (guide p. 80). « – » : aucune aide ne suffit, car le scénario "
+               "leur fait perdre de l'argent chaque année, pas seulement à l'investissement.",
+}
+
+# Critères de la partie 5 : explication et sources (vulgarisées)
+EXPL_CRITERES = {
+    "revenu": ("Écart de revenu de l'ensemble des exploitations par rapport au scénario sans projet, en moyenne sur les années simulées.",
+               "Simulation des exploitations types ; charges et aides : RICA Occitanie."),
+    "emplois": ("Emplois dans les exploitations (unités de travail) et dans les filières qui collectent et transforment leurs produits.",
+                "UTA du RICA par type ; emplois des filières : ratios par tonne produite (hypothèses à valider)."),
+    "va": ("Richesse créée chaque année par l'agriculture et les filières en aval.", "Simulation des exploitations types ; valeur ajoutée par tonne des filières."),
+    "prelevements": ("Eau prélevée dans les rivières et les nappes, tous usages, une année sèche sur cinq. Moins, c'est mieux pour la rivière.",
+                     "Prélèvements agricoles simulés ; autres usages : BNPE (Hub'Eau)."),
+    "consommation": ("Eau que l'agriculture consomme réellement (évaporée par les cultures), qui ne retourne pas à la rivière.",
+                     "Besoin des cultures irriguées (abaques CropWat provisoires, en attendant OPTIRRIG)."),
+    "cout_public": ("Argent public engagé, actualisé sur la durée de l'analyse : subventions, ouvrages publics, animation.",
+                    "Coûts des leviers (référentiel) et règles d'aide du programme de l'agence de l'eau."),
+    "sous_seuil": ("Nombre d'exploitations dont le revenu moyen par actif familial reste sous le seuil retenu : un signe de fragilité.",
+                   "Revenu simulé par type ; seuil : hypothèse « seuil de revenu par actif familial »."),
+    "equite": ("Les types d'exploitation sont-ils touchés de la même façon ? Plus ce chiffre est élevé, plus les écarts de revenu entre "
+               "types sont inégaux (écart-type des variations de revenu, en points de %).", "Simulation des exploitations types."),
+    "resilience": ("Revenu de l'ensemble des exploitations une année très sèche (1 sur 10) : capacité à encaisser une sécheresse.",
+                   "Simulation des exploitations types, année sèche 1 sur 10."),
+    "deficit": ("Volume qui manque à la rivière au point nodal une année sèche sur cinq. Moins, c'est mieux.",
+                "Bilans hydrologiques des livrables (PGE, HMUC) saisis dans Grist, effet des prélèvements calculé par TERRITEAU."),
+}
+
+
+def barres_criteres(calc: Dict[str, Any], ids: List[str], noms: Dict[str, str]) -> List[Dict[str, Any]]:
+    """Pour chaque critère : valeur du scénario sans projet et écart de chaque scénario. Les écarts se lisent mieux que les
+    valeurs brutes, souvent très proches d'un scénario à l'autre."""
+    from moteur.amc import CRITERES
+    vals = calc["amc"]["valeurs"]
+    crit = [(cid, lib, sens, unite) for cid, lib, sens, unite in CRITERES]
+    crit.append(("deficit", "Déficit au point nodal (année sèche 1 sur 5)", -1, "Mm³"))
+    out = []
+    for cid, lib, sens, unite in crit:
+        def v(sid):
+            if cid == "deficit":
+                pn = calc["res"][sid].get("point_nodal")
+                return _m(pn["deficit"]) if pn else None
+            return vals.get(sid, {}).get(cid)
+        ref = v("S0")
+        if ref is None and cid in ("deficit",):
+            continue
+        ecarts = []
+        for sid in ids:
+            x = v(sid)
+            ecarts.append({"id": sid, "nom": noms.get(sid, sid), "ecart": (x - ref) if (x is not None and ref is not None and cid not in ("revenu", "cout_public")) else x})
+        ex = EXPL_CRITERES.get(cid, ("", ""))
+        grand = max([abs(e["ecart"]) for e in ecarts if e["ecart"] is not None] + [0])
+        out.append({"cid": cid, "lib": lib, "sens": sens, "unite": unite, "ref": ref, "ecarts": ecarts,
+                    "absolu": cid in ("revenu", "cout_public"), "dec": 0 if (grand >= 100 or unite == "exploitations") else 1 if grand >= 1 else 2,
+                    "methode": ex[0], "sources": ex[1]})
     return out

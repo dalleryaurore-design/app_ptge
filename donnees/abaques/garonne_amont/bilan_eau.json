@@ -1,0 +1,271 @@
+{
+ "_lisez_moi": "    part_et = Σ (ETR irriguée − ETR pluviale) / Σ volume apporté        (mailles × campagnes 2003-2022)",
+ "source": "CropWat (openmeteo), stratégie optimisee, calendrier sans restriction, campagnes 2003-2022",
+ "strategie": "optimisee",
+ "part_et": {
+  "mais_grain": {
+   "superficiel": {
+    "ref": {
+     "part_et": 0.661,
+     "n": 379
+    },
+    "H2": {
+     "part_et": 0.668,
+     "n": 380
+    },
+    "H3": {
+     "part_et": 0.678,
+     "n": 380
+    }
+   },
+   "moyen": {
+    "ref": {
+     "part_et": 0.638,
+     "n": 354
+    },
+    "H2": {
+     "part_et": 0.642,
+     "n": 363
+    },
+    "H3": {
+     "part_et": 0.645,
+     "n": 360
+    }
+   },
+   "profond": {
+    "ref": {
+     "part_et": 0.607,
+     "n": 336
+    },
+    "H2": {
+     "part_et": 0.617,
+     "n": 349
+    },
+    "H3": {
+     "part_et": 0.628,
+     "n": 337
+    }
+   }
+  },
+  "mais_semence": {
+   "superficiel": {
+    "ref": {
+     "part_et": 0.661,
+     "n": 379
+    },
+    "H2": {
+     "part_et": 0.668,
+     "n": 380
+    },
+    "H3": {
+     "part_et": 0.678,
+     "n": 380
+    }
+   },
+   "moyen": {
+    "ref": {
+     "part_et": 0.638,
+     "n": 354
+    },
+    "H2": {
+     "part_et": 0.642,
+     "n": 363
+    },
+    "H3": {
+     "part_et": 0.645,
+     "n": 360
+    }
+   },
+   "profond": {
+    "ref": {
+     "part_et": 0.607,
+     "n": 336
+    },
+    "H2": {
+     "part_et": 0.617,
+     "n": 349
+    },
+    "H3": {
+     "part_et": 0.628,
+     "n": 337
+    }
+   }
+  },
+  "mais_fourrage": {
+   "superficiel": {
+    "ref": {
+     "part_et": 0.661,
+     "n": 379
+    },
+    "H2": {
+     "part_et": 0.668,
+     "n": 380
+    },
+    "H3": {
+     "part_et": 0.678,
+     "n": 380
+    }
+   },
+   "moyen": {
+    "ref": {
+     "part_et": 0.638,
+     "n": 354
+    },
+    "H2": {
+     "part_et": 0.642,
+     "n": 363
+    },
+    "H3": {
+     "part_et": 0.645,
+     "n": 360
+    }
+   },
+   "profond": {
+    "ref": {
+     "part_et": 0.607,
+     "n": 336
+    },
+    "H2": {
+     "part_et": 0.617,
+     "n": 349
+    },
+    "H3": {
+     "part_et": 0.628,
+     "n": 337
+    }
+   }
+  },
+  "soja": {
+   "superficiel": {
+    "ref": {
+     "part_et": 0.669,
+     "n": 379
+    },
+    "H2": {
+     "part_et": 0.677,
+     "n": 380
+    },
+    "H3": {
+     "part_et": 0.694,
+     "n": 380
+    }
+   },
+   "moyen": {
+    "ref": {
+     "part_et": 0.643,
+     "n": 339
+    },
+    "H2": {
+     "part_et": 0.655,
+     "n": 352
+    },
+    "H3": {
+     "part_et": 0.662,
+     "n": 346
+    }
+   },
+   "profond": {
+    "ref": {
+     "part_et": 0.614,
+     "n": 314
+    },
+    "H2": {
+     "part_et": 0.631,
+     "n": 326
+    },
+    "H3": {
+     "part_et": 0.631,
+     "n": 327
+    }
+   }
+  },
+  "sorgho": {
+   "superficiel": {
+    "ref": {
+     "part_et": 0.586,
+     "n": 376
+    },
+    "H2": {
+     "part_et": 0.599,
+     "n": 378
+    },
+    "H3": {
+     "part_et": 0.61,
+     "n": 377
+    }
+   },
+   "moyen": {
+    "ref": {
+     "part_et": 0.548,
+     "n": 290
+    },
+    "H2": {
+     "part_et": 0.56,
+     "n": 311
+    },
+    "H3": {
+     "part_et": 0.577,
+     "n": 300
+    }
+   },
+   "profond": {
+    "ref": {
+     "part_et": 0.443,
+     "n": 193
+    },
+    "H2": {
+     "part_et": 0.441,
+     "n": 215
+    },
+    "H3": {
+     "part_et": 0.472,
+     "n": 199
+    }
+   }
+  },
+  "tournesol": {
+   "superficiel": {
+    "ref": {
+     "part_et": 0.602,
+     "n": 380
+    },
+    "H2": {
+     "part_et": 0.631,
+     "n": 380
+    },
+    "H3": {
+     "part_et": 0.611,
+     "n": 380
+    }
+   },
+   "moyen": {
+    "ref": {
+     "part_et": 0.552,
+     "n": 338
+    },
+    "H2": {
+     "part_et": 0.577,
+     "n": 353
+    },
+    "H3": {
+     "part_et": 0.573,
+     "n": 340
+    }
+   },
+   "profond": {
+    "ref": {
+     "part_et": 0.469,
+     "n": 249
+    },
+    "H2": {
+     "part_et": 0.493,
+     "n": 271
+    },
+    "H3": {
+     "part_et": 0.506,
+     "n": 249
+    }
+   }
+  }
+ }
+}

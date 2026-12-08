@@ -35,7 +35,7 @@ _VERROU = threading.Lock()
 _CACHE: Dict[str, Dict[str, Any]] = {}     # territoire -> {"e": registre, "t": heure de lecture, "row": id Grist}
 DUREE_CACHE = 20.0                          # s : relecture de Grist au plus toutes les 20 s (modifs faites dans Grist)
 REFERENCE_DEFAUT = {"climat": "central", "marche": "tendanciel", "intrants": "tendanciel", "adaptation": "moderee",
-                    "structures": "tendance", "horizon": "2050", "regle": "uniforme"}
+                    "structures": "tendance", "horizon": "2050", "regle": "uniforme", "allocation": "optimale"}
 
 
 def maintenant() -> str:
