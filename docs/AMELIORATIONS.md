@@ -429,3 +429,33 @@ Demande : modéliser le coût total de l'eau comme dans `app_cout_irrigation_v3`
   - variante filières `multiplicateur_filieres` (0,22 / 0,9) en sensibilité ; emplois équivalents ΔVA / 30 k€ (`delta.emplois_equivalents_va`) ;
   - écart autorisé / consommé (`taux_utilisation_autorise`, `taux_utilisation_max` 0,8) dans l'offre en eau ; couverture du besoin par type (`couverture_besoin`, `taux_couverture`, `risque_eau`).
   - Effet Garonne (VAN éco, M€) : S1 −9,5 → −10,4 ; S2 −11,4 → −9,1 ; S3 −23,3 → −22,1 ; S4 −9,7 → −11,5. Référence 2050 : prélevé médian 15,5 → 12,4 Mm³ avec la baisse de ressource.
+
+## 09/12/2026 (relecture des pages du guide)
+
+- Cadrage : téléchargement de l'analyse économique lu dans Grist à chaque consultation (lien public, sinon pièce jointe relayée par le serveur) ;
+  tuiles « Territoire et acteurs » ; financeurs saisis par l'animateur ; proportionnalité réduite à deux indicateurs ; taux privé 8 %.
+- Trajectoire : seule la TRACC 2050 est proposée pour l'instant.
+- Partie 1 : filières saisies par l'animateur ; « Besoin simulé vs Prélèvements déclarés » en graphes par sous-bassin ; abreuvement calculé
+  sur le cheptel du recensement agricole 2020 (outils/cheptel_ra2020.py ; fichier DRAAF Occitanie : l'Isle reste sur l'estimation par type).
+- Partie 3 : catalogue unique des leviers et des actions par domaine (moteur/catalogue.py) ; marge brute comparée pour les substitutions ;
+  leviers à bénéfices surtout non marchands signalés (cas du guide calculé sur les seuls effets marchands).
+- Animation : cinq séances types, préparation légère, interface projetée en six étapes, registre unique, compte rendu généré.
+- À faire : table nationale du catalogue dans Grist ; monétariser les bénéfices non marchands des couverts ; année humide dans les abaques ;
+  typologie croisée avec les sols (voir réponse du 09/12 sur les 6 types).
+
+## 09/12/2026 (soir) : améliorations validées
+
+- **Typologie croisée avec les sols** (outils/typologie_sols.py, scenario.croiser_sols) : T1 à T4 découpés en sol moyen / sol profond
+  (superficiel < 1 % de la surface irriguée) ; 10 types au lieu de 6. Ymax du maïs recalé (12,81 → 12,64 t/ha ; semence 4,28 → 4,24).
+  Effets (S0 2050, M€) : VA agricole 30,4 → 31,2 ; VAN éco S1 −10,7 → −10,1 ; S2 −9,5 → −3,8 ; S3 −36,5 → −22,6 ; S4 −12,1 → −12,5.
+  Le connecteur Grist croise après avoir lu les nombres d'exploitations de Grist (codes T1…T6 inchangés dans Grist).
+  À affiner : répartition de l'irrigation entre sols au prorata de la surface (RPG parcellaire × carte des sols).
+- **Cheptel de l'Isle** : RA 2020 par EPCI (outils/cheptel_ra2020_epci.py), 119 300 UGB, 2,2 Mm³/an dont 1,3 en été.
+  Méthode vérifiée sur Garonne Amont : 88 500 UGB contre 104 700 avec le fichier communal. Doublons du fichier source : plus petite valeur.
+- **Grist (schéma 1.3.0)** : tables Catalogue_actions (24 types d'actions, nationale) et Financeurs_PTGE ; colonnes Niveau, Productions,
+  Operateurs, Lien_eau dans Filieres ; Programme_actions.Type_catalogue (32 fiches Garonne rattachées). Garonne : 4 financeurs et
+  6 filières décrites (étude 2020). L'application lit et écrit ces tables (retrait = statut « obsolète »).
+  **À faire** : appliquer les règles d'accès des nouvelles tables (`python -m referentiel_grist.construire --acces`, clé du propriétaire).
+- Export Excel : plantait sur les hypothèses sans année (erreur antérieure), corrigé.
+- Prochains chantiers notés : note des bénéfices non marchands pour chaque action (colonne Benefices_non_marchands prête) ;
+  animation (mode projection, compte rendu Word, registre dans Grist, séance du jour à l'accueil) ; année humide.

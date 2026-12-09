@@ -1,0 +1,59 @@
+{
+ "meta": {
+  "source": "Agreste, recensement agricole 2020, cheptels par EPCI (France entière)",
+  "methode": "Cheptel de chaque EPCI pondéré par la part de sa surface dans le bassin, converti en UGB alimentation totale (coefficients Eurostat). Les catégories sous secret statistique ne sont pas comptées ; quelques doublons du fichier source sont résolus en gardant la plus petite valeur. Répartition uniforme du cheptel dans chaque EPCI : estimation.",
+  "communes_perimetre": 219,
+  "communes_trouvees": 219,
+  "epci": 22,
+  "doublons": 3,
+  "echelle": "EPCI"
+ },
+ "total": {
+  "ugb_total": 119320.8507889934,
+  "vaches_laitieres": 6602.834588847331,
+  "vaches_allaitantes": 53522.70603204814,
+  "bovins": 135469.86018453498,
+  "equidé": 1693.4201788487767,
+  "caprins": 8924.979111770865,
+  "ovins": 35946.6689214776,
+  "porcin": 26542.010933314563,
+  "lapins": 235.45475934748407,
+  "volailles": 1138322.3256820827
+ },
+ "communes_secret": {
+  "ugb_total": 157
+ },
+ "ugb_par_sous_bassin": {
+  "P63": 20336.293233715365,
+  "P62": 25502.679984332153,
+  "P66": 4189.8320847888945,
+  "P65": 5538.825503188626,
+  "P64": 17856.774955419176,
+  "P61": 16941.450578614735,
+  "P60": 28954.994448934376
+ },
+ "epci": {
+  "200066603_19": 0.7087,
+  "200043172_19": 0.0314,
+  "241927243_19": 0.1013,
+  "248700189_19": 1.0,
+  "200040392_24": 0.8838,
+  "200041150_24": 0.4538,
+  "242401024_24": 0.9996,
+  "200069094_24": 0.7319,
+  "200040095_24": 0.9973,
+  "200041572_24": 0.036,
+  "200070647_24": 0.0362,
+  "200034197_24": 0.1258,
+  "242400752_24": 0.5481,
+  "200040384_24": 0.9163,
+  "200041168_24": 0.0505,
+  "200040400_24": 0.0497,
+  "242400935_24": 0.0615,
+  "200070092_33": 0.1817,
+  "200035533_33": 0.0076,
+  "200070506_87": 0.1247,
+  "248700189_87": 0.97,
+  "200040814_87": 0.2345
+ }
+}

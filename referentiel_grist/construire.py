@@ -176,6 +176,11 @@ def catalogues(g) -> None:
             deja = {r.get("Code"): r for r in g.lire(table)}
             # une valeur validée dans Grist n'est jamais réécrite par l'import
             lignes = [x for x in lignes if (deja.get(x["Code"]) or {}).get("Statut_validation") != "validé"]
+        if table == "Catalogue_actions":   # le levier est une référence Grist ; une ligne validée n'est pas réécrite
+            lev = {r.get("Code"): r["id"] for r in g.lire("Leviers")}
+            deja = {r.get("Code"): r for r in g.lire(table)}
+            lignes = [dict(x, Levier=lev.get(x.get("Levier"), 0)) for x in lignes
+                      if (deja.get(x["Code"]) or {}).get("Statut_validation") != "validé"]
         g.fusionner(table, [cle], lignes)
         print(f"{table} : {len(lignes)} lignes")
 

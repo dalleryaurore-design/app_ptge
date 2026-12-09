@@ -1,0 +1,220 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% macro saisie(etape_, types) %}
+<details class="panneau fr-mt-3w" id="saisie" {% if etape_ == 6 %}open{% endif %}>
+  <summary class="fr-text--md"><strong>Noter {% if etape_ == 2 %}une correction, un désaccord ou une question{% else %}une proposition, une action ou une question{% endif %}</strong></summary>
+  <form method="post" action="{{ url_for('animer_note', sid=se.id) }}" class="fr-grid-row fr-grid-row--gutters fr-mt-1w">
+    <input type="hidden" name="etape" value="{{ etape_ }}">
+    <div class="fr-col-12 fr-col-md-3"><div class="fr-select-group fr-mb-0"><label class="fr-label" for="s-type-{{ etape_ }}">Type</label>
+      <select class="fr-select" id="s-type-{{ etape_ }}" name="type">{% for k, lib in types %}<option value="{{ k }}">{{ lib }}</option>{% endfor %}</select></div></div>
+    <div class="fr-col-12 fr-col-md-9"><div class="fr-input-group fr-mb-0"><label class="fr-label" for="s-desc-{{ etape_ }}">Description</label>
+      <input class="fr-input" id="s-desc-{{ etape_ }}" name="description" required></div></div>
+    <div class="fr-col-12 fr-col-md-6"><div class="fr-input-group fr-mb-0"><label class="fr-label" for="s-arg-{{ etape_ }}">Argument ou source</label>
+      <input class="fr-input" id="s-arg-{{ etape_ }}" name="argument"></div></div>
+    <div class="fr-col-12 fr-col-md-3"><div class="fr-input-group fr-mb-0"><label class="fr-label" for="s-resp-{{ etape_ }}">Responsable (organisme)</label>
+      <input class="fr-input" id="s-resp-{{ etape_ }}" name="responsable"></div></div>
+    <div class="fr-col-12 fr-col-md-3"><div class="fr-input-group fr-mb-0"><label class="fr-label" for="s-ech-{{ etape_ }}">Échéance</label>
+      <input class="fr-input" type="date" id="s-ech-{{ etape_ }}" name="echeance"></div></div>
+    <div class="fr-col-12"><button class="fr-btn fr-btn--secondary">Ajouter au registre</button></div>
+  </form>
+</details>
+{% endmacro %}
+{% block titre %}{{ se.titre }} – séance{% endblock %}
+{% block contenu %}
+<div class="fr-container fr-container--fluid animer">
+  {# --- bandeau : séance et étapes --- #}
+  <div class="animer-entete">
+    <div>
+      <p class="fr-text--sm fr-mb-0"><a href="{{ url_for('animation') }}">Animation</a> · {{ st.titre }} · {{ se.date }}</p>
+      <h1 class="animer-titre">{{ se.titre }}</h1>
+    </div>
+    <nav class="animer-etapes" aria-label="Étapes de la séance">
+      {% for n, lib, ic in AN.ETAPES %}
+      <a href="{{ url_for('animer', sid=se.id, etape=n) }}" class="animer-etape{% if n == etape %} actif{% endif %}" {% if n == etape %}aria-current="step"{% endif %}>
+        <span class="{{ ic }}" aria-hidden="true"></span><span class="animer-etape-num">{{ n }}</span><span class="animer-etape-lib">{{ lib }}</span></a>
+      {% endfor %}
+    </nav>
+  </div>
+
+  <div class="animer-corps">
+  {# ====================================================== 1. Introduction #}
+  {% if etape == 1 %}
+    <h2 class="animer-h2">Introduction et objectif</h2>
+    <p class="animer-question">{{ se.objectif or st.objectif }}</p>
+    {% if territoire %}
+    <div class="tuiles-indic">
+      {% for icone, lib, v, unite, detail in territoire.tuiles %}
+      <div class="tuile-indic"><span class="{{ icone }} tuile-icone" aria-hidden="true"></span><p class="tuile-lib">{{ lib }}</p>
+        <p class="tuile-val">{% if v is none %}–{% else %}{{ v|n(0) }}{% if unite %} <span class="tuile-unite">{{ unite }}</span>{% endif %}{% endif %}</p></div>
+      {% endfor %}
+    </div>{% endif %}
+    <div class="fr-grid-row fr-grid-row--gutters">
+      <div class="fr-col-12 fr-col-md-6"><section class="panneau animer-panneau"><h3 class="fr-h5">Participants</h3>
+        <ul>{% for c in participants %}<li>{{ c }}</li>{% endfor %}{% if se.participants_libre %}<li>{{ se.participants_libre }}</li>{% endif %}</ul></section></div>
+      <div class="fr-col-12 fr-col-md-6"><section class="panneau animer-panneau"><h3 class="fr-h5">Résultats attendus : ce que nous devons arbitrer</h3>
+        <ol>{% for s in se.sujets or st.sujets %}<li>{{ s }}</li>{% endfor %}</ol></section></div>
+    </div>
+
+  {# ====================================================== 2. Diagnostic #}
+  {% elif etape == 2 %}
+    <h2 class="animer-h2">Partager le diagnostic</h2>
+    <div class="tuiles-indic tuiles-4">
+      {% for icone, lib, v, unite, dec in chiffres %}
+      <div class="tuile-indic"><span class="{{ icone }} tuile-icone" aria-hidden="true"></span><p class="tuile-lib">{{ lib }}</p>
+        <p class="tuile-val">{{ v|n(dec) }} <span class="tuile-unite">{{ unite }}</span></p><p class="tuile-detail">aujourd'hui, moyenne des années</p></div>
+      {% endfor %}
+    </div>
+    <div class="fr-grid-row fr-grid-row--gutters">
+      <div class="fr-col-12 fr-col-lg-6"><section class="panneau animer-panneau"><h3 class="fr-h5">Enjeux du territoire</h3>
+        <ul>{% for x in enjeux %}<li>{{ x.libelle }} {{ m.validation(x.statut) }}</li>{% else %}<li>Aucun enjeu enregistré.</li>{% endfor %}</ul></section></div>
+      <div class="fr-col-12 fr-col-lg-6"><section class="panneau animer-panneau"><h3 class="fr-h5">Hypothèses importantes</h3>
+        <dl class="repere-liste">{% for lib, v in hypotheses %}<div><dt>{{ lib }}</dt><dd>{{ v }}</dd></div>{% endfor %}</dl></section></div>
+    </div>
+    {% if comparaison %}
+    <section class="panneau animer-panneau fr-mt-2w"><h3 class="fr-h5">{{ comparaison.titre }}</h3>
+      <div class="fr-table tableau-compact fr-mb-0"><table><caption class="fr-sr-only">{{ comparaison.titre }}</caption>
+        <thead><tr><th>Indicateur</th><th class="num">Aujourd'hui</th><th class="num">Sans projet 2050</th></tr></thead>
+        <tbody>{% for lib, v, unite, dec, note in comparaison.lignes %}<tr><td>{{ lib }}</td><td class="num">{{ v[0]|n(dec) if v[0] is not none else '–' }} {{ unite }}</td><td class="num">{{ v[1]|n(dec) if v[1] is not none else '–' }} {{ unite }}</td></tr>{% endfor %}</tbody></table></div>
+    </section>{% endif %}
+    {{ saisie(2, [('hypothese', 'Correction ou désaccord sur une hypothèse'), ('question', 'Question ouverte')]) }}
+
+  {# ====================================================== 3. Comparer #}
+  {% elif etape == 3 %}
+    <h2 class="animer-h2">Comparer les scénarios <span class="fr-text--md">écarts au scénario sans projet (S0), moyenne des années</span></h2>
+    {% if not cartes %}<p>Aucun scénario avec projet n'a été retenu pour cette séance : <a href="{{ url_for('preparer', seance=se.id) }}">modifier la préparation</a>.</p>
+    {% else %}
+    <div class="animer-graphes">
+      {% for gr in graphes %}<div class="panneau"><p class="fr-text--md fr-mb-1v"><strong>{{ gr.titre }}</strong></p><canvas data-graph='{{ gr.cfg }}' role="img" aria-label="{{ gr.titre }}"></canvas></div>{% endfor %}
+    </div>
+    <div class="fr-table tableau-compact fr-mt-2w"><table><caption class="fr-sr-only">Écarts à S0</caption>
+      <thead><tr><th>Indicateur</th>{% for c in cartes %}<th class="num"><span style="color:{{ couleur(c.id, loop.index0) }}">■</span> {{ c.id }} {{ c.nom }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for k, lib in AN.INDICATEURS if k in ind and k != 'milieux' %}<tr><td>{{ lib }}</td>
+        {% for c in cartes %}{% set l = (c.lignes|selectattr('cle', 'equalto', k)|list or [none])[0] %}
+        <td class="num">{% if l %}<span class="delta delta-{{ l.ton }}">{{ l.delta|n(2 if l.delta|abs < 10 else 0, True) }}</span> {{ l.unite }}{% else %}–{% endif %}</td>{% endfor %}</tr>{% endfor %}
+        {% if qualitatif %}<tr><td>Effets sur les milieux (appréciation)</td>{% for c in cartes %}<td class="num">{{ QL.NOTES[qualitatif[c.id]['milieux'].note] }}</td>{% endfor %}</tr>{% endif %}
+      </tbody></table></div>
+    {% endif %}
+
+  {# ====================================================== 4. Approfondir #}
+  {% elif etape == 4 %}
+    <h2 class="animer-h2">Approfondir les effets : d'où viennent les résultats, qui supporte les effets ?</h2>
+    <form method="get" action="{{ url_for('animer', sid=se.id) }}" class="form-ligne fr-mb-2w">
+      <input type="hidden" name="etape" value="4">
+      <label class="fr-label" for="z-sc">Scénario</label>
+      <select class="fr-select" id="z-sc" name="scenario" style="width:auto">{% for i in ids if i != 'S0' %}<option value="{{ i }}" {% if i == sc %}selected{% endif %}>{{ i }} {{ noms.get(i, '') }}</option>{% endfor %}</select>
+      <label class="fr-label" for="z-niv">Zoom</label>
+      <select class="fr-select" id="z-niv" name="niveau" style="width:auto">{% for k, lib in [('type', "Types d'exploitation"), ('sous_bassin', 'Sous-bassins'), ('filiere', 'Filières')] %}<option value="{{ k }}" {% if k == niveau %}selected{% endif %}>{{ lib }}</option>{% endfor %}</select>
+      <button class="fr-btn fr-btn--secondary">Afficher</button>
+    </form>
+    {% if niveau == 'type' %}
+      <div class="fr-grid-row fr-grid-row--gutters"><div class="fr-col-12 fr-col-lg-6"><canvas data-graph='{{ g_types }}' role="img" aria-label="Écart de revenu par type"></canvas></div>
+      <div class="fr-col-12 fr-col-lg-6"><div class="fr-table tableau-compact"><table><caption class="fr-sr-only">Effets par type</caption>
+        <thead><tr><th>Type</th><th class="num">Exploitations</th><th class="num">Écart de revenu (€/an)</th><th class="num">en %</th><th class="num">Sous le seuil (avant → après)</th></tr></thead>
+        <tbody>{% for t in types %}<tr><td>{{ t.court }}</td><td class="num">{{ t.n|n(0) }}</td><td class="num">{{ t.d_revenu|n(0, True) }}</td><td class="num">{{ t.d_revenu_pct|n(1, True) }} %</td><td class="num">{{ t.sous_seuil_ref|n(0) }} → {{ t.sous_seuil|n(0) }}</td></tr>{% endfor %}</tbody></table></div></div></div>
+    {% elif niveau == 'sous_bassin' %}
+      <div class="fr-table tableau-compact"><table><caption class="fr-sr-only">Effets par sous-bassin</caption>
+        <thead><tr><th>Sous-bassin</th><th class="num">Écart de valeur ajoutée (M€/an)</th><th class="num">Écart de revenu (M€/an)</th><th class="num">Écart de prélèvement (Mm³)</th><th class="num">Écart d'exploitations sous le seuil</th></tr></thead>
+        <tbody>{% for s in sbs %}<tr><td>{{ s.nom }}</td><td class="num">{{ s.d_va|n(2, True) }}</td><td class="num">{{ s.d_revenu|n(2, True) }}</td><td class="num">{{ s.d_preleve|n(2, True) }}</td><td class="num">{{ s.d_sous_seuil|n(0, True) }}</td></tr>{% endfor %}</tbody></table></div>
+    {% else %}
+      <div class="fr-table tableau-compact"><table><caption class="fr-sr-only">Effets par filière</caption>
+        <thead><tr><th>Filière</th><th class="num">Écart de volume collecté</th><th class="num">Écart de valeur ajoutée (k€/an)</th></tr></thead>
+        <tbody>{% for f in filieres %}<tr><td>{{ f.libelle or f.id }}</td><td class="num">{{ f.d_volume|n(0, True) }}</td><td class="num">{{ (f.d_va/1e3)|n(0, True) }}</td></tr>{% endfor %}</tbody></table></div>
+    {% endif %}
+    <p class="fr-text--xs">Année médiane, horizon 2050, écarts au scénario sans projet.</p>
+
+  {# ====================================================== 5. Variante #}
+  {% elif etape == 5 %}
+    <h2 class="animer-h2">Tester une variante <span class="fr-text--md">les scénarios de référence ne sont pas modifiés</span></h2>
+    <div class="fr-grid-row fr-grid-row--gutters" id="tiroir-variante">
+      <div class="fr-col-12 fr-col-md-5"><section class="panneau">
+        <div class="fr-select-group"><label class="fr-label" for="var-base">Scénario de départ</label>
+          <select class="fr-select" id="var-base">{% for i in ids if i != 'S0' %}<option value="{{ i }}">{{ i }} – {{ noms.get(i, '') }}</option>{% endfor %}</select></div>
+        {% for k, lib, mn, mx, pas, val, u in [
+          ('pilotage', "Adoption du pilotage de l'irrigation", 0, 100, 5, 50, ' %'),
+          ('sorgho', 'Maïs remplacé par du sorgho', 0, 60, 5, 0, ' %'),
+          ('esquive', 'Adoption des variétés précoces (esquive)', 0, 100, 5, 0, ' %'),
+          ('retenue_mm3', 'Volume de retenues de substitution', 0, 6, 0.5, 0, ' Mm³'),
+          ('aide_pct', "Taux d'aide publique aux investissements", 0, 80, 5, 50, ' %'),
+          ('ajustement_vp_pct', 'Ajustement du volume prélevable', -20, 10, 1, 0, ' %')] %}
+        <div class="curseur"><label for="r-{{ k }}">{{ lib }} <output></output></label>
+          <input type="range" id="r-{{ k }}" data-cle="{{ k }}" min="{{ mn }}" max="{{ mx }}" step="{{ pas }}" value="{{ val }}" data-unite="{{ u }}"></div>
+        {% endfor %}
+      </section></div>
+      <div class="fr-col-12 fr-col-md-7">
+        <div id="var-resultat" class="recalcul panneau-gris"><p>Calcul en cours…</p></div>
+        <form method="post" action="{{ url_for('enregistrer_variante') }}" class="fr-mt-2w">
+          <input type="hidden" name="seance" value="{{ se.id }}"><input type="hidden" name="base" id="f-base"><input type="hidden" name="reglages" id="f-reglages">
+          <input type="hidden" name="retour" value="{{ url_for('animer', sid=se.id, etape=5) }}">
+          <div class="fr-input-group"><label class="fr-label" for="f-nom">Nom de la variante</label><input class="fr-input" id="f-nom" name="nom" placeholder="ex. S1 avec petite retenue"></div>
+          <button class="fr-btn fr-icon-save-line fr-btn--icon-left">Garder cette variante (exploratoire)</button>
+        </form>
+        {% if variantes %}<p class="fr-text--sm fr-mt-2w">Variantes gardées pendant la séance : {% for v in variantes %}<strong>{{ v.id }}</strong> {{ v.nom }}{% if not loop.last %} · {% endif %}{% endfor %}.
+          Elles apparaissent à l'étape 3.</p>{% endif %}
+      </div>
+    </div>
+
+  {# ====================================================== 6. Conclure #}
+  {% elif etape == 6 %}
+    <h2 class="animer-h2">Conclure et enregistrer les suites</h2>
+    <form method="post" action="{{ url_for('animer_note', sid=se.id) }}" class="fr-grid-row fr-grid-row--gutters">
+      <input type="hidden" name="etape" value="6">
+      <div class="fr-col-12 fr-col-md-6"><div class="fr-input-group"><label class="fr-label" for="c-acc">Points d'accord<span class="fr-hint-text">un par ligne</span></label>
+        <textarea class="fr-input" id="c-acc" name="accords" rows="5">{{ se.accords or '' }}</textarea></div></div>
+      <div class="fr-col-12 fr-col-md-6"><div class="fr-input-group"><label class="fr-label" for="c-des">Points de désaccord<span class="fr-hint-text">un par ligne</span></label>
+        <textarea class="fr-input" id="c-des" name="desaccords" rows="5">{{ se.desaccords or '' }}</textarea></div></div>
+      <div class="fr-col-12"><button class="fr-btn fr-btn--secondary">Enregistrer les accords et désaccords</button></div>
+    </form>
+    {{ saisie(6, [('proposition', 'Proposition'), ('action', 'Action'), ('question', 'Question ouverte'), ('hypothese', 'Hypothèse contestée')]) }}
+    {% if items %}
+    <div class="fr-table tableau-compact fr-mt-2w"><table><caption>Enregistré pendant la séance</caption>
+      <thead><tr><th>Type</th><th>Description</th><th>Statut</th><th>Responsable</th><th>Échéance</th></tr></thead>
+      <tbody>{% for x in items %}<tr><td>{{ AN.TYPES_REGISTRE[x.type][0] }}</td><td>{{ x.description }}</td><td>{{ x.statut }}</td><td>{{ x.responsable or '–' }}</td><td>{{ x.echeance or '–' }}</td></tr>{% endfor %}</tbody></table></div>
+    <p class="fr-text--xs">Les propositions restent des propositions : la décision se prend par validation de l'instance compétente, dans le registre.</p>{% endif %}
+    <form method="post" action="{{ url_for('animer_note', sid=se.id) }}" class="fr-mt-3w">
+      <input type="hidden" name="etape" value="6"><input type="hidden" name="terminer" value="1">
+      <button class="fr-btn fr-btn--lg fr-icon-file-text-line fr-btn--icon-left">Terminer la séance et générer le compte rendu</button>
+    </form>
+  {% endif %}
+  </div>
+
+  <nav class="animer-pied" aria-label="Étape précédente ou suivante">
+    {% if etape > 1 %}<a class="fr-btn fr-btn--secondary fr-icon-arrow-left-line fr-btn--icon-left" href="{{ url_for('animer', sid=se.id, etape=etape - 1) }}">{{ AN.ETAPES[etape - 2][1] }}</a>{% else %}<span></span>{% endif %}
+    {% if etape < 6 %}<a class="fr-btn fr-icon-arrow-right-line fr-btn--icon-right" href="{{ url_for('animer', sid=se.id, etape=etape + 1) }}">{{ AN.ETAPES[etape][1] }}</a>{% endif %}
+  </nav>
+</div>
+{% endblock %}
+
+
+{% block scripts %}
+{% if etape == 5 %}
+<script>
+(function () {
+  const res = document.getElementById("var-resultat");
+  const cur = () => Object.fromEntries([...document.querySelectorAll("#tiroir-variante input[type=range]")].map(r => [r.dataset.cle, parseFloat(r.value)]));
+  let t;
+  async function calcul() {
+    res.classList.add("en-cours");
+    const base = document.getElementById("var-base").value;
+    const r = await fetch("{{ url_for('api_variante') }}", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ base, reglages: cur() }) });
+    const d = await r.json();
+    document.getElementById("f-base").value = base;
+    document.getElementById("f-reglages").value = JSON.stringify(cur());
+    const I = d.indicateurs, R = d.ref;
+    const lignes = [["Valeur ajoutée agriculture + filières (M€/an)", "va_tot", 1, 2], ["Revenu des exploitations (M€/an)", "revenu", 1, 2],
+      ["Emplois", "emplois", 1, 0], ["Prélèvements à l'étiage (Mm³)", "prelev", -1, 2], ["Exploitations sous le seuil", "sous_seuil", -1, 0],
+      ["Coût public actualisé (M€)", "cout_public", -1, 1]];
+    let h = `<p class="fr-text--md fr-mb-1w"><strong>Variante de ${base}</strong> : écarts au scénario sans projet</p><table class="animer-table" style="width:100%">`;
+    for (const [lib, k, s, dd] of lignes) {
+      const dv = I[k] - R[k]; const cl = Math.abs(dv) < 1e-6 ? "delta-nul" : (dv * s > 0 ? "delta-bon" : "delta-mauvais");
+      h += `<tr><td>${lib}</td><td class="num"><strong>${fmtFR(I[k], dd)}</strong></td><td class="num"><span class="delta ${cl}">${Math.abs(dv) < 1e-6 ? "" : (dv > 0 ? "▲ " : "▼ ")}${fmtFR(dv, dd)}</span></td></tr>`;
+    }
+    h += `<tr><td>VAN économique (M€)</td><td class="num"><strong>${fmtFR(I.van_eco, 1)}</strong></td><td></td></tr></table>`;
+    h += `<p class="fr-text--sm fr-mt-1w fr-mb-0">Écart de revenu par type (% du produit) : ` + d.types.map(x => `${x.court} <strong>${fmtFR(x.d_pct, 1)}</strong>`).join(" · ") + `</p>`;
+    res.innerHTML = h; res.classList.remove("en-cours");
+  }
+  document.querySelectorAll("#tiroir-variante input, #tiroir-variante select").forEach(x => x.addEventListener("input", () => { clearTimeout(t); t = setTimeout(calcul, 200); }));
+  calcul();
+})();
+</script>
+{% endif %}
+{% endblock %}

@@ -130,7 +130,7 @@ verifie(pg["ha_convertis"] > pl["ha_convertis"] and pg["duree"] == 15 and c4["ev
 for tid, x in c["res"]["S1"]["annees"]["mediane"]["types"].items():
     cr = F.compte_resultat(x, next(t for t in d["types"] if t["id"] == tid), c["ctx"]["part_ci_structure"])
     assert abs(cr["ecart_va"]) < 1e-6, ("VA avec salaires", tid)
-t1 = c["res"]["S1"]["annees"]["mediane"]["types"]["T4"]
+t1 = c["res"]["S1"]["annees"]["mediane"]["types"]["T4m"]
 verifie(t1["mo_salariee_var"] < 0 and t1["travail_familial_libere"] > 0
         and abs(t1["mo_salariee_var"] / (t1["mo_salariee_var"] - t1["travail_familial_libere"]) - (1 - 1.2 / 1.92)) < 1e-9,
         "gain de main-d'œuvre partagé selon les UTA salariées et familiales du type")
@@ -147,7 +147,7 @@ mc = K.monte_carlo(d, e, next(s for s in e["scenarios"] if s["id"] == "S2"), n=8
 verifie(mc["van_eco"]["p10"] <= mc["van_eco"]["p50"] <= mc["van_eco"]["p90"] and 0 <= mc["van_eco"]["prob_positive"] <= 1, "Monte-Carlo")
 
 # --- Coût complet de l'eau dans le compte des types (08/12/2026) -----------------------------------------------------------
-x = a0["T1"]
+x = a0["T1m"]
 postes = (x["eau_reel"] + x["eau_transfert"] + x["part_fixe"] + x["maintenance_irrigation_base"] + x["maintenance_irrigation_var"]
           + x["mo_irrigation_salariee"] + x["mo_irrigation_familiale"] + x["annuite_irrigation"])
 verifie(x["cout_complet_eau"] > 0 and abs(x["cout_complet_eau"] - postes) < 1e-6 and x["annuite_irrigation"] > 0,
@@ -158,7 +158,7 @@ verifie(a0["T5"]["cout_complet_eau"] == 0 and a0["T5"]["rica_irrigation_ebe"] > 
 e6 = E.initial(d)
 e6["valeurs"]["irrigation_rica_part_sau_gc"] = 0.0
 c6 = service.calculer(d, e6)
-verifie(c6["actuel"]["annees"]["mediane"]["types"]["T1"]["revenu"] < x["revenu"], "sans correction RICA, l'eau est comptée deux fois : revenu plus bas")
+verifie(c6["actuel"]["annees"]["mediane"]["types"]["T1m"]["revenu"] < x["revenu"], "sans correction RICA, l'eau est comptée deux fois : revenu plus bas")
 verifie(abs(c6["ev"]["S2"]["van_eco"] - c["ev"]["S2"]["van_eco"]) < 1, "la correction de niveau RICA ne change pas la VAN (identique dans tous les scénarios)")
 parts = [t["part_sous_seuil"] for t in a0.values()]
 verifie(all(0 <= p <= 1 for p in parts) and any(0.05 < p < 0.95 for p in parts), "part des exploitations sous le seuil progressive (0 à 1)")
@@ -176,8 +176,8 @@ with open(os.path.join(dos, "ymax.csv"), "w", encoding="utf-8") as h:
     h.write("culture;pra;sol;ymax;source\nmais_grain;;;12,0;test\n")
 ab, ab0 = CB.lire_abaques(dos), CB.lire_abaques(src)
 k = next(k for k in ab["strategie"] if k[0] == "mais_grain")
-verifie(abs(ab["strategie"][k]["confort"][1] - 12.0) < 1e-9 and abs(ab0["strategie"][k]["confort"][1] - 12.81) < 0.01 and ab["lignes_relatives"] > 0,
-        "rendement = rendement relatif de l'abaque × Ymax (ymax.csv ; garonne_amont : Ymax calé sur la SAA, 12,81 t/ha)")
+verifie(abs(ab["strategie"][k]["confort"][1] - 12.0) < 1e-9 and abs(ab0["strategie"][k]["confort"][1] - 12.64) < 0.01 and ab["lignes_relatives"] > 0,
+        "rendement = rendement relatif de l'abaque × Ymax (ymax.csv ; garonne_amont : Ymax calé sur la SAA avec la typologie croisée avec les sols, 12,64 t/ha)")
 shutil.rmtree(dos, ignore_errors=True)
 
 print(f"{ok} tests réussis (annexe 5, v3, TRI, ERC, récupération des coûts, risque)")

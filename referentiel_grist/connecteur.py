@@ -191,8 +191,8 @@ def gabarit(fiche_ptge: Dict[str, Any]) -> Tuple[Dict[str, Any], str]:
     from moteur import scenario as S
     jeu = fiche_ptge.get("Jeu_donnees_TERRITEAU") or ""
     if jeu in S.TERRITOIRES and jeu != "gabarit":
-        return S.charger_donnees(jeu), jeu
-    return S.charger_donnees("gabarit"), "gabarit"
+        return S.charger_donnees(jeu, croiser=False), jeu
+    return S.charger_donnees("gabarit", croiser=False), "gabarit"
 
 
 def preremplir(dossier: Dict[str, Any]) -> Dict[str, Any]:
@@ -353,6 +353,8 @@ def preremplir(dossier: Dict[str, Any]) -> Dict[str, Any]:
                        "auteur": r.get("Auteur_ou_bureau_etudes") or "", "url": r.get("URL") or r.get("URL_stockage") or "",
                        "fichier": bool(r.get("Fichier")), "statut": r.get("Statut") or ""}
                       for r in dossier.get("livrables") or []]
+    from moteur import scenario as S
+    S.croiser_sols(d)   # typologie croisée avec les sols, après application des nombres d'exploitations lus dans Grist
     return d
 
 

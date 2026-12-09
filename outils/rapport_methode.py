@@ -361,7 +361,7 @@ def construire(sortie):
       "Y<sub>max</sub> est donc calé, par itération, pour que le rendement simulé moyen (années types pondérées, types "
       "irrigants, surfaces) égale le rendement observé :")
     eq("Y<sub>max</sub><sup>(k+1)</sup> = Y<sub>max</sub><sup>(k)</sup> · Y<sub>observé</sub> / Ŷ<sub>simulé</sub>(Y<sub>max</sub><sup>(k)</sup>)")
-    p("Résultat : maïs grain 12,81 t/ha (simulé 10,47), maïs semence 4,28 t/ha (cible 3,39, simulé 3,40). Soja et sorgho ne "
+    p("Résultat (typologie croisée avec les sols, 09/12/2026) : maïs grain 12,64 t/ha (simulé 10,47), maïs semence 4,24 t/ha (cible 3,39, simulé 3,39). Soja et sorgho ne "
       "sont pas recalés : le soja irrigué simulé (3,33 t/ha) dépasse déjà la moyenne régionale de tout le soja (2,59 t/ha) "
       "et le sorgho (7,24 t/ha) est plausible ; la statistique publiée ne donne pas le sorgho.")
     alerte("<b>Conséquence à discuter.</b> Ce calage corrige un biais de niveau, pas de forme : si CropWat sous-estime surtout "

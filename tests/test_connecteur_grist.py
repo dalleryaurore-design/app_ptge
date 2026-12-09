@@ -67,8 +67,8 @@ g.modifier("Types_exploitation", [{"id": t1, "Nombre_exploitations": 71}])
 d = GC.preremplir(GC.charger(g, "PTGE05009"))
 verifie(d["id"] == "garonne_amont" and not d["_grist"]["gabarit_fictif"], "jeu de données du PTGE")
 verifie(d["territoire"]["volume_prelevable_actuel_mm3"] == 55.5, "volume prélevable lu dans Grist (m³ → Mm³)")
-verifie(next(t for t in d["types"] if t["id"] == "T1")["nombre"] == 71, "nombre d'exploitations lu dans Grist")
-verifie(len(d["types"]) == 6 and len(d["scenarios"]) >= 4, "typologie et scénarios")
+verifie(sum(t["nombre"] for t in d["types"] if t.get("parent", t["id"]) == "T1") == 71, "nombre d'exploitations lu dans Grist (réparti entre les sous-types de sol)")
+verifie(len({t.get("parent", t["id"]) for t in d["types"]}) == 6 and len(d["scenarios"]) >= 4, "typologie (6 types, découpés par sol) et scénarios")
 verifie(d["_grist"]["provenance"]["volume_prelevable"]["origine"] == "Grist", "provenance signalée")
 
 # --- Test 10 : données manquantes (Adour amont, données fictives partielles) -----------------------

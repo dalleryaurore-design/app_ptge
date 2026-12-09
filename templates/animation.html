@@ -4,132 +4,79 @@
 {% block contenu %}
 <div class="fr-container fr-mt-4w">
   <h1 class="fr-h3 fr-mb-1v">Animation</h1>
-  <p class="fr-text--lg">Espace participatif : préparer et animer les séances, comparer les scénarios avec les acteurs, discuter la répartition
-    de l'eau, suivre les sujets, les propositions et les décisions.</p>
+  <p class="fr-text--lg">Préparer et animer les séances avec les acteurs, puis suivre les questions, propositions, décisions et actions.</p>
 
-  {# --- Les fonctions d'animation --- #}
-  <div class="fr-grid-row fr-grid-row--gutters fr-mb-4w">
-    {% for titre, desc, cible, etat in [
-      ("Construire la future gestion de l'eau", "Parcours d'atelier en cinq étapes : état des lieux et synthèse HMUC, exploitations types, tendanciel 2050, scénarios, choix.", url_for('atelier_gestion'), 'nouveau'),
-      ("Préparer un atelier", "Choisir un type d'atelier : déroulé guidé, informations à préparer, scénarios à afficher.", url_for('preparer'), 'disponible'),
-      ("Construire un scénario", "Composer un scénario avec les acteurs ; il est enregistré dans Grist puis examiné dans Analyse.", url_for('construire_scenario'), 'disponible'),
-      ("Animer une séance", "Projeter les scénarios, afficher les écarts à la référence, tester une variante en direct.", url_for('seance'), 'disponible'),
-      ("Comparer les scénarios", "Cartes de comparaison et graphiques des écarts, pour la séance en cours.", url_for('seance', onglet='comparer'), 'disponible'),
-      ("Comprendre les effets", "Zoomer sur un sous-bassin, une filière ou un type d'exploitation.", url_for('seance', onglet='comprendre'), 'disponible'),
-      ("Négocier la répartition de l'eau", "Comparer des règles de partage d'un même volume : qui supporte l'effort ?", url_for('repartition'), 'experimental'),
-      ("Sujets en discussion", "Hypothèses contestées, enjeux à valider, controverses et leur effet sur les résultats.", url_for('seance', onglet='sujets'), 'disponible'),
-      ("Propositions et engagements", "Propositions, engagements, responsables et échéances ; registre des enjeux.", url_for('registre'), 'disponible'),
-      ("Comptes rendus de séance", "Synthèse de chaque séance, variantes testées et décisions.", '#seances', 'disponible')] %}
-    <div class="fr-col-12 fr-col-md-6 fr-col-lg-3">
-      <div class="fr-tile fr-enlarge-link"><div class="fr-tile__body"><div class="fr-tile__content">
-        <h2 class="fr-tile__title fr-h6"><a href="{{ cible }}">{{ titre }}</a></h2><p class="fr-tile__detail">{{ desc }}</p>
-        {% if etat == 'experimental' %}<p class="fr-badge fr-badge--sm fr-badge--new fr-mt-1v">expérimental</p>{% elif etat == 'nouveau' %}<p class="fr-badge fr-badge--sm fr-badge--info fr-mt-1v">parcours complet</p>{% endif %}
-      </div></div></div>
-    </div>
-    {% endfor %}
-  </div>
-
-  {# --- Centre de ressources PTGE (Gest'eau) : la démarche et les ressources pour l'animer --- #}
-  <section class="fr-mb-4w" aria-labelledby="t-ressources">
-    <h2 id="t-ressources" class="fr-h5 fr-mb-1v">Animer la démarche : étapes et ressources</h2>
-    <p class="fr-text--sm">D'après le centre de ressources PTGE de Gest'eau {{ m.source(RP.SOURCE ~ " Les descriptions reprennent les titres des documents ; les retours d'expérience de Gest'eau restent à intégrer.") }}.
-      Pour chaque étape, l'outil TERRITEAU qui l'accompagne.</p>
-    <ol class="etapes-gesteau">
-      {% for et in RP.ETAPES %}
-      <li><p class="fr-mb-1v"><strong>{{ et.etat }}</strong></p>
-        <ul class="fr-text--xs fr-mb-1v">{% for s in et.sous_etapes %}<li>{{ s }}</li>{% endfor %}</ul>
-        <p class="fr-text--xs fr-mb-0">Dans TERRITEAU : {% for cible, args, lib in et.territeau %}<a href="{{ url_for(cible, **args) }}">{{ lib }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p></li>
+  {# --- 1. Les cinq séances types --- #}
+  <section class="fr-mb-5w" aria-labelledby="t-types-seance">
+    <h2 id="t-types-seance" class="fr-h5 fr-mb-2w">Préparer une séance</h2>
+    <div class="seances-types">
+      {% for s in AN.SEANCES %}
+      <a class="seance-type" href="{{ url_for('preparer', type=s.id) }}">
+        <span class="{{ s.icone }} seance-type-icone" aria-hidden="true"></span>
+        <span class="seance-type-titre">{{ s.titre }}</span>
+        <span class="seance-type-objectif">{{ s.objectif }}</span>
+      </a>
       {% endfor %}
-    </ol>
-    {% call m.depliant("Gouvernance et ressources du centre de ressources PTGE", "concertation, acteurs, conduite de la démarche, économie") %}
-      <p class="fr-text--sm">{{ RP.GOUVERNANCE }}</p>
-      <div class="fr-grid-row fr-grid-row--gutters">
-        {% for theme, docs in RP.RESSOURCES %}
-        <div class="fr-col-12 fr-col-md-6"><h3 class="fr-h6 fr-mb-1v">{{ theme }}</h3>
-          <ul class="fr-text--sm">{% for titre, auteur, url in docs %}<li><a href="{{ url }}" target="_blank" rel="noopener">{{ titre }}</a> <span class="fr-text--xs">({{ auteur }})</span></li>{% endfor %}</ul></div>
-        {% endfor %}
-      </div>
-    {% endcall %}
+    </div>
   </section>
 
-  {# --- Avancement : étapes dépliables, arbitrages restants, chantiers et livrables --- #}
-  <div class="fr-grid-row fr-grid-row--gutters">
-    <div class="fr-col-12 fr-col-lg-6">
-      <div class="panneau">
-        <h2 class="fr-h5">Avancement de la démarche</h2>
-        <div class="fr-accordions-group">
-        {% for et in avance %}
-        <section class="fr-accordion" id="etape-{{ et.num }}">
-          <h3 class="fr-accordion__title"><button class="fr-accordion__btn" aria-expanded="{{ 'true' if et.statut == 'en_cours' else 'false' }}" aria-controls="av-{{ et.num }}">
-            <span class="etape-num etape-{{ et.statut }}">{{ et.num }}</span>&nbsp;{{ et.titre }}&nbsp;{{ m.validation(et.statut) }}
-            {% if et.arbitrages %}<span class="fr-text--xs fr-ml-1w">{{ et.arbitrages|length }} arbitrage{{ 's' if et.arbitrages|length > 1 }} restant{{ 's' if et.arbitrages|length > 1 }}</span>{% endif %}</button></h3>
-          <div class="fr-collapse" id="av-{{ et.num }}">
-            {% if et.arbitrages %}<p class="fr-text--sm fr-mb-1v"><strong>Arbitrages restants</strong></p>
-            <ul class="fr-text--sm">{% for a in et.arbitrages[:8] %}<li>{{ a }}</li>{% endfor %}{% if et.arbitrages|length > 8 %}<li><em>et {{ et.arbitrages|length - 8 }} autres</em></li>{% endif %}</ul>{% endif %}
-            <p class="fr-text--sm fr-mb-1v"><strong>Chantiers</strong></p>
-            <ul class="liste-suivi fr-text--sm">{% for c in et.chantiers %}<li>{{ m.validation(c.statut) }} {{ c.libelle }}
-              {% if c.statut != 'valide' %}<form method="post" action="{{ url_for('maj_etape') }}" class="inline"><input type="hidden" name="etape" value="{{ et.num }}"><input type="hidden" name="chantier" value="{{ c.libelle }}"><input type="hidden" name="etat" value="fait"><button class="fr-btn fr-btn--tertiary-no-outline fr-btn--sm">marquer fait</button></form>{% endif %}</li>{% endfor %}</ul>
-            <p class="fr-text--sm fr-mb-1v"><strong>Livrables</strong></p>
-            <ul class="liste-suivi fr-text--sm">{% for l in et.livrables %}<li>{{ m.validation(l.statut) }} {% if l.lien %}<a href="{{ l.lien }}" target="_blank" rel="noopener">{{ l.libelle }}</a>{% else %}{{ l.libelle }}{% endif %}
-              {% if l.statut != 'valide' %}<form method="post" action="{{ url_for('maj_etape') }}" class="inline"><input type="hidden" name="etape" value="{{ et.num }}"><input type="hidden" name="livrable" value="{{ l.libelle }}"><input type="hidden" name="etat" value="fait"><input class="fr-input fr-input--sm" name="lien" placeholder="lien du document (facultatif)"><button class="fr-btn fr-btn--tertiary-no-outline fr-btn--sm">déposé</button></form>{% endif %}</li>{% endfor %}</ul>
-            <form method="post" action="{{ url_for('maj_etape') }}" class="fr-mt-1w">
-              <input type="hidden" name="etape" value="{{ et.num }}">
-              <select class="fr-select fr-select--sm" name="statut" aria-label="Statut de l'étape" style="display:inline-block;width:auto">
-                {% for k in ['a_venir', 'en_cours', 'valide'] %}<option value="{{ k }}" {% if et.statut == k %}selected{% endif %}>{{ VALIDATION[k][0] }}</option>{% endfor %}</select>
-              <button class="fr-btn fr-btn--secondary fr-btn--sm">Changer le statut</button>
-            </form>
-          </div>
-        </section>
-        {% endfor %}
-        </div>
-      </div>
-    </div>
+  {# --- 2. Les séances --- #}
+  <section class="fr-mb-5w" id="seances" aria-labelledby="t-seances">
+    <h2 id="t-seances" class="fr-h5 fr-mb-2w">Séances</h2>
+    {% if e.seances %}
+    <div class="fr-table tableau-compact"><table><caption class="fr-sr-only">Séances</caption>
+      <thead><tr><th>Date</th><th>Séance</th><th>Type</th><th>Statut</th><th></th></tr></thead>
+      <tbody>{% for s in e.seances|reverse %}{% set t = AN.seance_type(s.type) %}
+        <tr><td>{{ s.date }}</td><td><strong>{{ s.titre }}</strong>{% if s.objectif %}<br><span class="fr-text--xs">{{ s.objectif|truncate(120) }}</span>{% endif %}</td>
+          <td class="fr-text--xs">{{ t.titre }}</td>
+          <td>{% if s.compte_rendu_valide %}<span class="fr-badge fr-badge--sm fr-badge--success fr-badge--no-icon">compte rendu validé</span>
+            {% elif s.statut == 'terminee' %}<span class="fr-badge fr-badge--sm fr-badge--no-icon">terminée</span>
+            {% elif s.statut == 'en_cours' %}<span class="fr-badge fr-badge--sm fr-badge--info fr-badge--no-icon">en cours</span>
+            {% else %}<span class="fr-badge fr-badge--sm fr-badge--new fr-badge--no-icon">préparée</span>{% endif %}</td>
+          <td><ul class="fr-btns-group fr-btns-group--inline-sm fr-btns-group--sm fr-mb-0">
+            <li><a class="fr-btn fr-btn--sm fr-icon-slideshow-line fr-btn--icon-left" href="{{ url_for('animer', sid=s.id) }}">Animer la séance</a></li>
+            <li><a class="fr-btn fr-btn--sm fr-btn--secondary" href="{{ url_for('preparer', seance=s.id) }}">Préparation</a></li>
+            <li><a class="fr-btn fr-btn--sm fr-btn--tertiary" href="{{ url_for('compte_rendu', sid=s.id) }}">Compte rendu</a></li></ul></td></tr>
+      {% endfor %}</tbody></table></div>
+    {% else %}<p class="fr-text--sm">Aucune séance pour l'instant : choisissez un type de séance ci-dessus.</p>{% endif %}
+  </section>
 
-    {# --- Séances et comptes rendus --- #}
-    <div class="fr-col-12 fr-col-lg-6" id="seances">
-      <div class="panneau">
-        <h2 class="fr-h5">Séances et comptes rendus</h2>
-        {% if e.seances %}
-        <ul class="fr-text--sm">{% for s in e.seances|reverse %}
-          <li><strong>{{ s.date }}</strong> – <a href="{{ url_for('seance', sid=s.id) }}">{{ s.titre }}</a>
-            {% if s.compte_rendu_valide %}<span class="fr-badge fr-badge--sm fr-badge--success fr-badge--no-icon">compte rendu validé</span>{% else %}<span class="fr-badge fr-badge--sm fr-badge--info fr-badge--no-icon">{{ 'en cours' if s.statut == 'en_cours' else 'terminée' }}</span>{% endif %}
-            · <a href="{{ url_for('synthese', sid=s.id) }}">compte rendu</a></li>{% endfor %}</ul>
-        {% else %}<p class="fr-text--sm">Aucune séance pour l'instant.</p>{% endif %}
-        <a class="fr-btn fr-btn--secondary fr-btn--sm fr-icon-add-line fr-btn--icon-left" href="{{ url_for('preparer') }}">Préparer une séance</a>
-      </div>
+  {# --- 3. Le registre des suites --- #}
+  <section class="fr-mb-5w" aria-labelledby="t-registre">
+    <h2 id="t-registre" class="fr-h5 fr-mb-1v">Suivre les décisions et engagements</h2>
+    <p class="fr-text--sm">Un seul registre pour les questions ouvertes, les hypothèses contestées, les propositions, les décisions et les actions.
+      Une proposition ne devient une décision qu'après validation par l'instance compétente.</p>
+    <div class="registre-compteurs">
+      {% for t, x in resume.items() %}
+      <a class="registre-compteur" href="{{ url_for('registre', type=t) }}"><span class="registre-n">{{ x.ouverts }}</span>
+        <span>{{ x.libelle }}{{ 's' if x.libelle[-1] != 's' }} {{ 'ouvertes' if t in ('question', 'hypothese', 'proposition', 'action') else '' }}</span>
+        <span class="fr-text--xs">{{ x.total }} au total</span></a>
+      {% endfor %}
     </div>
-  </div>
+    <a class="fr-link fr-mt-1w" href="{{ url_for('registre') }}">Ouvrir le registre</a>
+  </section>
 
-  {# --- Ce qui est validé, à discuter, disponible, engagé --- #}
-  <h2 class="fr-h5 fr-mt-4w">Où en sont les discussions ?</h2>
-  <div class="fr-grid-row fr-grid-row--gutters">
-    <div class="fr-col-12 fr-col-md-3"><div class="colonne-statut">
-      <h3><span class="pastille verte">{{ demarche.valides|length + demarche.enjeux_val|length }}</span> Déjà validé</h3>
-      <ul>
-        {% for x in demarche.enjeux_val %}<li>Enjeu : {{ x.libelle }}</li>{% endfor %}
-        {% for k in demarche.valides %}<li>{{ libelle_hyp(k) }} <span class="fr-text--xs">({{ e.hypotheses_registre[k].instance }})</span></li>{% endfor %}
-        {% if demarche.ref_validee %}<li>Scénario de référence</li>{% endif %}
-      </ul>
-    </div></div>
-    <div class="fr-col-12 fr-col-md-3"><div class="colonne-statut">
-      <h3><span class="pastille orange">{{ demarche.a_discuter|length + demarche.enjeux_deb|length }}</span> Reste à discuter</h3>
-      <ul>
-        {% for k in demarche.a_discuter %}<li>{{ libelle_hyp(k) }} {{ m.etat_hyp(e.hypotheses_registre[k].etat) }}</li>{% endfor %}
-        {% for x in demarche.enjeux_deb %}<li>Enjeu : {{ x.libelle }}</li>{% endfor %}
-      </ul>
-      <a class="fr-link fr-text--sm" href="{{ url_for('seance', onglet='sujets') }}">Voir les sujets en discussion</a>
-    </div></div>
-    <div class="fr-col-12 fr-col-md-3"><div class="colonne-statut">
-      <h3><span class="pastille">{{ cartes|length }}</span> Scénarios disponibles</h3>
-      <ul>{% for c in cartes %}<li><span style="color:{{ couleur(c.id, loop.index0) }}">■</span> {{ c.id }} – {{ c.nom }}{% if c.origine == 'agora' %} <span class="fr-text--xs">(variante de séance)</span>{% endif %}</li>{% endfor %}</ul>
-      <a class="fr-link fr-text--sm" href="{{ url_for('seance', onglet='comparer') }}">Comparer les scénarios</a>
-    </div></div>
-    <div class="fr-col-12 fr-col-md-3"><div class="colonne-statut">
-      <h3><span class="pastille grise">{{ demarche.engagements|length }}</span> Engagements</h3>
-      <ul>{% for p in demarche.engagements %}<li>{{ p.titre }} <span class="fr-text--xs">– {{ p.porteur }}, {{ p.echeance }}</span></li>{% endfor %}
-          {% for p in demarche.propositions %}<li>Proposition : {{ p.titre }}</li>{% endfor %}</ul>
-      <a class="fr-link fr-text--sm" href="{{ url_for('registre') }}">Propositions, engagements et historique</a>
-    </div></div>
-  </div>
+  {# --- 4. Outils et repères --- #}
+  {% call m.depliant("Autres outils d'animation", "parcours d'atelier, construction d'un scénario, répartition de l'eau") %}
+    <ul class="fr-text--sm">
+      <li><a href="{{ url_for('atelier_gestion') }}">Parcours « Construire la future gestion de l'eau »</a> : état des lieux et synthèse HMUC, exploitations types, tendanciel 2050, scénarios, choix.</li>
+      <li><a href="{{ url_for('construire_scenario') }}">Construire un scénario</a> avec les acteurs ; il est enregistré puis examiné dans l'Analyse.</li>
+      <li><a href="{{ url_for('repartition') }}">Comparer des règles de répartition</a> d'un même volume (expérimental).</li>
+    </ul>
+  {% endcall %}
+  {% call m.depliant("Avancement de la démarche", "étapes, chantiers et livrables") %}
+    <ol class="fr-text--sm">{% for et in avance %}<li><strong>{{ et.titre }}</strong> {{ m.validation(et.statut) }}
+      {% if et.arbitrages %}<span class="fr-text--xs">· {{ et.arbitrages|length }} arbitrage{{ 's' if et.arbitrages|length > 1 }} restant{{ 's' if et.arbitrages|length > 1 }}</span>{% endif %}
+      <span class="fr-text--xs">· livrables : {% for l in et.livrables %}{{ l.libelle }}{% if not loop.last %}, {% endif %}{% endfor %}</span></li>{% endfor %}</ol>
+  {% endcall %}
+  {% call m.depliant("Ressources pour animer un PTGE", "centre de ressources Gest'eau") %}
+    <p class="fr-text--sm">{{ RP.GOUVERNANCE }}</p>
+    <div class="fr-grid-row fr-grid-row--gutters">
+      {% for theme, docs in RP.RESSOURCES %}
+      <div class="fr-col-12 fr-col-md-6"><h3 class="fr-h6 fr-mb-1v">{{ theme }}</h3>
+        <ul class="fr-text--sm">{% for titre, auteur_, url in docs %}<li><a href="{{ url }}" target="_blank" rel="noopener">{{ titre }}</a> <span class="fr-text--xs">({{ auteur_ }})</span></li>{% endfor %}</ul></div>
+      {% endfor %}
+    </div>
+  {% endcall %}
 </div>
 {% endblock %}

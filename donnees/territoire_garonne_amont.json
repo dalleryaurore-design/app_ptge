@@ -103,7 +103,8 @@
    "jours_sous_doe_note": "DOE non tenu 22 à 26 jours par an à Valentine, Marquefave et Portet (2010-2018), fiches OUGC 2020",
    "masses_eau_etat_moyen_ou_mauvais": null,
    "zones_humides_ha": null
-  }
+  },
+  "croisement_sols": true
  },
  "annees_types": [
   {
@@ -655,7 +656,13 @@
    "modele_regional": "mais_soja",
    "statut": "proposition à valider",
    "recit": "Type construit à partir des données publiques (mais_soja) : 119 ha de SAU dont 47 ha irrigués, sol moyen (RU 117 mm). À valider en atelier.",
-   "note_semence": "20% du maïs irrigué en maïs semence sous contrat (ESTIMATION, Occitanie ≈ 23 % : Agreste Occitanie Études n° 310, 2023). À valider avec l'OUGC et les semenciers."
+   "note_semence": "20% du maïs irrigué en maïs semence sous contrat (ESTIMATION, Occitanie ≈ 23 % : Agreste Occitanie Études n° 310, 2023). À valider avec l'OUGC et les semenciers.",
+   "sols": {
+    "moyen": 0.531,
+    "profond": 0.468,
+    "superficiel": 0.001
+   },
+   "sols_source": "Surface irriguée du type répartie selon la réserve utile des mailles SAFRAN de chaque commune (BDGSF, INRAE) ; outils/typologie_sols.py, 09/12/2026. Estimation à affiner avec le RPG et la carte des sols."
   },
   {
    "id": "T2",
@@ -698,7 +705,13 @@
    "modele_regional": "mais_autres_gc",
    "statut": "proposition à valider",
    "recit": "Type construit à partir des données publiques (mais_autres_gc) : 115 ha de SAU dont 40 ha irrigués, sol profond (RU 140 mm). À valider en atelier.",
-   "note_semence": "20% du maïs irrigué en maïs semence sous contrat (ESTIMATION, Occitanie ≈ 23 % : Agreste Occitanie Études n° 310, 2023). À valider avec l'OUGC et les semenciers."
+   "note_semence": "20% du maïs irrigué en maïs semence sous contrat (ESTIMATION, Occitanie ≈ 23 % : Agreste Occitanie Études n° 310, 2023). À valider avec l'OUGC et les semenciers.",
+   "sols": {
+    "moyen": 0.206,
+    "profond": 0.794,
+    "superficiel": 0.0
+   },
+   "sols_source": "Surface irriguée du type répartie selon la réserve utile des mailles SAFRAN de chaque commune (BDGSF, INRAE) ; outils/typologie_sols.py, 09/12/2026. Estimation à affiner avec le RPG et la carte des sols."
   },
   {
    "id": "T3",
@@ -739,7 +752,13 @@
    "salaries": 0.23,
    "modele_regional": "mais",
    "statut": "proposition à valider",
-   "recit": "Type construit à partir des données publiques (mais) : 95 ha de SAU dont 23 ha irrigués, sol moyen (RU 121 mm). À valider en atelier."
+   "recit": "Type construit à partir des données publiques (mais) : 95 ha de SAU dont 23 ha irrigués, sol moyen (RU 121 mm). À valider en atelier.",
+   "sols": {
+    "moyen": 0.562,
+    "profond": 0.43,
+    "superficiel": 0.008
+   },
+   "sols_source": "Surface irriguée du type répartie selon la réserve utile des mailles SAFRAN de chaque commune (BDGSF, INRAE) ; outils/typologie_sols.py, 09/12/2026. Estimation à affiner avec le RPG et la carte des sols."
   },
   {
    "id": "T4",
@@ -787,7 +806,13 @@
     "besoin_fourrage_t": 519,
     "note": "Produit net de l'atelier calé pour que l'EBE de l'année médiane égale l'EBE RICA Occitanie polyculture polyelevage (moyenne 2021-2023-2024, ramenée à la SAU)"
    },
-   "recit": "Type construit à partir des données publiques (mais_fourrages) : 114 ha de SAU dont 27 ha irrigués, sol moyen (RU 120 mm). À valider en atelier."
+   "recit": "Type construit à partir des données publiques (mais_fourrages) : 114 ha de SAU dont 27 ha irrigués, sol moyen (RU 120 mm). À valider en atelier.",
+   "sols": {
+    "moyen": 0.527,
+    "profond": 0.467,
+    "superficiel": 0.006
+   },
+   "sols_source": "Surface irriguée du type répartie selon la réserve utile des mailles SAFRAN de chaque commune (BDGSF, INRAE) ; outils/typologie_sols.py, 09/12/2026. Estimation à affiner avec le RPG et la carte des sols."
   },
   {
    "id": "T5",
@@ -1291,10 +1316,10 @@
    "cle": "taux_actualisation_prive",
    "libelle": "Taux d'actualisation (exploitant)",
    "categorie": "Économie",
-   "valeur": 0.06,
+   "valeur": 0.08,
    "unite": "",
    "statut": "estimation",
-   "source": "Hypothèse standard (5 à 10 % dans la note méthodologique SGPE), à arrêter avec l'INRAE",
+   "source": "Choix de l'équipe TERRITEAU (09/12/2026) : 8 %, dans la fourchette du guide INRAE 2019 (6 à 10 %, p. 34 et 78)",
    "annee": 2026,
    "echelle": "France",
    "methode": "Hypothèse",
@@ -2075,11 +2100,81 @@
    "titre": "Analyse financière, économique et effets attendus du Projet de Territoire Garonne Amont",
    "date": "2020-11",
    "auteur": "Eaucéa pour le Département de la Haute-Garonne",
-   "url": "",
+   "url": "https://garonne-amont.fr/wp-content/uploads/2020/12/3-rapport-socio-eco-PTGA-201122.pdf",
    "fichier_local": "ptge/Garonne-Amont-2020_Analyse-financiere-economique-et-effets-attendus.pdf",
    "fichier": false,
    "statut": "déposé"
   }
  ],
- "livrables_note": "Copie locale de la table Livrables du référentiel Grist (07/12/2026) ; Grist fait foi."
+ "livrables_note": "Copie locale de la table Livrables du référentiel Grist (07/12/2026) ; Grist fait foi.",
+ "filieres_decrites": [
+  {
+   "libelle": "Grandes cultures exportées (maïs grain)",
+   "cultures": "maïs grain irrigué",
+   "operateurs": "coopératives et négoces de grains",
+   "lien_eau": "forte",
+   "source": "Analyse socio-économique PTGA (2020), p. 31 : 70 % du maïs exporté, surtout vers l'Espagne"
+  },
+  {
+   "libelle": "Maïs semence",
+   "cultures": "maïs semence",
+   "operateurs": "établissements semenciers et stations de semences",
+   "lien_eau": "forte",
+   "source": "Analyse socio-économique PTGA (2020), p. 41 : semences citées parmi les productions dépendantes de l'irrigation"
+  },
+  {
+   "libelle": "Volailles et foie gras",
+   "cultures": "maïs grain (alimentation animale)",
+   "operateurs": "groupements de producteurs, abattoirs",
+   "lien_eau": "moyenne",
+   "source": "Analyse socio-économique PTGA (2020), p. 31 : lien maïs – volailles – foie gras"
+  },
+  {
+   "libelle": "Protéagineux et sorgho",
+   "cultures": "soja (4 000 ha), sorgho (1 000 ha), pois chiche, lentille",
+   "operateurs": "coopératives, transformateurs",
+   "lien_eau": "moyenne",
+   "source": "Analyse socio-économique PTGA (2020), p. 31"
+  },
+  {
+   "libelle": "Légumes, arboriculture et circuits courts",
+   "cultures": "légumes, fruits",
+   "operateurs": "projet alimentaire territorial toulousain, marchés de gros",
+   "lien_eau": "forte",
+   "source": "Analyse socio-économique PTGA (2020), p. 41"
+  },
+  {
+   "libelle": "Élevage bovin et ovin",
+   "cultures": "maïs fourrage, prairies",
+   "operateurs": "groupements de producteurs (broutards), abattoirs",
+   "lien_eau": "faible",
+   "source": "Analyse socio-économique PTGA (2020), p. 31"
+  }
+ ],
+ "financeurs": [
+  {
+   "nom": "Agence de l'eau Adour-Garonne",
+   "type": "Agence de l'eau",
+   "dispositif": "11e programme d'intervention (2019-2024), puis 12e programme",
+   "source": "Analyse socio-économique PTGA (2020), p. 59"
+  },
+  {
+   "nom": "Région Occitanie",
+   "type": "Région",
+   "dispositif": "Trois dispositifs régionaux cités par l'étude",
+   "source": "Analyse socio-économique PTGA (2020), p. 59"
+  },
+  {
+   "nom": "Département de la Haute-Garonne",
+   "type": "Département",
+   "dispositif": "Guide des aides départementales",
+   "source": "Analyse socio-économique PTGA (2020), p. 59"
+  },
+  {
+   "nom": "Union européenne (FEADER)",
+   "type": "FEADER",
+   "dispositif": "Programme de développement rural, géré par la Région",
+   "source": "Analyse socio-économique PTGA (2020), p. 59 ; aides publiques plafonnées à 80 %"
+  }
+ ]
 }

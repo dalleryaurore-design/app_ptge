@@ -17,6 +17,8 @@ Données à obtenir pour remplacer ces hypothèses :
 """
 from __future__ import annotations
 
+import json
+import os
 from typing import Any, Dict
 
 DEFAUTS = {
@@ -67,6 +69,17 @@ def eau_elevage(data: Dict[str, Any], hyp: Dict[str, Any], horizon: str = "2025"
                       "m3_ete_expl": ete, "total": v * t["nombre"], "total_ete": ete * t["nombre"]})
         tot += v * t["nombre"]
         tot_ete += ete * t["nombre"]
-    return {"horizon": horizon, "rechauffement_ete_c": dt_ete, "hausse_pct": hausse * 100, "types": types,
+    # Cheptel observé du recensement agricole 2020 (communes du périmètre), s'il a été extrait (outils/cheptel_ra2020.py)
+    ra = None
+    f = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "donnees", "ra2020", f"{data.get('id', '')}_cheptel.json")
+    if os.path.isfile(f):
+        brut = json.load(open(f, encoding="utf-8"))
+        ugb = brut["total"].get("ugb_total") or 0.0
+        ete = ugb * _h(hyp, "elevage.litres_ugb_jour_ete") * JOURS_ETE * (1 + hausse) / 1000
+        hiver = ugb * _h(hyp, "elevage.litres_ugb_jour_hiver") * JOURS_HIVER * (1 + hausse * 0.3) / 1000
+        ra = {"ugb": ugb, "total_m3": ete + hiver, "total_ete_m3": ete, "secret": brut["communes_secret"].get("ugb_total", 0),
+              "communes": brut["meta"]["communes_trouvees"], "source": brut["meta"]["source"], "methode": brut["meta"]["methode"], "echelle": brut["meta"].get("echelle", "commune"),
+              "tetes": {k: brut["total"].get(k) for k in ("bovins", "vaches_laitieres", "vaches_allaitantes", "ovins", "caprins", "porcin", "volailles", "equidé")}}
+    return {"ra": ra, "horizon": horizon, "rechauffement_ete_c": dt_ete, "hausse_pct": hausse * 100, "types": types,
             "total_m3": tot, "total_ete_m3": tot_ete, "part_reseau_aep": _h(hyp, "elevage.part_reseau_aep"),
             "ugb_total": sum(x["ugb"] * x["n"] for x in types)}

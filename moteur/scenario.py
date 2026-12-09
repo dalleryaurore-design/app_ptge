@@ -46,7 +46,7 @@ def territoire_actif() -> str:
     return "garonne_amont" if os.path.exists(os.path.join(DONNEES, TERRITOIRES["garonne_amont"])) else "gabarit"
 
 
-def charger_donnees(territoire: Optional[str] = None) -> Dict[str, Any]:
+def charger_donnees(territoire: Optional[str] = None, croiser: bool = True) -> Dict[str, Any]:
     t = territoire or territoire_actif()
     with open(os.path.join(DONNEES, TERRITOIRES[t]), encoding="utf-8") as f:
         d = json.load(f)
@@ -54,9 +54,58 @@ def charger_donnees(territoire: Optional[str] = None) -> Dict[str, Any]:
     d.setdefault("strategies_allocation", exploitation.STRATEGIES_ALLOCATION)
     for t_ in d.get("types", []):   # barème de redevance de l'agence du territoire, aussi pour le compte d'irrigation
         t_.setdefault("agence_eau", d.get("territoire", {}).get("agence_eau"))
+    if croiser:   # le connecteur Grist croise après avoir appliqué la typologie de Grist (codes T1…)
+        croiser_sols(d)
     P.charger_fichier(d, DONNEES)   # programme d'actions lu dans un livrable : point nodal et scénario « PTGE adopté »
     raccorder_retenue(d)
     return d
+
+
+SUFFIXES_SOL = {"superficiel": "s", "moyen": "m", "profond": "p"}
+
+
+def croiser_sols(d: Dict[str, Any], part_min: float = 0.1, n_min: int = 3) -> None:
+    """Typologie croisée avec les sols (guide INRAE 2019, p. 51-56 ; outils/typologie_sols.py) : chaque type qui porte une
+    répartition ``sols`` est découpé en sous-types, un par classe de sol pesant au moins ``part_min`` de sa surface irriguée
+    et ``n_min`` exploitations. Les sous-types gardent la structure économique du type ; seuls le sol (donc l'abaque et
+    l'adaptation spontanée) et le nombre d'exploitations changent. Désactivé si ``territoire.croisement_sols`` est faux."""
+    if not d.get("territoire", {}).get("croisement_sols"):
+        return
+    out = []
+    for t in d.get("types", []):
+        parts = {k: v for k, v in (t.get("sols") or {}).items() if v >= part_min and k in SUFFIXES_SOL}
+        if len(parts) < 2:
+            out.append(t)
+            continue
+        tot = sum(parts.values())
+        brut = {k: t["nombre"] * v / tot for k, v in parts.items()}
+        n = {k: int(v) for k, v in brut.items()}
+        for k in sorted(brut, key=lambda k: brut[k] - n[k], reverse=True)[:t["nombre"] - sum(n.values())]:
+            n[k] += 1
+        petits = [k for k in n if n[k] < n_min]
+        if petits:
+            gros = max(n, key=n.get)
+            for k in petits:
+                n[gros] += n.pop(k)
+        if len(n) < 2:
+            out.append(t)
+            continue
+        for k in sorted(n, key=lambda k: list(SUFFIXES_SOL).index(k)):
+            s = dict(t, id=t["id"] + SUFFIXES_SOL[k], parent=t["id"], sol=k, nombre=n[k],
+                     court=f"{t['court']} · sol {k}", nom=f"{t['nom']} (sol {k})",
+                     recit=(t.get("recit") or "") + f" Sous-type sol {k} : {n[k]} des {t['nombre']} exploitations "
+                                                      f"({parts[k] / tot * 100:.0f} % de la surface irriguée du type).")
+            s.pop("sols", None)
+            out.append(s)
+    enfants = {}
+    for s in out:
+        if s.get("parent"):
+            enfants.setdefault(s["parent"], []).append(s["id"])
+    d["types"] = out
+    for l in d.get("leviers", []):   # types raccordés à une retenue déjà fixés avec les codes des types parents
+        r = (l.get("parametres") or {}).get("types_raccordes")
+        if r:
+            l["parametres"]["types_raccordes"] = [x for i in r for x in enfants.get(i, [i])]
 
 
 def raccorder_retenue(d: Dict[str, Any]) -> None:

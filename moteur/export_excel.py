@@ -55,9 +55,9 @@ def classeur(data: Dict[str, Any], e: Dict[str, Any], calc: Dict[str, Any]) -> b
     for i, h in enumerate(data["hypotheses"], 2):
         st = e.get("statuts_valeurs", {}).get(h["cle"], h["statut"])
         reg = e["hypotheses_registre"].get(h["cle"], {}).get("etat", "")
-        vals = [h["cle"], h["libelle"], h["categorie"], e["valeurs"].get(h["cle"], h["valeur"]), h["valeur"], h["unite"],
-                textes.STATUTS.get(st, {}).get("libelle", st), e.get("sources_valeurs", {}).get(h["cle"]) or h["source"], h["annee"],
-                h["echelle"], h["methode"], textes.CONFIANCE.get(h["confiance"], h["confiance"]), h["min"], h["max"],
+        vals = [h["cle"], h["libelle"], h.get("categorie"), e["valeurs"].get(h["cle"], h["valeur"]), h["valeur"], h.get("unite"),
+                textes.STATUTS.get(st, {}).get("libelle", st), e.get("sources_valeurs", {}).get(h["cle"]) or h.get("source"), h.get("annee"),
+                h.get("echelle"), h.get("methode"), textes.CONFIANCE.get(h.get("confiance"), h.get("confiance")), h.get("min"), h.get("max"),
                 textes.ETATS_HYPOTHESE.get(reg, ("",))[0]]
         for j, v in enumerate(vals, 1):
             ws.cell(row=i, column=j, value=v)

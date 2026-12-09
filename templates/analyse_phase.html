@@ -64,32 +64,59 @@
     <p class="fr-text--xs fr-mb-2w"><em>L'analyse économique existante sert de point de départ et de comparaison.</em></p>
     {% if eco %}
     <div class="livrable-existant">
-      {% if eco.url or eco.fichier_local %}<a class="fr-btn fr-btn--sm fr-icon-download-line fr-btn--icon-left" href="{{ url_for('telecharger_livrable', lid=eco.id) }}">Télécharger l'analyse</a>
+      {% if eco.url or eco.fichier_local or eco.pieces %}<a class="fr-btn fr-btn--sm fr-icon-download-line fr-btn--icon-left" href="{{ url_for('telecharger_livrable', lid=eco.id) }}">Télécharger l'analyse</a>
       {% else %}<span class="a-renseigner">Fichier à déposer dans Grist</span>{% endif %}
       <p class="fr-text--sm fr-mb-0">{{ eco|apa }}</p>
     </div>
     {% else %}<p class="fr-text--sm">Aucune analyse économique enregistrée pour ce PTGE.</p>{% endif %}
   </section>
 
+  {% if G.territoire %}
+  <section class="fr-mb-4w" aria-labelledby="t-territoire">
+    <h2 id="t-territoire" class="fr-h4 fr-mb-2w">Territoire et acteurs</h2>
+    <div class="tuiles-indic">
+      {% for icone, lib, v, unite, detail in G.territoire.tuiles %}
+      <div class="tuile-indic">
+        <span class="{{ icone }} tuile-icone" aria-hidden="true"></span>
+        <p class="tuile-lib">{{ lib }}</p>
+        <p class="tuile-val">{% if v is none %}<span class="a-renseigner">à renseigner</span>{% else %}{{ v|n(0) }}{% if unite %} <span class="tuile-unite">{{ unite }}</span>{% endif %}{% endif %}</p>
+        {% if detail %}<p class="tuile-detail">{{ detail }}</p>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% call m.depliant("Financeurs associés à la démarche", "à saisir par l'animateur : agence de l'eau, région, département, État, Europe…", id="d-financeurs") %}
+      {% set fin = FINANCEURS(e) %}
+      {% if fin %}<ul class="fr-text--sm">{% for f in fin %}<li><strong>{{ f.nom }}</strong>{% if f.type %} · {{ f.type }}{% endif %}{% if f.dispositif %} · {{ f.dispositif }}{% endif %}
+        <span class="fr-text--xs">({{ f.origine }}{% if f.source %} : {{ f.source }}{% endif %}{% if f.statut %}, {{ f.statut }}{% endif %})</span>
+        {% if PEUT_MODIFIER and f.rid %}<form method="post" action="{{ url_for('maj_financeurs') }}" class="form-ligne" style="display:inline"><input type="hidden" name="retirer" value="{{ f.rid }}"><button class="fr-btn fr-btn--sm fr-btn--tertiary-no-outline">Retirer</button></form>{% endif %}</li>{% endfor %}</ul>
+      {% else %}<p class="fr-text--sm">Aucun financeur saisi.</p>{% endif %}
+      <p class="fr-text--xs">Comment les définir : les organismes qui financent l'étude, l'animation ou les actions du programme (agence de l'eau, région et FEADER, département, État,
+        intercommunalités, maîtres d'ouvrage et usagers). La liste est enregistrée dans Grist (table Financeurs_PTGE) quand le PTGE y est relié ; à défaut, elle part
+        des financeurs cités par l'analyse économique, puis de ceux du plan de financement du programme.</p>
+      {% if PEUT_MODIFIER %}
+      <form method="post" action="{{ url_for('maj_financeurs') }}" class="fr-grid-row fr-grid-row--gutters fr-grid-row--bottom">
+        <div class="fr-col-12 fr-col-md-4"><div class="fr-input-group fr-mb-0"><label class="fr-label" for="fin-nom">Financeur</label><input class="fr-input" id="fin-nom" name="nom" required placeholder="Agence de l'eau Adour-Garonne"></div></div>
+        <div class="fr-col-12 fr-col-md-3"><div class="fr-select-group fr-mb-0"><label class="fr-label" for="fin-type">Catégorie</label>
+          <select class="fr-select" id="fin-type" name="type">{% for x in FINANCEURS_TYPES %}<option>{{ x }}</option>{% endfor %}</select></div></div>
+        <div class="fr-col-12 fr-col-md-3"><div class="fr-input-group fr-mb-0"><label class="fr-label" for="fin-disp">Dispositif ou programme</label><input class="fr-input" id="fin-disp" name="dispositif" placeholder="12e programme, PSN-FEADER…"></div></div>
+        <div class="fr-col-12 fr-col-md-2"><div class="fr-input-group fr-mb-0"><label class="fr-label" for="fin-src">Source</label><input class="fr-input" id="fin-src" name="source" placeholder="étude 2020 p. 59"></div></div>
+        <div class="fr-col-12"><button class="fr-btn fr-btn--secondary">Ajouter</button></div>
+      </form>{% endif %}
+    {% endcall %}
+  </section>
+  {% endif %}
+
   <h2 class="fr-h4 fr-mb-2w">Paramétrages du cadrage</h2>
   {% for gr in groupes if gr.lignes %}
-  <details class="bloc-deroulant fr-mb-1w"><summary>{{ gr.titre }}</summary>{{ panneau_lignes(gr) }}</details>
+  <details class="bloc-deroulant fr-mb-1w"><summary>{{ gr.titre }}</summary>{{ panneau_lignes(gr) }}
+    {% if gr.id == 'proportionnalite' and PEUT_MODIFIER %}
+    <form method="post" action="{{ url_for('maj_cadrage') }}" class="panneau form-ligne fr-mt-1w">
+      <label class="fr-label fr-text--sm" for="cad-ce">Coût de l'étude économique (€ HT)</label>
+      <input class="fr-input" type="number" min="0" step="1000" id="cad-ce" name="cout_etude" value="{{ e.cout_etude or '' }}" style="max-width:12rem">
+      <button class="fr-btn fr-btn--sm fr-btn--secondary">Enregistrer</button>
+    </form>{% endif %}
+  </details>
   {% endfor %}
-  <details class="bloc-deroulant fr-mb-1w"><summary>Année zéro et coût de l'étude</summary>
-  <section class="panneau">
-    {% if PEUT_MODIFIER %}
-    <form method="post" action="{{ url_for('maj_cadrage') }}" class="fr-grid-row fr-grid-row--gutters fr-grid-row--bottom">
-      <div class="fr-col-12 fr-col-md-4"><div class="fr-input-group fr-mb-0"><label class="fr-label" for="cad-az">Année zéro<span class="fr-hint-text">mise en œuvre du projet, commune à tous les scénarios (p. 23)</span></label>
-        <input class="fr-input" type="number" min="2024" max="2040" id="cad-az" name="annee_zero" value="{{ calc.ctx.annee_zero }}"></div></div>
-      <div class="fr-col-12 fr-col-md-4"><div class="fr-input-group fr-mb-0"><label class="fr-label" for="cad-ce">Coût de l'étude économique (€ HT)<span class="fr-hint-text">pour juger de la proportionnalité (p. 40-41)</span></label>
-        <input class="fr-input" type="number" min="0" step="1000" id="cad-ce" name="cout_etude" value="{{ e.cout_etude or '' }}"></div></div>
-      <div class="fr-col-12 fr-col-md-4"><button class="fr-btn">Enregistrer et recalculer</button></div>
-    </form>
-    {% else %}
-    <p class="fr-text--sm fr-mb-0">Année zéro : <strong>{{ calc.ctx.annee_zero }}</strong> · coût de l'étude : {{ (e.cout_etude|n(0) ~ ' € HT') if e.cout_etude else 'non renseigné' }}.
-      <span class="fr-text--xs">Modification réservée à l'animateur et au bureau d'études connectés.</span></p>
-    {% endif %}
-  </section></details>
 
 {# =================================================================== 1. ANNÉE ZÉRO #}
 {% elif ph.id == 'annee_zero' %}
@@ -107,9 +134,8 @@
         <fieldset class="fr-fieldset choix-indicateur" aria-labelledby="t-indic">
           <legend id="t-indic" class="fr-fieldset__legend fr-text--sm">Indicateur affiché</legend>
           <select class="fr-select fr-select--sm" id="indicateur" aria-labelledby="t-indic" size="10">
-            <option value="" selected data-desc="Périmètre du PTGE et sous-bassins, sans indicateur par commune." data-methode="Zones hydrographiques BD Carthage et périmètre de gestion collective de l'OUGC (Sandre).">Périmètre et sous-bassins</option>
             {% if c.rpg_fichier %}
-            <option value="sau_part" data-desc="Part de la surface de chaque commune déclarée à la PAC : donne une idée du poids de l'agriculture." data-methode="Surface des parcelles du RPG {{ c.rpg_sb.meta.annee }} dans la commune ÷ surface de la commune.">Surface agricole déclarée (part)</option>
+            <option value="sau_part" selected data-desc="Part de la surface de chaque commune déclarée à la PAC : donne une idée du poids de l'agriculture." data-methode="Surface des parcelles du RPG {{ c.rpg_sb.meta.annee }} dans la commune ÷ surface de la commune.">Surface agricole déclarée (part)</option>
             <option value="ete_ha" data-desc="Surface de maïs, soja et sorgho : les cultures d'été, les plus consommatrices d'eau d'irrigation." data-methode="Somme des parcelles de maïs, soja et sorgho du RPG {{ c.rpg_sb.meta.annee }} par commune, en hectares.">Maïs, soja, sorgho (ha)</option>
             <option value="ete_part" data-desc="Poids des cultures d'été dans la surface agricole de la commune." data-methode="Maïs, soja et sorgho ÷ surface déclarée à la PAC (RPG {{ c.rpg_sb.meta.annee }}).">Maïs, soja, sorgho (part)</option>
             <option value="prairies_part" data-desc="Poids des prairies et estives : territoires d'élevage, peu irrigués." data-methode="Prairies permanentes, temporaires et estives ÷ surface déclarée à la PAC (RPG {{ c.rpg_sb.meta.annee }}).">Prairies et estives (part)</option>
@@ -129,9 +155,9 @@
       </div>
     </div>
     <div class="legende-indicateur" aria-live="polite">
-      <p class="fr-mb-1v"><strong id="indic-titre">Périmètre et sous-bassins</strong></p>
-      <p class="fr-text--sm fr-mb-1v" id="indic-desc">Périmètre du PTGE et sous-bassins, sans indicateur par commune.</p>
-      <p class="fr-text--xs fr-mb-0"><strong>Calcul :</strong> <span id="indic-methode">Zones hydrographiques BD Carthage et périmètre de gestion collective de l'OUGC (Sandre).</span></p>
+      <p class="fr-mb-1v"><strong id="indic-titre"></strong></p>
+      <p class="fr-text--sm fr-mb-1v" id="indic-desc"></p>
+      <p class="fr-text--xs fr-mb-0"><strong>Calcul :</strong> <span id="indic-methode"></span></p>
     </div>
 
     {% call m.depliant("Le périmètre", "périmètre strict, périmètre élargi et sous-bassins") %}
@@ -157,7 +183,6 @@
 
   <section class="fr-mb-3w" aria-labelledby="t-types">
     <h2 id="t-types" class="fr-h4 fr-mb-1w">Exploitations types</h2>
-    <p class="fr-text--sm">{{ types|length }} types, {{ m.validation(REF.statut_typologie) }}. Cliquez sur un type pour afficher sa fiche. Les données individuelles ne sont jamais affichées : chaque type agrège au moins 10 exploitations.</p>
     <div class="types-grille" role="tablist" aria-label="Exploitations types">
       {% for t in types %}
       <button type="button" class="type-carte" role="tab" aria-selected="false" aria-controls="type-{{ t.id }}" data-type="{{ t.id }}">
@@ -213,6 +238,44 @@
     {% endfor %}
   </section>
 
+  <section class="fr-mb-3w" id="filieres" aria-labelledby="t-filieres">
+    <h2 id="t-filieres" class="fr-h4 fr-mb-1w">Filières liées à l'irrigation</h2>
+    <p class="fr-text--sm">Le guide demande de caractériser les filières qui dépendent de l'irrigation : productions, opérateurs, circuits (p. 57). Seules les filières « calculées »
+      entrent dans la valeur ajoutée et les emplois des filières ; les autres sont décrites et servent à l'analyse multicritère en attendant leurs chiffres.</p>
+    {% set fil = FILIERES(e) %}
+    <div class="fr-table tableau-compact"><table><caption class="fr-sr-only">Filières</caption>
+      <thead><tr><th>Filière</th><th>Cultures ou productions</th><th>Opérateurs</th><th>Lien avec l'eau</th><th>Source</th><th>Statut</th><th></th></tr></thead>
+      <tbody>{% for f in fil %}<tr><td><strong>{{ f.libelle }}</strong></td><td>{{ f.cultures or '–' }}</td><td>{{ f.operateurs or '–' }}</td><td>{{ f.lien_eau or '–' }}</td><td class="fr-text--xs">{{ f.source or '–' }}</td>
+        <td>{% if f.niveau == 'décrite' %}<span class="fr-badge fr-badge--sm fr-badge--info fr-badge--no-icon">décrite</span>{% else %}<span class="fr-badge fr-badge--sm fr-badge--success fr-badge--no-icon">chiffrée</span>{% endif %}
+          <br><span class="fr-text--xs">{{ f.origine }}{% if f.statut %}, {{ f.statut }}{% endif %}</span></td>
+        <td>{% if PEUT_MODIFIER and f.rid %}<form method="post" action="{{ url_for('maj_filieres') }}"><input type="hidden" name="retirer" value="{{ f.rid }}"><button class="fr-btn fr-btn--sm fr-btn--tertiary-no-outline">Retirer</button></form>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+    {% call m.depliant("Comment identifier les filières d'un PTGE", "quatre étapes, des données publiques à l'atelier") %}
+    <ol class="fr-text--sm">
+      <li><strong>Partir des cultures irriguées.</strong> Registre parcellaire graphique (RPG) et recensement agricole 2020 : surfaces irriguées par culture et par commune.
+        Toute culture qui pèse plus de quelques pour cent de la surface irriguée, ou dont la qualité exige l'irrigation (semences, légumes, arboriculture), est une filière candidate.</li>
+      <li><strong>Repérer les opérateurs aval.</strong> Organismes stockeurs et collecteurs (FranceAgriMer), stations de semences, conserveries et abattoirs (base SIRENE, codes NAF 10 et 46.2),
+        groupements de producteurs, projets alimentaires territoriaux. On note les organismes, jamais les personnes.</li>
+      <li><strong>Mesurer la dépendance à l'eau.</strong> Part des volumes collectés qui vient de surfaces irriguées, contrats exigeant l'irrigation, seuil de collecte en dessous duquel l'outil
+        industriel n'est plus rentable (à demander à l'opérateur ou en atelier).</li>
+      <li><strong>Chiffrer, si possible.</strong> Valeur ajoutée et emplois par tonne (comptes ESANE de l'INSEE, comptes des coopératives), seuil de viabilité : la filière passe alors de
+        « décrite » à « chiffrée » et entre dans la valeur ajoutée des scénarios. Sinon elle reste décrite et sert à l'analyse multicritère.</li>
+    </ol>
+    <p class="fr-text--xs fr-mb-0">Un atelier « filières » avec les coopératives et la chambre d'agriculture valide la liste et les seuils (guide INRAE, p. 57 et 71).</p>
+    {% endcall %}
+    {% if PEUT_MODIFIER %}
+    {% call m.depliant("Ajouter une filière", "animateur ou bureau d'études") %}
+    <form method="post" action="{{ url_for('maj_filieres') }}" class="fr-grid-row fr-grid-row--gutters fr-grid-row--bottom">
+      <div class="fr-col-12 fr-col-md-4"><div class="fr-input-group fr-mb-0"><label class="fr-label" for="fil-lib">Filière</label><input class="fr-input" id="fil-lib" name="libelle" required placeholder="Sorgho, légumineuses, semences…"></div></div>
+      <div class="fr-col-12 fr-col-md-4"><div class="fr-input-group fr-mb-0"><label class="fr-label" for="fil-cu">Cultures ou productions</label><input class="fr-input" id="fil-cu" name="cultures" placeholder="soja, pois chiche, lentille"></div></div>
+      <div class="fr-col-12 fr-col-md-4"><div class="fr-input-group fr-mb-0"><label class="fr-label" for="fil-op">Opérateurs (organismes, sans nom de personne)</label><input class="fr-input" id="fil-op" name="operateurs" placeholder="coopérative, station de semences, conserverie"></div></div>
+      <div class="fr-col-12 fr-col-md-4"><div class="fr-select-group fr-mb-0"><label class="fr-label" for="fil-eau">Lien avec l'irrigation</label>
+        <select class="fr-select" id="fil-eau" name="lien_eau">{% for v, lib in LIENS_EAU %}<option value="{{ v }}">{{ lib }}</option>{% endfor %}</select></div></div>
+      <div class="fr-col-12 fr-col-md-6"><div class="fr-input-group fr-mb-0"><label class="fr-label" for="fil-src">Source</label><input class="fr-input" id="fil-src" name="source" placeholder="analyse économique 2020 p. 31, atelier filières…"></div></div>
+      <div class="fr-col-12 fr-col-md-2"><button class="fr-btn fr-btn--secondary">Ajouter</button></div>
+    </form>
+    {% endcall %}{% endif %}
+  </section>
+
   {% for cle in ['representativite', 'annexe5', 'volumes_bnpe'] if G[cle] %}{% set gr = G[cle] %}
   {% call m.depliant(gr.titre, gr.sous_titre or '') %}
     {% if gr.methode %}<p class="fr-text--sm">Prélevé modélisé : comment est-il calculé ? {{ m.source(gr.methode, "Méthode du prélevé modélisé") }}</p>{% endif %}
@@ -223,36 +286,67 @@
 
   {% if reconc %}{% set rc = reconc %}
   <section class="panneau fr-mt-3w" id="reconciliation" aria-labelledby="t-reconc">
-    <h2 id="t-reconc" class="fr-h5 fr-mb-1v">Besoin simulé et prélèvements déclarés</h2>
-    <p class="fr-text--sm">Le guide (p. 62) demande de confronter les besoins calculés aux volumes déclarés. Prélèvements d'irrigation déclarés à la BNPE ({{ rc.total.declare.periode }}, {{ rc.total.declare.n }} années) :
-      hypothèse basse = année la plus faible, moyenne = médiane, haute = année la plus forte. Simulé : situation actuelle de TERRITEAU.</p>
-    <div class="fr-table tableau-compact"><table><caption>Prélèvements d'irrigation par sous-bassin (Mm³/an)</caption>
-      <thead><tr><th>Sous-bassin</th><th class="num">Déclaré : basse</th><th class="num">Déclaré : moyenne</th><th class="num">Déclaré : haute (année)</th>
-        <th class="num">Simulé, année médiane</th><th class="num">Simulé, année sèche 1/5</th><th class="num">Besoin à l'optimum, année sèche 1/5</th><th class="num">Écart simulé / déclaré moyen</th></tr></thead>
+    <h2 id="t-reconc" class="fr-h5 fr-mb-1w">Besoin simulé vs Prélèvements déclarés</h2>
+    <ul class="fr-text--sm">
+      <li><strong>Volumes déclarés</strong> = prélèvements d'irrigation déclarés à la BNPE ({{ rc.total.declare.periode }}, {{ rc.total.declare.n }} années), API Hub'Eau « Prélèvements en eau », usage irrigation.
+        Basse = année la plus faible, médiane = année médiane, haute = année la plus forte.</li>
+      <li><strong>Besoins simulés</strong> = prélèvement calculé par TERRITEAU pour la situation actuelle : besoin en eau de chaque culture irriguée des exploitations types
+        (bilan CropWat de la FAO : évapotranspiration de la culture moins pluie efficace, climat 2003-2022, par petite région agricole et type de sol), apporté jusqu'à l'optimum économique
+        dans la limite du volume attribué, divisé par l'efficience du matériel et multiplié par le nombre d'exploitations. Médiane = année médiane, haute = année sèche 1 sur 10 ; l'année humide n'est pas simulée.</li>
+    </ul>
+    <div class="reconc-grille">
+      {% for nom, cfg in g_reconc %}<div class="reconc-carte{% if loop.last %} reconc-total{% endif %}"><p class="fr-text--sm fr-mb-1v"><strong>{{ nom }}</strong></p>
+        <canvas data-graph='{{ cfg }}' role="img" aria-label="Prélèvements déclarés et simulés, {{ nom }}"></canvas></div>{% endfor %}
+    </div>
+    {% call m.depliant("Tableau des valeurs", "Mm³ par an, par sous-bassin") %}
+    <div class="fr-table tableau-compact fr-mb-0"><table><caption class="fr-sr-only">Prélèvements d'irrigation par sous-bassin (Mm³/an)</caption>
+      <thead><tr><th>Sous-bassin</th><th class="num">Déclaré : basse</th><th class="num">Déclaré : médiane</th><th class="num">Déclaré : haute (année)</th>
+        <th class="num">Simulé, année médiane</th><th class="num">Simulé, année sèche 1/10</th><th class="num">Besoin à l'optimum, année sèche 1/5</th><th class="num">Écart simulé / déclaré médian</th></tr></thead>
       <tbody>{% for l in rc.lignes %}{% set dcl = l.declare %}<tr><td>{{ l.nom }}</td>
         <td class="num">{{ dcl.basse|mill(1) if dcl else '–' }}</td><td class="num">{{ dcl.moyenne|mill(1) if dcl else '–' }}</td><td class="num">{% if dcl %}{{ dcl.haute|mill(1) }} <span class="fr-text--xs">({{ dcl.annee_max }})</span>{% else %}–{% endif %}</td>
-        <td class="num">{{ l.simule_median|mill(1) }}</td><td class="num">{{ l.simule_sec|mill(1) }}</td><td class="num">{{ l.besoin_sec|mill(1) }}</td>
+        <td class="num">{{ l.simule_median|mill(1) }}</td><td class="num">{{ l.simule_sec10|mill(1) }}</td><td class="num">{{ l.besoin_sec|mill(1) }}</td>
         <td class="num">{% if l.ecart is not none %}<span class="{{ 'delta delta-mauvais' if l.alerte else '' }}">{{ (l.ecart*100)|n(0, True) }} %</span>{% else %}–{% endif %}</td></tr>{% endfor %}
         {% set t = rc.total %}<tr><th>Périmètre</th><td class="num">{{ t.declare.basse|mill(1) }}</td><td class="num">{{ t.declare.moyenne|mill(1) }}</td><td class="num">{{ t.declare.haute|mill(1) }} <span class="fr-text--xs">({{ t.declare.annee_max }})</span></td>
-          <td class="num">{{ t.simule_median|mill(1) }}</td><td class="num">{{ t.simule_sec|mill(1) }}</td><td class="num">{{ t.besoin_sec|mill(1) }}</td><td class="num">{{ (t.ecart*100)|n(0, True) if t.ecart is not none else '–' }} %</td></tr>
+          <td class="num">{{ t.simule_median|mill(1) }}</td><td class="num">{{ t.simule_sec10|mill(1) }}</td><td class="num">{{ t.besoin_sec|mill(1) }}</td><td class="num">{{ (t.ecart*100)|n(0, True) if t.ecart is not none else '–' }} %</td></tr>
       </tbody></table></div>
-    <p class="fr-text--xs fr-mb-0">En rouge : écart de plus de 25 % au déclaré moyen. Un simulé trop haut signale un besoin surestimé (abaque, assolement, surfaces irriguées) ou des volumes non déclarés ;
+    {% endcall %}
+    <p class="fr-text--sm fr-mt-2w fr-mb-0"><strong>Analyse des écarts :</strong> un simulé trop haut signale un besoin surestimé (abaque, assolement, surfaces irriguées) ou des volumes non déclarés ;
       trop bas, des surfaces irriguées sous-estimées ou des prélèvements non agricoles déclarés en irrigation. Le besoin à l'optimum dépasse le prélèvement quand les volumes attribués limitent l'irrigation.
-      Source : {{ rc.source }}.</p>
+      En rouge dans le tableau : écart de plus de 25 % au déclaré médian.</p>
   </section>{% endif %}
 
-  {% if elevage %}{% set a = elevage['2025'] %}{% set f = elevage[e.reference.horizon] %}
+  {% if elevage %}{% set a = elevage['2025'] %}{% set f = elevage[e.reference.horizon] %}{% set ra = a.ra %}{% set fra = f.ra %}
   <section class="panneau fr-mt-3w" id="eau-elevage" aria-labelledby="t-elev">
-    <h2 id="t-elev" class="fr-h5 fr-mb-1v">Eau d'abreuvement des élevages</h2>
-    <p class="fr-text--sm">Environ {{ a.ugb_total|n(0) }} UGB dans les types d'élevage : {{ a.total_m3|mill(2) }} Mm³/an aujourd'hui, dont {{ a.total_ete_m3|mill(2) }} Mm³ de mai à octobre ;
-      {{ f.total_m3|mill(2) }} Mm³/an en {{ f.horizon }} (+{{ f.hausse_pct|n(1) }} % l'été avec un réchauffement estival de {{ f.rechauffement_ete_c|n(1) }} °C, trajectoire TRACC).
-      Environ {{ (a.part_reseau_aep*100)|n(0) }} % viendrait du réseau d'eau potable.</p>
-    <div class="fr-table tableau-compact"><table><caption class="fr-sr-only">Abreuvement par type</caption>
+    <h2 id="t-elev" class="fr-h5 fr-mb-1w">Eau d'abreuvement des élevages</h2>
+    {% if ra %}
+    <div class="tuiles-indic">
+      <div class="tuile-indic"><span class="fr-icon-leaf-line tuile-icone" aria-hidden="true"></span><p class="tuile-lib">Cheptel du territoire</p>
+        <p class="tuile-val">{{ ra.ugb|n(0) }} <span class="tuile-unite">UGB</span></p><p class="tuile-detail">recensement agricole 2020 ; 1 UGB ≈ une vache</p></div>
+      <div class="tuile-indic"><span class="fr-icon-drop-line tuile-icone" aria-hidden="true"></span><p class="tuile-lib">Eau bue aujourd'hui</p>
+        <p class="tuile-val">{{ ra.total_m3|mill(1) }} <span class="tuile-unite">Mm³/an</span></p><p class="tuile-detail">dont {{ ra.total_ete_m3|mill(1) }} Mm³ de mai à octobre</p></div>
+      <div class="tuile-indic"><span class="fr-icon-sun-line tuile-icone" aria-hidden="true"></span><p class="tuile-lib">En {{ f.horizon }}</p>
+        <p class="tuile-val">{{ fra.total_m3|mill(1) }} <span class="tuile-unite">Mm³/an</span></p><p class="tuile-detail">+{{ f.hausse_pct|n(0) }} % l'été</p></div>
+    </div>
+    <p class="fr-text--sm">Les élevages du territoire comptent environ <strong>{{ ra.ugb|n(0) }} UGB</strong> (unités gros bétail : une vache laitière vaut 1 UGB, une brebis 0,15 environ).
+      Pour les abreuver, il faut aujourd'hui environ <strong>{{ ra.total_m3|mill(1) }} millions de m³ d'eau par an</strong>, dont {{ ra.total_ete_m3|mill(1) }} entre mai et octobre, quand les rivières sont basses.
+      En {{ f.horizon }}, les étés seront plus chauds d'environ {{ f.rechauffement_ete_c|n(1) }} °C (trajectoire TRACC) : les animaux boiront environ {{ f.hausse_pct|n(0) }} % de plus l'été, soit {{ fra.total_m3|mill(1) }} millions de m³ par an.
+      Environ {{ (a.part_reseau_aep*100)|n(0) }} % de cette eau viendrait du réseau d'eau potable (hypothèse à vérifier auprès des syndicats d'eau).</p>
+    <p class="fr-text--xs">Cheptel : {{ ra.source }}. {{ ra.methode }} {% if ra.echelle == 'EPCI' %}{{ ra.secret }} catégories d'animaux par EPCI sont sous secret et non comptées ; estimation à l'échelle des EPCI, à remplacer par les données communales si la DRAAF les fournit.{% else %}{{ ra.secret }} communes sur {{ ra.communes }} sont sous secret pour les UGB.{% endif %}
+      Têtes : bovins {{ ra.tetes.bovins|n(0) }} (dont vaches laitières {{ ra.tetes.vaches_laitieres|n(0) }}, allaitantes {{ ra.tetes.vaches_allaitantes|n(0) }}), ovins {{ ra.tetes.ovins|n(0) }}, caprins {{ ra.tetes.caprins|n(0) }}.
+      Consommation : {{ calc.ctx.hyp.get('elevage.litres_ugb_jour_ete', 60)|n(0) }} litres par UGB et par jour l'été, {{ calc.ctx.hyp.get('elevage.litres_ugb_jour_hiver', 40)|n(0) }} l'hiver ; +3 % par °C de réchauffement estival (hypothèses « Élevage » du registre).</p>
+    {% else %}
+    <p class="fr-text--sm">Les élevages des exploitations types comptent environ <strong>{{ a.ugb_total|n(0) }} UGB</strong> (unités gros bétail, estimées à partir du fourrage consommé).
+      Pour les abreuver, il faut aujourd'hui environ <strong>{{ a.total_m3|mill(1) }} millions de m³ d'eau par an</strong>, dont {{ a.total_ete_m3|mill(1) }} entre mai et octobre.
+      En {{ f.horizon }}, avec des étés plus chauds d'environ {{ f.rechauffement_ete_c|n(1) }} °C (trajectoire TRACC), ce serait {{ f.total_m3|mill(1) }} millions de m³ par an (+{{ f.hausse_pct|n(0) }} % l'été).
+      Environ {{ (a.part_reseau_aep*100)|n(0) }} % viendrait du réseau d'eau potable (hypothèse). <em>Le cheptel du recensement agricole 2020 n'est pas encore extrait pour ce territoire.</em></p>
+    {% endif %}
+    {% call m.depliant("Détail par exploitation type", "cheptel estimé à partir du fourrage des types") %}
+    <div class="fr-table tableau-compact fr-mb-0"><table><caption class="fr-sr-only">Abreuvement par type</caption>
       <thead><tr><th>Type</th><th class="num">Exploitations</th><th class="num">UGB par exploitation</th><th class="num">m³/an par exploitation (aujourd'hui)</th><th class="num">{{ f.horizon }}</th><th class="num">Total (Mm³/an)</th></tr></thead>
       <tbody>{% for x in a.types %}{% set y = f.types[loop.index0] %}<tr><td>{{ x.id }} {{ x.court }}</td><td class="num">{{ x.n|n(0) }}</td><td class="num">{{ x.ugb|n(0) }}</td><td class="num">{{ x.m3_expl|n(0) }}</td><td class="num">{{ y.m3_expl|n(0) }}</td><td class="num">{{ x.total|mill(2) }}</td></tr>{% endfor %}</tbody></table></div>
-    <p class="fr-text--xs fr-mb-0"><strong>Calcul provisoire</strong> : cheptel déduit du besoin en fourrage des ateliers, consommations par saison, hausse de 3 % par °C de réchauffement estival
-      (hypothèses « Élevage » du registre, toutes à remplacer). Données à obtenir : cheptel par type et par commune (RA 2020, BDNI), mois en estive, consommations par catégorie et par saison (Idele),
-      origine de l'eau (réseau, forage, source, cours d'eau), relation consommation – THI et températures et humidités futures (DRIAS).</p>
+    <p class="fr-text--xs fr-mb-0 fr-mt-1w">Les types ne couvrent qu'une partie des élevages ({{ a.ugb_total|n(0) }} UGB{% if ra %} contre {{ ra.ugb|n(0) }} au recensement{% endif %}). Restent à obtenir : mois en estive,
+      consommations par catégorie et par saison (Idele), origine de l'eau (réseau, forage, source, cours d'eau), relation consommation – indice température-humidité (DRIAS).</p>
+    {% endcall %}
   </section>{% endif %}
 
 {# =================================================================== 2. SANS PROJET #}
@@ -268,9 +362,9 @@
         <div class="fr-select-group"><label class="fr-label" for="ref-cadre">Cadre d'analyse {{ m.source("Long terme : 40 ans, comme le recommande le guide (p. 33). Programme sur 5 ou 10 ans : état en fin de programme, valeur résiduelle des investissements non amortis comptée en fin de période.") }}</label>
           <select class="fr-select" id="ref-cadre" name="cadre" {% if not PEUT_MODIFIER %}disabled{% endif %}>{% for k, v in cadres.items() %}<option value="{{ k }}" {% if k == (e.reference.cadre or 'long') %}selected{% endif %}>{{ v[0] }}</option>{% endfor %}</select></div>
         <div class="fr-select-group"><label class="fr-label" for="ref-horizon">Horizon</label>
-          <select class="fr-select" id="ref-horizon" name="horizon" {% if not PEUT_MODIFIER %}disabled{% endif %}>{% for h in data.horizons if h not in ('2025', '2031', '2036') %}<option value="{{ h }}" {% if h == e.reference.horizon %}selected{% endif %}>{{ h }}</option>{% endfor %}</select></div>
+          <select class="fr-select" id="ref-horizon" name="horizon" {% if not PEUT_MODIFIER %}disabled{% endif %}>{% for h in data.horizons if h == '2050' %}<option value="{{ h }}" {% if h == e.reference.horizon %}selected{% endif %}>{{ h }}</option>{% endfor %}</select></div>
         {% set x = sel.climat %}<div class="fr-select-group"><label class="fr-label" for="ref-climat">{{ x[0] }} {{ m.source(data.trajectoires_note) }}</label>
-          <select class="fr-select" id="ref-climat" name="climat" {% if not PEUT_MODIFIER %}disabled{% endif %}>{% for o in x[1] %}<option value="{{ o.id }}" {% if o.id == e.reference.climat %}selected{% endif %}>{{ o.libelle }}</option>{% endfor %}</select></div>
+          <select class="fr-select" id="ref-climat" name="climat" {% if not PEUT_MODIFIER %}disabled{% endif %}>{% for o in x[1] if o.id == 'central' %}<option value="{{ o.id }}" selected>{{ o.libelle }}</option>{% endfor %}</select></div>
       </div>
       <div class="fr-col-12 fr-col-md-4">
         {% for cle, note in [('structures', data.structures_note), ('marche', data.marches_note), ('intrants', data.intrants_note)] %}{% set x = sel[cle] %}
@@ -290,18 +384,7 @@
     </div>
   </form>
 
-  <section class="cadre-methodo fr-mb-3w" aria-labelledby="t-methodo">
-    <h2 id="t-methodo" class="fr-h6 fr-mb-1w">Cadre méthodologique</h2>
-    <p class="fr-text--sm fr-mb-1v">Le scénario sans projet n'est pas « rien ne change » : le climat se réchauffe, les volumes prélevables baissent comme le prévoit la réglementation,
-      les prix évoluent et les exploitations s'adaptent d'elles-mêmes (assolements, nombre d'exploitations). TERRITEAU simule chaque exploitation type avec ces hypothèses,
-      une année sèche, moyenne et humide, puis additionne. Tous les scénarios avec projet sont comparés à ce scénario sans projet, jamais à la situation actuelle (guide p. 22).</p>
-  </section>
 
-  {% if g_traj %}{% call m.depliant("Le scénario sans projet selon la trajectoire climatique", "valeur ajoutée de 2025 à 2050 pour les trois trajectoires", id="d-trajectoires") %}
-    <div class="graphe-bnpe">{{ m.graphe(g_traj, 'Valeur ajoutée selon la trajectoire climatique') }}</div>
-    <p class="fr-text--xs fr-mt-1w fr-mb-0">Scénario sans projet, moyenne des années sèche, médiane et humide. Trait plein : trajectoire retenue.
-      Les scénarios sont toujours comparés à un scénario sans projet calculé avec les <strong>mêmes</strong> hypothèses de climat et de prix.</p>
-  {% endcall %}{% endif %}
 
   {% call m.depliant("Hypothèses", "paramètres, valeurs, sources ; modifiables par le PTGE", id="d-hypotheses") %}
     <p class="fr-text--xs">Valeurs par défaut : table commune à tous les PTGE dans Grist (Hypotheses_ref), chacune avec sa source. Un PTGE peut retenir une autre valeur :
@@ -384,80 +467,62 @@
   <div class="fr-notice fr-notice--info fr-mb-3w"><div class="fr-container"><div class="fr-notice__body"><p class="fr-notice__title fr-text--sm">
     Les scénarios ne prédisent pas l'avenir : ils servent à tester collectivement des hypothèses et ne fixent pas les droits à l'eau.</p></div></div></div>
 
-  {% call m.depliant("Catalogue des leviers", leviers|length ~ " leviers : gain en eau, coûts, sources") %}
-    {% for l in leviers %}{% set lit = litterature.get(l.id, {}) %}{% set loc = locaux.get(l.id) %}
-    <details class="levier">
-      <summary><strong>{{ l.libelle }}</strong> <span class="fr-text--xs">{{ l.famille }}</span>
-        {% if lit.gain %}<span class="fr-badge fr-badge--sm fr-badge--info fr-ml-1w">{{ lit.gain.bas }}–{{ lit.gain.haut }} % d'eau</span>{% endif %}
-        {% if lit.manque %}<span class="fr-badge fr-badge--sm fr-badge--warning fr-ml-1w">{{ lit.manque|length }} référence{{ 's' if lit.manque|length > 1 }} manquante{{ 's' if lit.manque|length > 1 }}</span>{% endif %}
-        {% if loc %}<span class="fr-badge fr-badge--sm fr-badge--new fr-ml-1w">donnée locale</span>{% endif %}</summary>
-      <div class="levier-corps">
-        <p class="fr-text--sm fr-mb-1v"><strong>Eau.</strong> {{ l.hydro }}</p>
-        <p class="fr-text--sm fr-mb-1v"><strong>Agronomie.</strong> {{ l.agro }}</p>
-        <p class="fr-text--sm fr-mb-1w"><strong>Économie.</strong> {{ l.eco }}</p>
-        <div class="levier-fiche">
-          <div class="levier-bloc"><p class="levier-bloc-titre">Effet retenu dans TERRITEAU</p>
-            {% if l.effet %}<dl class="levier-dl">{% for k, v in l.effet.items() %}{% set x = param_levier(k, v) %}<div><dt>{{ x[0] }}</dt><dd>{{ x[1] }}</dd></div>{% endfor %}</dl>
-            {% else %}<p class="fr-text--sm fr-mb-0">Calculé par le modèle (assolement, volumes, rendements).</p>{% endif %}
-            <p class="levier-bloc-titre fr-mt-1w">Économie d'eau dans la littérature {{ m.source(lit.source_gain or "Aucune référence trouvée pour l'instant.", "Source") }}</p>
-            <p class="fr-text--sm fr-mb-0">{% if lit.gain %}{{ lit.gain.bas }} à {{ lit.gain.haut }} % <span class="fr-text--xs">(valeur centrale {{ lit.gain.centre }} %)</span>{% else %}<span class="a-renseigner">référence à trouver</span>{% endif %}</p>
-            {% if lit.gain_note %}<p class="fr-text--xs fr-mb-0">{{ lit.gain_note }}</p>{% endif %}</div>
-          <div class="levier-bloc"><p class="levier-bloc-titre">Coûts retenus {{ m.source(lit.source_cout or l.source or "Source à préciser.", "Source des coûts") }}</p>
-            {% if l.couts %}<dl class="levier-dl">{% for k, v in l.couts.items() %}{% set x = param_levier(k, v) %}<div><dt>{{ x[0] }}</dt><dd>{{ x[1] }}</dd></div>{% endfor %}</dl>
-            {% else %}<p class="fr-text--sm fr-mb-0">Pas de coût direct.</p>{% endif %}
-            {% if lit.cout %}<p class="fr-text--xs fr-mb-0">Littérature : {{ lit.cout }}</p>{% endif %}</div>
-          <div class="levier-bloc"><p class="levier-bloc-titre">Réglages par défaut dans un scénario</p>
-            {% if l.parametres %}<dl class="levier-dl">{% for k, v in l.parametres.items() %}{% set x = param_levier(k, v) %}<div><dt>{{ x[0] }}</dt><dd>{{ x[1] }}</dd></div>{% endfor %}</dl>{% endif %}
-            <p class="levier-bloc-titre fr-mt-1w">Financeurs</p><p class="fr-text--sm fr-mb-1v">{{ l.financeurs or 'à préciser' }}</p>
-            <p class="levier-bloc-titre">Conditions</p><p class="fr-text--sm fr-mb-0">{{ l.conditions or 'à préciser' }}</p></div>
+  <section class="fr-mb-4w" aria-labelledby="t-catalogue">
+    <h2 id="t-catalogue" class="fr-h4 fr-mb-1v">Catalogue des leviers et des actions</h2>
+    <p class="fr-text--sm">Types d'actions du catalogue national (Grist), rangés par domaine. Cliquez sur une action pour lire ses coûts, ses économies d'eau,
+      ses effets économiques, ses financeurs et les fiches-actions du programme du PTGE qui s'y rattachent. Les actions simulées par le modèle s'appuient sur un levier,
+      que l'animateur peut adapter au PTGE.</p>
+    {% for dom in catalogue %}
+    <div class="cat-domaine">
+      <h3 class="cat-domaine-titre"><span class="{{ dom.icone }}" aria-hidden="true"></span> {{ dom.libelle }} <span class="fr-text--xs">{{ dom.description }} · {{ dom.fiches|length }}</span></h3>
+      <div class="cat-grille" role="tablist" aria-label="{{ dom.libelle }}">
+        {% for f in dom.fiches %}
+        <button type="button" class="cat-carte" role="tab" aria-selected="false" aria-controls="fiche-{{ f.id }}" data-fiche="{{ f.id }}">
+          <span class="{{ dom.icone }} cat-icone" aria-hidden="true"></span>
+          <span class="cat-nom">{{ f.libelle }}</span>
+          <span class="cat-type">{% if f.levier %}simulé par le modèle{% elif f.type == 'action' %}action {{ f.code }}{% else %}non simulé{% endif %}{% if f.actions_locales %} · {{ f.actions_locales|length }} action{{ 's' if f.actions_locales|length > 1 }} du programme{% endif %}{% if f.manques %} · <span class="cat-alerte">à compléter</span>{% endif %}</span>
+        </button>
+        {% endfor %}
+      </div>
+      {% for f in dom.fiches %}
+      <div class="cat-fiche" id="fiche-{{ f.id }}" role="tabpanel" hidden>
+        <h4 class="fr-h6 fr-mb-1v">{{ f.libelle }}</h4>
+        <p class="fr-text--xs fr-mb-1w">{{ f.nature }} · {{ f.origine }}{% if f.maitre_ouvrage %} · maître d'ouvrage : {{ f.maitre_ouvrage }}{% endif %}{% if f.levier_lie %} · simulée par le levier « {{ f.levier_lie }} »{% endif %}</p>
+        {% for lib, txt in f.description if txt %}<p class="fr-text--sm fr-mb-1v"><strong>{{ lib }}.</strong> {{ txt }}</p>{% endfor %}
+        <div class="levier-fiche fr-mt-1w">
+          <div class="levier-bloc"><p class="levier-bloc-titre">Coûts {{ m.source(f.source_cout or "Source à préciser.", "Source des coûts") }}</p>
+            <dl class="levier-dl">{% for lib, v in f.couts %}<div><dt>{{ lib }}</dt><dd>{{ v }}</dd></div>{% endfor %}</dl>
+            {% if f.cout_litt %}<p class="fr-text--xs fr-mb-0">Littérature : {{ f.cout_litt }}</p>{% endif %}</div>
+          <div class="levier-bloc"><p class="levier-bloc-titre">Économies d'eau {{ m.source(f.source_eau or "Aucune référence trouvée pour l'instant.", "Source") }}</p>
+            {% if f.eau %}<p class="fr-text--sm fr-mb-1v">{{ f.eau }}</p>{% endif %}
+            <dl class="levier-dl">{% for lib, v in f.eau_effet %}<div><dt>{{ lib }}</dt><dd>{{ v }}</dd></div>{% endfor %}</dl></div>
+          <div class="levier-bloc"><p class="levier-bloc-titre">Effets économiques</p>
+            {% for x in f.eco %}<p class="fr-text--sm fr-mb-1v">{{ x }}</p>{% else %}<p class="fr-text--sm fr-mb-1v">Calculés dans la partie 4 quand l'action entre dans un scénario.</p>{% endfor %}
+            {% if f.non_marchand %}<p class="fr-text--xs fr-mb-0 cat-nonmarchand">{{ f.non_marchand }}</p>{% endif %}</div>
+          <div class="levier-bloc"><p class="levier-bloc-titre">Qui peut financer ?</p>
+            <p class="fr-text--sm fr-mb-1v">{{ f.financeurs or 'à préciser' }}</p>
+            {% if f.aide is not none %}<p class="fr-text--xs fr-mb-1v">Taux d'aide retenu : {{ (f.aide*100)|n(0) }} %</p>{% endif %}
+            {% if f.conditions %}<p class="fr-text--xs fr-mb-0">Conditions : {{ f.conditions }}</p>{% endif %}</div>
         </div>
-        {% if lit.manque %}<p class="fr-text--xs fr-mb-1w manque"><strong>Manque de références :</strong> {{ lit.manque|join(' ; ') }}</p>{% endif %}
-        {% if PEUT_MODIFIER %}
-        <ul class="fr-btns-group fr-btns-group--inline-sm fr-btns-group--sm">
-          <li><a class="fr-btn fr-btn--secondary fr-icon-edit-line fr-btn--icon-left" href="{{ url_for('leviers', ouvert=l.id) }}">Modifier (formulaire)</a></li>
-          {% if loc %}<li><form method="post" action="{{ url_for('maj_levier') }}"><input type="hidden" name="id" value="{{ l.id }}"><input type="hidden" name="retablir" value="1">
-            <button class="fr-btn fr-btn--tertiary fr-icon-refresh-line fr-btn--icon-left">Réinitialiser aux valeurs de référence</button></form></li>{% endif %}
+        {% if f.actions_locales %}
+        <div class="fr-table tableau-compact fr-mt-1w fr-mb-1v"><table><caption class="fr-text--sm">Actions du programme du PTGE rattachées à ce type</caption>
+          <thead><tr><th>Fiche</th><th>Action</th><th>Coût</th><th>Effet sur l'eau</th><th>Financements</th></tr></thead>
+          <tbody>{% for x in f.actions_locales %}<tr><td>{{ x.code }}</td><td>{{ x.intitule }}{% if x.maitre_ouvrage %}<br><span class="fr-text--xs">maître d'ouvrage : {{ x.maitre_ouvrage }}</span>{% endif %}</td>
+            <td>{{ x.cout or 'non chiffré' }}</td><td class="fr-text--xs">{% for lib, v in x.eau %}{{ lib }} {{ v }}{% if not loop.last %} ; {% endif %}{% else %}non quantifié{% endfor %}</td>
+            <td class="fr-text--xs">{{ x.financements or '–' }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+        {% if f.reglages %}<p class="fr-text--xs fr-mt-1w fr-mb-1v">Réglages par défaut dans un scénario : {% for lib, v in f.reglages %}{{ lib|lower }} {{ v }}{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
+        {% if f.manques %}<p class="fr-text--xs manque fr-mb-1v"><strong>À compléter :</strong> {{ f.manques|join(' ; ') }}</p>{% endif %}
+        {% if PEUT_MODIFIER and f.levier %}
+        <ul class="fr-btns-group fr-btns-group--inline-sm fr-btns-group--sm fr-mt-1w">
+          <li><a class="fr-btn fr-btn--secondary fr-icon-edit-line fr-btn--icon-left" href="{{ url_for('leviers', ouvert=f.levier) }}">Adapter au PTGE</a></li>
+          {% if f.local %}<li><form method="post" action="{{ url_for('maj_levier') }}"><input type="hidden" name="id" value="{{ f.levier }}"><input type="hidden" name="retablir" value="1">
+            <button class="fr-btn fr-btn--tertiary fr-icon-refresh-line fr-btn--icon-left">Revenir au référentiel national</button></form></li>{% endif %}
         </ul>{% endif %}
       </div>
-    </details>
+      {% endfor %}
+    </div>
     {% endfor %}
-    {% set manquants = [] %}{% for l in leviers %}{% for x in (litterature.get(l.id, {}).manque or []) %}{% set _ = manquants.append(l.libelle ~ ' : ' ~ x) %}{% endfor %}{% endfor %}
-    {% if manquants %}<div class="manques-refs fr-mt-2w"><p class="fr-text--sm fr-mb-1v"><strong>Ce qui manque de références ({{ manquants|length }})</strong></p>
-      <ul class="fr-text--xs">{% for x in manquants %}<li>{{ x }}</li>{% endfor %}</ul></div>{% endif %}
-  {% endcall %}
-
-  {% if ACTIONS_PROGRAMME %}{% set n_act = namespace(n=0, nc=0, c=0) %}{% for axe, acts in ACTIONS_PROGRAMME %}{% for a in acts %}{% set n_act.n = n_act.n + 1 %}{% if not a.cout and not a.traduite %}{% set n_act.nc = n_act.nc + 1 %}{% endif %}{% set n_act.c = n_act.c + (a.cout or 0) %}{% endfor %}{% endfor %}
-  {% call m.depliant("Catalogue des actions du programme", n_act.n ~ " actions, dont hors agriculture : eau potable, industrie, gouvernance, observatoires, canal, cours d'eau") %}
-    <p class="fr-text--sm">Le PTGE ne se limite pas à l'agriculture. Chaque action peut être ajoutée à un scénario (formulaire du scénario, « Actions du programme »).
-      Les actions agricoles sont simulées par leur levier ; les autres entrent par leur coût (livrable, moyenne des hypothèses basse et haute, aides plafonnées à 80 %)
-      et leur effet annoncé sur le déficit au point nodal. Coût total {{ (n_act.c/1e6)|n(1) }} M€ ; {{ n_act.nc }} action{{ 's' if n_act.nc > 1 }} sans coût chiffré.</p>
-    {% for axe, acts in ACTIONS_PROGRAMME %}
-    <h3 class="fr-h6 fr-mt-2w fr-mb-1v">{{ axe }}</h3>
-    {% for a in acts %}
-    <details class="levier">
-      <summary><strong>{{ a.code }} · {{ a.intitule }}</strong> <span class="fr-text--xs">{{ a.sous_axe }}</span>
-        {% if a.traduite %}<span class="fr-badge fr-badge--sm fr-badge--info fr-ml-1w">levier {{ a.levier }}</span>{% else %}<span class="fr-badge fr-badge--sm fr-ml-1w">coût et effet du livrable</span>{% endif %}
-        {% if not a.cout %}<span class="fr-badge fr-badge--sm fr-badge--warning fr-ml-1w">non chiffrée</span>{% endif %}</summary>
-      <div class="levier-corps"><div class="levier-fiche">
-        <div class="levier-bloc"><p class="levier-bloc-titre">Nature</p><dl class="levier-dl">
-          <div><dt>Usage concerné</dt><dd>{{ a.usage or '–' }}</dd></div><div><dt>Nature</dt><dd>{{ a.nature }}</dd></div><div><dt>Avancement</dt><dd>{{ a.avancement }}</dd></div></dl></div>
-        <div class="levier-bloc"><p class="levier-bloc-titre">Coût (livrable, € HT)</p><dl class="levier-dl">
-          <div><dt>Hypothèse basse</dt><dd>{{ a.cout_bas|n(0) if a.cout_bas is not none else '–' }} €</dd></div><div><dt>Hypothèse haute</dt><dd>{{ a.cout_haut|n(0) if a.cout_haut is not none else '–' }} €</dd></div>
-          <div><dt>Taux d'aide (plafonné)</dt><dd>{{ (a.taux_aide*100)|n(0) }} %</dd></div></dl>
-          {% if a.financements %}<p class="fr-text--xs fr-mb-0">{% for f in a.financements %}{{ f[0] }} {{ (f[1]*100)|n(0) }} %{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}</div>
-        <div class="levier-bloc"><p class="levier-bloc-titre">Effet annoncé sur l'eau</p><dl class="levier-dl">
-          {% if a.eco_annuelle_m3 %}<div><dt>Économie annuelle</dt><dd>{{ a.eco_annuelle_m3|mill(2) }} Mm³</dd></div>{% endif %}
-          {% if a.eco_etiage_m3 %}<div><dt>Économie à l'étiage</dt><dd>{{ a.eco_etiage_m3|mill(2) }} Mm³</dd></div>{% endif %}
-          {% if a.stock_m3 %}<div><dt>Stock mobilisé</dt><dd>{{ a.stock_m3|mill(2) }} Mm³</dd></div>{% endif %}
-          {% if a.effet_deficit_m3 %}<div><dt>Baisse du déficit au point nodal</dt><dd>{{ a.effet_deficit_m3|mill(2) }} Mm³</dd></div>{% endif %}
-          {% if not (a.eco_annuelle_m3 or a.eco_etiage_m3 or a.stock_m3 or a.effet_deficit_m3) %}<div><dt>Effet</dt><dd>non quantifié</dd></div>{% endif %}</dl></div>
-      </div>
-      <p class="fr-text--xs fr-mb-1v"><strong>Maître d'ouvrage :</strong> {{ a.maitre_ouvrage or 'à préciser' }}</p>
-      {% if a.commentaire %}<p class="fr-text--xs fr-mb-0">{{ a.commentaire }}</p>{% endif %}</div>
-    </details>
-    {% endfor %}{% endfor %}
-  {% endcall %}
-  {% endif %}
+  </section>
 
   <section class="fr-mt-3w" aria-labelledby="t-scen">
     <h2 id="t-scen" class="fr-h4 fr-mb-1v">Les scénarios</h2>
@@ -615,7 +680,8 @@
       <thead><tr><th>Action</th><th class="num">Coût public actualisé (M€)</th><th class="num">Coût annuel complet (M€/an)</th><th class="num">Eau gagnée (Mm³/an)</th><th class="num">€ par m³</th><th class="num">VAN économique (M€)</th><th class="num">VAN financière des irrigants (M€)</th><th>Cas du guide (p. 31)</th><th class="num">Aide qui équilibre leur FNTA</th></tr></thead>
       <tbody>{% for x in effets.leviers %}{% set q = x.quadrant %}<tr><td>{{ x.libelle }}</td><td class="num">{{ (x.cout_public/1e6)|n(2) }}</td><td class="num">{{ (x.cout_annuel/1e6)|n(2) }}</td><td class="num">{{ (x.vol_gagne/1e6)|n(2) }}</td>
         <td class="num">{{ x.cout_m3|n(2) if x.cout_m3 is not none else '–' }}</td><td class="num">{{ (x.van_eco/1e6)|n(1, True) }}</td><td class="num">{{ (x.van_privee/1e6)|n(1, True) }}</td>
-        <td>{% if q %}<span class="fr-badge fr-badge--sm fr-badge--{{ {'1': 'success', '2': 'info', '3': 'warning', '4': 'error'}[q.cas] }}">{{ q.cas }}. {{ q.libelle }}</span>{% endif %}</td>
+        <td>{% if q %}<span class="fr-badge fr-badge--sm fr-badge--{{ {'1': 'success', '2': 'info', '3': 'warning', '4': 'error'}[q.cas] }}">{{ q.cas }}. {{ q.libelle }}</span>{% endif %}
+          {% if x.id in NON_MARCHANDS %}<br><span class="fr-text--xs">sur les seuls effets marchands {{ m.source(NON_MARCHANDS[x.id], "Bénéfices non marchands") }}</span>{% endif %}</td>
         <td class="num">{% if x.aide_equilibre_irrigants is not none %}{{ (x.aide_equilibre_irrigants*100)|n(0) }} %{% else %}–{% endif %}</td></tr>{% endfor %}</tbody></table></div>
     <p class="fr-text--xs">Cas du guide : souhaitable (VAN économique ≥ 0) et rentable (VAN financière des irrigants ≥ 0) = 1 réalisable ; souhaitable non rentable = 2 à aider ;
       rentable non souhaitable = 3 à dissuader ; ni l'un ni l'autre = 4 non réalisable. L'aide d'équilibre est le taux d'aide aux investissements des exploitants qui annule leur FNTA (annexe 6).</p>
@@ -693,8 +759,6 @@
           Résilience : revenu agricole total en année sèche 1 sur 10.</li>
         <li><strong>Couleur</strong> : score de 0 à 1 calculé critère par critère entre les scénarios comparés (le moins bon = 0, le meilleur = 1, interpolation
           linéaire ; inversé quand « plus bas = mieux »). Le score dépend donc des scénarios comparés : ajouter un scénario peut changer les couleurs.</li>
-        <li><strong>Classement d'un collège</strong> : moyenne des scores pondérée par les poids du collège (0 à 3). <em>Les poids actuels sont génériques,
-          repris du démonstrateur : ils sont à remplacer par ceux des acteurs du PTGE</em> (ou par la pondération du COPIL ci-dessous).</li>
         <li><strong>Non dominé</strong> : aucun autre scénario n'est au moins aussi bon sur tous les critères et meilleur sur un. Ce test n'utilise aucun poids.</li>
       </ol>
       <p class="fr-text--xs fr-mb-0">Aucun score global n'est calculé : la matrice éclaire la discussion et ne remplace ni la VAN ni le débat (guide INRAE, chap. 4).</p>
@@ -704,14 +768,6 @@
       <tbody>{% for cid, lib, sens, u in CRITERES %}<tr><td>{{ lib }} <span class="fr-text--xs">({{ u }}, {{ 'plus haut = mieux' if sens > 0 else 'plus bas = mieux' }})</span></td>
         {% for sid in ids_amc %}{% set sc_ = calc.amc.scores[sid][cid] %}<td class="num" style="background: rgba(24,117,60,{{ (sc_*0.35)|round(2) }})" title="score {{ sc_|n(2) }}">{{ calc.amc.valeurs[sid][cid]|n(2 if calc.amc.valeurs[sid][cid]|abs < 100 else 0) }}</td>{% endfor %}</tr>{% endfor %}
         <tr><td><strong>Non dominé</strong></td>{% for sid in ids_amc %}<td class="num">{{ 'oui' if sid in calc.amc.non_domines else 'non' }}</td>{% endfor %}</tr></tbody></table></div>
-    <div class="fr-grid-row fr-grid-row--gutters">
-      {% for c in colleges %}{% set cl = calc.amc.classements[c.id] %}
-      <div class="fr-col-12 fr-col-md-6 fr-col-lg-3"><div class="panneau" style="height:100%">
-        <h3 class="fr-h6">{{ c.libelle }}</h3>
-        <ol class="fr-text--sm">{% for sid in cl.ordre %}<li>{{ sid }} – {{ noms.get(sid, sid) }} <span class="fr-text--xs">({{ cl.notes[sid]|n(2) }})</span></li>{% endfor %}</ol>
-        <p class="fr-text--xs fr-mb-0">Poids : {% for k, v in c.poids.items() %}{{ k }} {{ v }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
-      </div></div>{% endfor %}
-    </div>
   </section>
 
   {# --- effets qualitatifs et externalités non marchandes --- #}
@@ -789,17 +845,6 @@
     </section></div>
   </div>
 
-  {% if fnta %}
-  <section class="panneau fr-mb-3w" aria-labelledby="t-fnta">
-    <h2 id="t-fnta" class="fr-h6 fr-mb-1w">Les irrigants y gagnent-ils ? {{ m.source(EXPL_ECO.van_privee, "FNTA des irrigants") }}</h2>
-    {% set cfg = {"type": "bar", "data": {"labels": fnta|map(attribute='id')|list, "datasets": [{"data": fnta|map(attribute='v')|map('mega')|list,
-                  "backgroundColor": fnta|map(attribute='id')|map('couleur_sid')|list}]},
-                  "options": {"responsive": true, "aspectRatio": 3, "plugins": {"legend": {"display": false}}, "scales": {"y": {"title": {"display": true, "text": "M€ actualisés"}}}}} %}
-    <div class="graphe-bnpe"><canvas data-graph="{{ cfg|tojs }}" role="img" aria-label="FNTA des irrigants : {% for x in fnta %}{{ x.id }} {{ (x.v/1e6)|n(1, True) if x.v is not none else '–' }} M€{% if not loop.last %}, {% endif %}{% endfor %}"></canvas></div>
-    {% set gr = groupes|selectattr('titre', 'equalto', 'Conditions pour un flux net de trésorerie actualisé positif')|first %}
-    {% if gr %}<ul class="fr-text--sm fr-mt-1w fr-mb-0">{% for r in gr.grille.rangs %}<li><strong>{{ r[0] }}</strong> : {{ r[2] }}{% if r[3] %} (tarif d'équilibre de la retenue {{ r[3] }} €/m³){% endif %}</li>{% endfor %}</ul>{% endif %}
-  </section>
-  {% endif %}
 
   {% for gr in groupes if gr.grille and gr.titre != 'Conditions pour un flux net de trésorerie actualisé positif' %}
   {% call m.depliant(gr.titre, (gr.grille.rangs|length) ~ " ligne" ~ ('s' if gr.grille.rangs|length > 1 else '')) %}{{ table_grille(gr) }}

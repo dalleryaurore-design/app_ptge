@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block titre %}Compte rendu – {{ se.titre }}{% endblock %}
+{% block contenu %}
+<div class="fr-container fr-mt-4w compte-rendu">
+  <div class="no-print">{{ m.fil([('Animation', url_for('animation')), ('Compte rendu', None)]) }}</div>
+  <p class="fr-text--sm fr-mb-0">{{ st.titre }} · {{ se.date }}{% if se.compte_rendu_valide %} · <strong>compte rendu validé</strong>{% else %} · projet de compte rendu{% endif %}</p>
+  <h1 class="fr-h3">{{ se.titre }}</h1>
+
+  <h2 class="fr-h5">1. Objet et participants</h2>
+  <p>{{ cr.objet or st.objectif }}</p>
+  <p class="fr-text--sm"><strong>Participants :</strong> {% for c in cr.participants %}{{ lib_col.get(c, c) }}{% if not loop.last %}, {% endif %}{% endfor %}{% if cr.participants_libre %}{% if cr.participants %}, {% endif %}{{ cr.participants_libre }}{% endif %}{% if not cr.participants and not cr.participants_libre %}non renseignés{% endif %}.</p>
+  {% if cr.sujets %}<p class="fr-text--sm fr-mb-1v"><strong>Sujets à arbitrer :</strong></p><ul class="fr-text--sm">{% for s in cr.sujets %}<li>{{ s }}</li>{% endfor %}</ul>{% endif %}
+
+  <h2 class="fr-h5">2. Scénarios examinés et variantes testées</h2>
+  <ul class="fr-text--sm">{% for i, n in cr.scenarios %}<li>{{ i }} {{ n }}</li>{% endfor %}
+    {% for i, n, p in cr.variantes %}<li>Variante {{ i }} {{ n }} (à partir de {{ p }}), exploratoire</li>{% endfor %}</ul>
+
+  <h2 class="fr-h5">3. Points d'accord et de désaccord</h2>
+  <div class="fr-grid-row fr-grid-row--gutters">
+    <div class="fr-col-12 fr-col-md-6"><p class="fr-text--sm fr-mb-1v"><strong>Accords</strong></p><ul class="fr-text--sm">{% for x in cr.accords %}<li>{{ x }}</li>{% else %}<li>aucun noté</li>{% endfor %}</ul></div>
+    <div class="fr-col-12 fr-col-md-6"><p class="fr-text--sm fr-mb-1v"><strong>Désaccords</strong></p><ul class="fr-text--sm">{% for x in cr.desaccords %}<li>{{ x }}</li>{% else %}<li>aucun noté</li>{% endfor %}</ul></div>
+  </div>
+  {% if cr.corrections %}<p class="fr-text--sm fr-mb-1v"><strong>Corrections et hypothèses contestées</strong></p>
+  <ul class="fr-text--sm">{% for x in cr.corrections %}<li>{{ x.description }}{% if x.argument %} ({{ x.argument }}){% endif %} : {{ x.statut|lower }}</li>{% endfor %}</ul>{% endif %}
+
+  <h2 class="fr-h5">4. Décisions prises</h2>
+  <ul class="fr-text--sm">{% for x in cr.decisions %}<li>{{ x.description }} <span class="fr-text--xs">({{ x.origine }}, {{ x.date }})</span></li>{% else %}<li>Aucune décision : les propositions ci-dessous restent à valider par l'instance compétente.</li>{% endfor %}</ul>
+  {% if cr.propositions %}<p class="fr-text--sm fr-mb-1v"><strong>Propositions</strong></p>
+  <ul class="fr-text--sm">{% for x in cr.propositions %}<li>{{ x.description }} : {{ x.statut|lower }}</li>{% endfor %}</ul>{% endif %}
+
+  <h2 class="fr-h5">5. Questions restant ouvertes</h2>
+  <ul class="fr-text--sm">{% for x in cr.questions %}<li>{{ x.description }} <span class="fr-text--xs">({{ AN.TYPES_REGISTRE[x.type][0]|lower }}, {{ x.statut|lower }})</span></li>{% else %}<li>aucune</li>{% endfor %}</ul>
+
+  <h2 class="fr-h5">6. Actions, responsables et échéances</h2>
+  <div class="fr-table tableau-compact"><table><caption class="fr-sr-only">Actions</caption>
+    <thead><tr><th>Action</th><th>Responsable</th><th>Échéance</th><th>Statut</th></tr></thead>
+    <tbody>{% for x in cr.actions %}<tr><td>{{ x.description }}</td><td>{{ x.responsable or '–' }}</td><td>{{ x.echeance or '–' }}</td><td>{{ x.statut }}</td></tr>{% else %}<tr><td colspan="4">aucune</td></tr>{% endfor %}</tbody></table></div>
+
+  <div class="no-print fr-mt-3w">
+    <ul class="fr-btns-group fr-btns-group--inline-md">
+      <li><button class="fr-btn fr-btn--secondary fr-icon-printer-line fr-btn--icon-left" onclick="window.print()">Imprimer ou enregistrer en PDF</button></li>
+      <li><a class="fr-btn fr-btn--tertiary" href="{{ url_for('animer', sid=se.id, etape=6) }}">Revenir à la séance</a></li>
+      {% if PEUT_MODIFIER %}<li><form method="post" action="{{ url_for('compte_rendu', sid=se.id) }}">
+        {% if se.compte_rendu_valide %}<button class="fr-btn fr-btn--tertiary">Rouvrir le compte rendu</button>
+        {% else %}<input type="hidden" name="valider" value="1"><button class="fr-btn">Valider le compte rendu</button>{% endif %}</form></li>{% endif %}
+    </ul>
+  </div>
+</div>
+{% endblock %}

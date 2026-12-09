@@ -20,7 +20,7 @@ from __future__ import annotations
 import json
 from typing import Dict, List, Optional
 
-SCHEMA_VERSION = "1.2.0"   # 1.2.0 (07/12/2026) : référentiel de coûts de l'irrigation (v3) ; 1.1.0 (07/12/2026) : programme d'actions, financements, grilles d'aide, bilans hydrologiques
+SCHEMA_VERSION = "1.3.0"   # 1.3.0 (09/12/2026) : catalogue national des actions, financeurs du PTGE, filières décrites ; 1.2.0 (07/12/2026) : référentiel de coûts de l'irrigation (v3) ; 1.1.0 (07/12/2026) : programme d'actions, financements, grilles d'aide, bilans hydrologiques
 
 STATUT_DONNEE = ["observée", "locale", "régionale", "nationale", "estimation", "manquante"]
 STATUT_VALIDATION = ["proposé", "en cours", "validé", "contesté", "à vérifier", "obsolète", "rejeté"]
@@ -303,7 +303,12 @@ T.append(Table("Filieres", "C. Économie agricole", "Filières aval du territoir
     Col("Code", "Text", "Code.", required=True), Col("Libelle", "Text", "Libellé."), Col("Unite", "Text", "Unité de collecte (t, hl…)."),
     Col("Volume_collecte", "Numeric", "Volume collecté (unité)."), Col("Capacite_transformation", "Numeric", "Capacité de transformation."),
     Col("VA_par_unite", "Numeric", "Valeur ajoutée par unité (€)."), Col("Emplois_par_1000", "Numeric", "Emplois pour 1000 unités."),
-    Col("Seuil_viabilite", "Numeric", "Seuil de viabilité (part de la collecte actuelle).")] + meta_donnee("Filieres")))
+    Col("Seuil_viabilite", "Numeric", "Seuil de viabilité (part de la collecte actuelle)."),
+    Col("Niveau", "Choice", "Filière chiffrée par le modèle ou seulement décrite par l'animateur (partie 1 de l'analyse).",
+        choices=["chiffrée par le modèle", "décrite"]),
+    Col("Productions", "Text", "Productions concernées (cultures, ateliers d'élevage)."),
+    Col("Operateurs", "Text", "Opérateurs aval (coopératives, négoces, transformateurs) : organismes, sans nom de personne."),
+    Col("Lien_eau", "Choice", "Dépendance à l'irrigation.", choices=["forte", "moyenne", "faible", "à préciser"])] + meta_donnee("Filieres")))
 T.append(Table("Economie_types", "C. Économie agricole", "Résultats économiques observés ou de référence par type.", formulaire="Références économiques", cols=[
     Col("Type_exploitation", "Ref", "Type.", ref="Types_exploitation"), Col("OTEX", "Text", "OTEX de référence."), Col("Annee", "Int", "Année."),
     Col("Produit", "Numeric", "Produit brut (€)."), Col("Charges", "Numeric", "Charges totales (€)."), Col("Marge_brute", "Numeric", "Marge brute (€)."),
@@ -395,6 +400,7 @@ T.append(Table("Programme_actions", "D. Analyse",
     Col("Nature", "Choice", "Nature de l'action (sert à la traduire dans le moteur).", choices=NATURES_ACTION),
     Col("Usage", "Choice", "Usage principalement concerné.", choices=["irrigation", "eau potable", "industrie", "hydroélectricité", "milieux", "tous usages"]),
     Col("Levier", "Ref", "Levier du moteur TERRITEAU correspondant (vide si aucun).", ref="Leviers"),
+    Col("Type_catalogue", "Ref", "Type d'action du catalogue national.", ref="Catalogue_actions"),
     Col("Maitre_ouvrage", "Text", "Maître(s) d'ouvrage."), Col("Annee_debut", "Int", "Début."), Col("Annee_fin", "Int", "Fin."),
     Col("Cout_bas", "Numeric", "Coût, hypothèse basse (€ HT, sur la durée du programme)."),
     Col("Cout_haut", "Numeric", "Coût, hypothèse haute (€ HT)."),
@@ -415,6 +421,28 @@ T.append(Table("Financements", "D. Analyse", "Plan de financement d'une action :
     Col("Nature_taux", "Choice", "Nature.", choices=["taux maximum potentiel", "taux retenu", "montant acquis"]),
     Col("Dispositif", "Text", "Dispositif d'aide (ex. AEAG 11e programme, PDR Midi-Pyrénées)."),
     Col("Grille", "Ref", "Ligne de la grille d'aide nationale utilisée.", ref="Grilles_aides")] + meta_donnee("Financements")))
+T.append(Table("Financeurs_PTGE", "D. Analyse", "Financeurs associés à la démarche du PTGE (cadrage), saisis par l'animateur.",
+               cle="Nom", cols=[
+    Col("Nom", "Text", "Organisme (ex. Agence de l'eau Adour-Garonne).", required=True),
+    Col("Categorie", "Choice", "Catégorie de financeur.", choices=FINANCEURS),
+    Col("Dispositif", "Text", "Dispositifs ou programmes mobilisables (ex. 12e programme, appel à projets)."),
+    Col("Role", "Text", "Ce qu'il finance dans la démarche (étude, animation, investissements…).")] + meta_donnee("Financeurs_PTGE")))
+DOMAINES_ACTION = ["irrigation", "agronomie", "stockage", "eau_potable", "industrie", "milieux", "gouvernance"]
+T.append(Table("Catalogue_actions", "D. Analyse",
+               "Catalogue national des types d'actions d'un PTGE, par domaine. Les leviers simulés par TERRITEAU y renvoient (colonne Levier) ; "
+               "les actions d'un programme local s'y rattachent (Programme_actions.Type_catalogue).", national=True, cle="Code", cols=[
+    Col("Code", "Text", "Code stable (ex. AEP_FUITES).", required=True), Col("Domaine", "Choice", "Domaine du catalogue.", choices=DOMAINES_ACTION),
+    Col("Libelle", "Text", "Libellé court."), Col("Description", "Text", "Ce que recouvre l'action."),
+    Col("Nature", "Choice", "Nature de l'action.", choices=NATURES_ACTION),
+    Col("Usage", "Choice", "Usage concerné.", choices=["irrigation", "eau potable", "industrie", "hydroélectricité", "milieux", "tous usages"]),
+    Col("Levier", "Ref", "Levier simulé par TERRITEAU (vide si l'action n'est pas encore simulée).", ref="Leviers"),
+    Col("Effet_eau", "Text", "Effet attendu sur l'eau (qualitatif ; les valeurs chiffrées sont dans le levier ou l'action locale)."),
+    Col("Effet_economique", "Text", "Effet économique attendu."),
+    Col("Benefices_non_marchands", "Text", "Bénéfices non monétarisés (carbone, biodiversité, qualité de l'eau…), à noter dans l'analyse multicritère."),
+    Col("Financeurs", "Text", "Financeurs habituels."), Col("Dispositifs", "Text", "Dispositifs d'aide habituels."),
+    Col("Conditions", "Text", "Conditions de réussite ou d'éligibilité."),
+    Col("Source", "Ref", "Source.", ref="Sources"), Col("Source_detail", "Text", "Précision sur la source."),
+    Col("Statut_validation", "Choice", "Statut.", choices=STATUT_VALIDATION), Col("Actif", "Bool", "Proposé dans l'application.")]))
 T.append(Table("Grilles_aides", "D. Analyse", "Grilles d'aide des financeurs (taux maximum par type d'action), pour bâtir les plans de financement.",
                national=True, cols=[
     Col("Financeur", "Choice", "Financeur.", choices=FINANCEURS), Col("Nom_financeur", "Text", "Nom (ex. Agence de l'eau Adour-Garonne)."),

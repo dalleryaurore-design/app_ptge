@@ -159,6 +159,63 @@ SEUILS_RMC = [(1e6, "pas d'analyse économique exigée"), (10e6, "analyse simpli
 REPERES_COUT_ETUDE = "repère du guide : une étude de 200 k€ représente environ 10 €/ha irrigué, 0,7 c€/m³ et 400 €/exploitation (p. 40-41)"
 
 
+# Catégories alignées sur la table Grist Financeurs_PTGE (schema.FINANCEURS)
+FINANCEURS_TYPES = ["Agence de l'eau", "Région", "Département", "État", "FEADER", "autre fonds européen", "intercommunalité",
+                    "maître d'ouvrage", "usagers", "autre"]
+LIENS_EAU = [("forte", "forte : irrigation indispensable (contrat, qualité)"), ("moyenne", "moyenne : irrigation sécurisante"),
+             ("faible", "faible : culture d'adaptation, peu irriguée"), ("à préciser", "à préciser")]
+_HORS_VIGUEUR = ("obsolète", "rejeté")
+# Lecture des lignes Grist du PTGE courant (table -> liste, ou None hors connexion) ; branchée par l'application.
+LECTEUR_GRIST = lambda table: None   # noqa: E731
+
+
+def filieres_ptge(data, etat, grist=None) -> List[Dict[str, Any]]:
+    """Filières du PTGE : celles que le modèle chiffre (jeu de données), puis les filières décrites :
+    lues dans Grist (table Filieres, Niveau « décrite ») si le PTGE y est relié, sinon saisies dans l'application,
+    sinon celles de l'analyse économique du territoire (préremplissage). ``rid`` permet de retirer une ligne."""
+    grist = LECTEUR_GRIST("Filieres") if grist is None else grist
+    out = [{"id": k, "libelle": v["libelle"], "origine": "jeu de données", "niveau": "chiffrée"} for k, v in (data.get("filieres") or {}).items()]
+    g = [r for r in (grist or []) if r.get("Niveau") == "décrite" and r.get("Statut_validation") not in _HORS_VIGUEUR]
+    if g:
+        out += [{"libelle": r.get("Libelle") or r.get("Code"), "cultures": r.get("Productions"), "operateurs": r.get("Operateurs"),
+                 "lien_eau": r.get("Lien_eau"), "source": r.get("Source_detail"), "origine": "Grist", "niveau": "décrite",
+                 "statut": r.get("Statut_validation"), "rid": f"g{r['id']}"} for r in g]
+    elif etat.get("filieres_saisies"):
+        out += [dict(f, origine="saisie", niveau="décrite", rid=str(i)) for i, f in enumerate(etat["filieres_saisies"])]
+    else:
+        out += [dict(f, origine="analyse économique", niveau="décrite", rid=str(i)) for i, f in enumerate(data.get("filieres_decrites") or [])]
+    return out
+
+
+def financeurs_ptge(data, etat, grist=None) -> List[Dict[str, Any]]:
+    """Financeurs associés à la démarche : Grist (table Financeurs_PTGE) si le PTGE y est relié, sinon saisis dans l'application,
+    sinon ceux de l'analyse économique du territoire, sinon ceux du plan de financement du programme adopté."""
+    grist = LECTEUR_GRIST("Financeurs_PTGE") if grist is None else grist
+    g = [r for r in (grist or []) if r.get("Statut_validation") not in _HORS_VIGUEUR]
+    if g:
+        return [{"nom": r.get("Nom"), "type": r.get("Categorie"), "dispositif": r.get("Dispositif"), "source": r.get("Source_detail"),
+                 "origine": "Grist", "statut": r.get("Statut_validation"), "rid": f"g{r['id']}"} for r in g]
+    if etat.get("financeurs"):
+        return [dict(f, origine=f.get("origine") or "saisi", rid=str(i)) for i, f in enumerate(etat["financeurs"])]
+    if data.get("financeurs"):
+        return [dict(f, origine="analyse économique", rid=str(i)) for i, f in enumerate(data["financeurs"])]
+    noms = []
+    try:
+        from moteur import programme as PR
+        import json as _j
+        prog = PR.programme_du_territoire(data)
+        f = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "donnees", "programmes", data.get("programme_fichier") or "")
+        if prog and os.path.isfile(f):
+            for a in _j.load(open(f, encoding="utf-8"))["actions"]:
+                for x in a.get("financements") or []:
+                    nm = x[0] if isinstance(x, (list, tuple)) else (x.get("Financeur") if isinstance(x, dict) else str(x))
+                    if nm and nm not in noms:
+                        noms.append(nm)
+    except Exception:   # noqa: BLE001
+        pass
+    return [{"nom": n, "type": "", "origine": "plan de financement du programme"} for n in noms]
+
+
 def proportionnalite(data, etat, calc, sc_irr) -> Dict[str, Any]:
     act = calc["actuel"]["annees"]["mediane"]
     si = sum(ty["n"] * sum(l["ha"] for l in ty["lignes"] if l["irrigue"]) for ty in act["types"].values())
@@ -168,15 +225,10 @@ def proportionnalite(data, etat, calc, sc_irr) -> Dict[str, Any]:
     montants = {sid: (ev or {}).get("capex") for sid, ev in calc["ev"].items() if ev}
     m_max = max([v for v in montants.values() if v] or [0])
     niveau = next(lib for s, lib in SEUILS_RMC if m_max < s)
-    return {"titre": "Proportionnalité de l'analyse", "lignes": [
-        ("Scénarios avec actions quasi irréversibles (stockage, substitution)", ", ".join(sc_irr) or "aucun", "", None,
-         "analyse approfondie recommandée" if sc_irr else None),
-        ("Montant d'investissement du scénario le plus coûteux", _m(m_max) or None, "M€", 1,
-         f"seuils de l'agence Rhône-Méditerranée-Corse : moins de 1 M€, 1 à 10 M€, plus de 10 M€ → {niveau}"),
-        ("Coût de l'étude économique", ce, "€", 0, None if ce else "à saisir ci-dessous"),
-        ("… par hectare irrigué", ce / si if ce and si else None, "€/ha", 1, REPERES_COUT_ETUDE),
-        ("… par m³ prélevé en un an", ce / vol * 100 if ce and vol else None, "c€/m³", 2, None),
-        ("… par exploitation irrigante", ce / n_irr if ce and n_irr else None, "€", 0, None),
+    return {"id": "proportionnalite", "titre": "Proportionnalité de l'analyse", "lignes": [
+        ("Coût de l'étude économique", ce, "€ HT", 0, None),
+        ("Montant d'investissement du scénario le plus coûteux", _m(m_max) or None, "M€", 1, None),
+        ("Indicateur à définir", "", "", None, None),
     ]}
 
 
@@ -394,24 +446,24 @@ def chiffres(n: int, data: Dict[str, Any], etat: Dict[str, Any], calc: Dict[str,
     if n == 0:
         sc_irr = [sid for sid in ids for s in etat["scenarios"] if s["id"] == sid and any(k in IRREVERSIBLES for k in s.get("leviers", {}))]
         prog = next((s for s in etat["scenarios"] if s.get("origine") == "programme"), None)
+        fil, fin = filieres_ptge(data, etat), financeurs_ptge(data, etat)
         return [
-            {"titre": "Territoire et acteurs", "lignes": [
-                ("Surface du périmètre", ref.get("surface_km2"), "km²", 0, None),
-                ("Communes", ref.get("n_communes"), "", 0, None),
-                ("Sous-bassins", ref.get("n_sous_bassins") or None, "", 0, None),
-                ("Acteurs directement impactés : exploitations agricoles", ref.get("n_exploitations") or None, "", 0, f"{ref.get('n_types')} types"),
-                ("Acteurs indirectement impactés : filières", ref.get("n_filieres") or None, "", 0, None),
-                ("Gestionnaires collectifs (OUGC)", ref.get("n_ougc") or None, "", 0, "; ".join(ref.get("ougc") or [])),
-                ("Financeurs", len({f for s in [prog] if s for f in (s.get("financeurs") or [])}) or None, "", 0, "lus dans le programme d'actions (Grist)"),
+            {"id": "territoire", "titre": "Territoire et acteurs", "tuiles": [
+                ("fr-icon-earth-line", "Surface", ref.get("surface_km2"), "km²", None),
+                ("fr-icon-map-pin-2-line", "Communes", ref.get("n_communes"), "", None),
+                ("fr-icon-drop-line", "Sous-bassins", ref.get("n_sous_bassins") or None, "", None),
+                ("fr-icon-plant-line", "Exploitations agricoles", ref.get("n_exploitations") or None, "", f"{ref.get('n_types')} types"),
+                ("fr-icon-building-line", "Filières", len(fil) or None, "", f"{sum(1 for f in fil if f['niveau'] == 'chiffrée')} chiffrée(s) par le modèle"),
+                ("fr-icon-money-euro-circle-line", "Financeurs", len(fin) or None, "", ", ".join(f["nom"] for f in fin)),
             ]},
             {"titre": "Règles de calcul", "lignes": [
-                ("Année zéro", ctx["annee_zero"], "", None, "paramétrable par PTGE (formulaire ci-dessous)"),
-                ("Durée d'analyse, intérêt général", ctx["duree_analyse"], "ans", 0, "guide : 40 à 50 ans"),
-                ("Taux d'actualisation, intérêt général", ctx["taux_actualisation_collectif"] * 100, "%", 1, "guide : 2,5 %"),
-                ("Durée d'analyse, acteurs privés", ctx["duree_analyse_privee"], "ans", 0, "guide : 15 à 20 ans"),
-                ("Taux d'actualisation, acteurs privés", ctx["taux_actualisation_prive"] * 100, "%", 1, "guide : 6 à 10 %"),
+                ("Année zéro", ctx["annee_zero"], "", None, None),
+                ("Durée d'analyse, intérêt général", ctx["duree_analyse"], "ans", 0, None),
+                ("Taux d'actualisation, intérêt général", ctx["taux_actualisation_collectif"] * 100, "%", 1, None),
+                ("Durée d'analyse, acteurs privés", ctx["duree_analyse_privee"], "ans", 0, None),
+                ("Taux d'actualisation, acteurs privés", ctx["taux_actualisation_prive"] * 100, "%", 1, None),
                 ("Horizon de la référence", etat["reference"]["horizon"], "", None, None),
-                ("Trajectoire climatique", next((x["libelle"] for x in data["trajectoires_climat"] if x["id"] == etat["reference"]["climat"]), None), "", None, None),
+                ("Trajectoire climatique", "TRACC, horizon 2050 (+2,7 °C en France)", "", None, None),
             ]},
             proportionnalite(data, etat, calc, sc_irr),
         ]
@@ -531,7 +583,7 @@ def a_completer(n: int, data: Dict[str, Any], etat: Dict[str, Any], calc: Dict[s
         6: ["Restitution avec les financeurs, la DDT(M) et la DREAL : à inscrire dans Animation"],
     }[n]
     if n == 0 and not etat.get("cout_etude"):
-        out.insert(0, "Coût de l'étude économique (à saisir ci-dessous)")
+        out.insert(0, "Coût de l'étude économique (à saisir dans « Proportionnalité de l'analyse »)")
     if n == 2 and not data.get("point_nodal"):
         out.insert(0, "Point nodal, DOE et bilan hydrologique (PGE, étude HMUC)")
     if n == 5 and not etat.get("poids_copil"):

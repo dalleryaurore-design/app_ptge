@@ -74,7 +74,15 @@ def nationaux() -> List[Tuple[str, str, list]]:
     src_v3, ref_v3 = referentiel_irrigation()
     sources += [s for s in src_v3 if s["Code_source"] not in {x["Code_source"] for x in sources}]
     return [("Sources", "Code_source", sources), ("Indicateurs", "Code", ind), ("Hypotheses_ref", "Code", hyp), ("Leviers", "Code", lev),
-            ("Referentiel_irrigation", "Code", ref_v3)]
+            ("Referentiel_irrigation", "Code", ref_v3), ("Catalogue_actions", "Code", catalogue_actions())]
+
+
+def catalogue_actions() -> list:
+    """Types d'actions du catalogue national (moteur/catalogue_national.py) ; Levier = code, traduit en référence à l'import."""
+    from moteur.catalogue_national import TYPES
+    return [dict(x, Statut_validation="à vérifier", Actif=True,
+                 Source_detail=x.get("Source_detail") or "Première version TERRITEAU (09/12/2026) : leviers du moteur et fiches-actions du PTGA Garonne Amont 2020")
+            for x in TYPES]
 
 
 BLOCS_V3 = {"equipement": "matériel d'irrigation", "acces": "accès à la ressource", "redevance": "redevance", "energie": "énergie",

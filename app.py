@@ -19,6 +19,8 @@ from urllib.parse import quote
 import os
 import re
 import time
+import secrets
+import urllib.request
 
 from flask import Flask, abort, g, jsonify, redirect, render_template, request, send_file, session, url_for
 
@@ -397,14 +399,146 @@ app.jinja_env.globals["param_levier"] = param_levier
 IRRIGATION = os.path.normpath(os.path.join(ICI, ".."))
 
 
+_LIVRABLES_GRIST: dict = {}     # code PTGE -> (heure, livrables lus dans Grist)
+
+
+def _code_ptge() -> str:
+    """Code national du PTGE affiché : ouvert depuis Grist, sinon celui du catalogue pour le jeu de données courant."""
+    if D().get("_grist"):
+        return D()["_grist"].get("code") or ""
+    pid = D().get("id")
+    return next((p.get("code") or "" for p in R.catalogue() if p.get("donnees") == pid), "")
+
+
+def livrables_courants() -> list:
+    """Livrables du PTGE : Grist fait foi (lu à chaque consultation, cache 5 min), sinon la copie locale du jeu de données.
+    Avant le 09/12/2026, la copie locale était seule lue hors ouverture depuis Grist : un lien ou un fichier ajouté dans Grist
+    n'apparaissait donc pas (bouton « Télécharger l'analyse » en erreur sur le serveur, où la copie locale n'existe pas)."""
+    locaux = D().get("livrables") or []
+    code = _code_ptge()
+    if not (code and Grist.disponible()):
+        return locaux
+    h, lv = _LIVRABLES_GRIST.get(code, (0, None))
+    if lv is None or time.time() - h > 300:
+        try:
+            cl = Grist()
+            p = cl.lire("PTGE", {"Code": [code]})
+            lv = []
+            if p:
+                for r in cl.lire("Livrables", {"PTGE": [p[0]["id"]]}):
+                    pj = r.get("Fichier") or []
+                    pj = [x for x in pj if isinstance(x, int)] if isinstance(pj, list) else []
+                    lv.append({"id": f"g{r['id']}", "type": r.get("Type") or "", "titre": r.get("Titre") or "", "date": r.get("Date"),
+                               "auteur": r.get("Auteur_ou_bureau_etudes") or "", "url": r.get("URL") or "",
+                               "pieces": pj, "fichier": bool(pj), "statut": r.get("Statut") or ""})
+            _LIVRABLES_GRIST[code] = (time.time(), lv)
+        except (ErreurGrist, LookupError, OSError):
+            return locaux
+    if not lv:
+        return locaux
+    # une analyse économique locale sans équivalent dans Grist reste proposée
+    types_g = {x["type"] for x in lv}
+    return lv + [x for x in locaux if x.get("type") not in types_g]
+
+
+_LIGNES_GRIST: dict = {}   # (table, code PTGE) -> (heure, lignes)
+
+
+def _id_ptge_grist(cl, code: str):
+    p = cl.lire("PTGE", {"Code": [code]})
+    return p[0]["id"] if p else None
+
+
+def lignes_grist_ptge(table: str):
+    """Lignes d'une table territoriale Grist pour le PTGE courant (cache 5 min) ; None si Grist n'est pas joignable."""
+    code = _code_ptge()
+    if not (code and Grist.disponible()):
+        return None
+    h, rows = _LIGNES_GRIST.get((table, code), (0, None))
+    if rows is None or time.time() - h > 300:
+        try:
+            cl = Grist()
+            pid = _id_ptge_grist(cl, code)
+            rows = cl.lire(table, {"PTGE": [pid]}) if pid else []
+        except (ErreurGrist, LookupError, OSError, KeyError):
+            return None
+        _LIGNES_GRIST[(table, code)] = (time.time(), rows)
+    return rows
+
+
+def ecrire_grist_ptge(table: str, ajout: dict = None, retirer: int = None) -> bool:
+    """Ajoute une ligne (rattachée au PTGE courant, « à vérifier ») ou passe une ligne en « obsolète » (jamais supprimée).
+    Renvoie False si Grist n'est pas joignable : l'appelant enregistre alors dans l'état local."""
+    code = _code_ptge()
+    if not (code and Grist.disponible()):
+        return False
+    try:
+        cl = Grist()
+        if ajout is not None:
+            pid = _id_ptge_grist(cl, code)
+            if not pid:
+                return False
+            cl.ajouter(table, [dict(ajout, PTGE=pid, Statut_validation="à vérifier", Auteur="TERRITEAU (animateur)", Version=1,
+                                    Date_collecte=time.strftime("%Y-%m-%d"))])
+        if retirer is not None:
+            cl.modifier(table, [{"id": retirer, "Statut_validation": "obsolète"}])
+    except (ErreurGrist, LookupError, OSError, KeyError):
+        return False
+    _LIGNES_GRIST.pop((table, code), None)
+    return True
+
+
+GI.LECTEUR_GRIST = lignes_grist_ptge
+_CATALOGUE_GRIST: dict = {}
+
+
+def catalogue_national():
+    """Types d'actions du catalogue national (table Grist Catalogue_actions, cache 5 min ; copie locale hors connexion)
+    et rattachement des fiches-actions du programme local (Programme_actions.Type_catalogue, sinon copie locale)."""
+    from moteur import catalogue_national as CN
+    types, ratt = CN.TYPES, (CN.RATTACHEMENT if _code_ptge() == "PTGE05009" else {})
+    if not Grist.disponible():
+        return types, ratt
+    h, x = _CATALOGUE_GRIST.get("t", (0, None))
+    if x is None or time.time() - h > 300:
+        try:
+            cl = Grist()
+            lev = {r["id"]: r.get("Code") for r in cl.lire("Leviers")}
+            x = [dict(r, Levier=lev.get(r.get("Levier"))) for r in cl.lire("Catalogue_actions")]
+            _CATALOGUE_GRIST["t"] = (time.time(), x)
+        except (ErreurGrist, LookupError, OSError, KeyError):
+            x = None
+    if x:
+        types = x
+        pa = lignes_grist_ptge("Programme_actions")
+        if pa:
+            code_type = {r["id"]: r.get("Code") for r in x}
+            ratt = {r.get("Code"): code_type.get(r.get("Type_catalogue")) for r in pa if r.get("Type_catalogue")}
+    return types, ratt
+
+
 @app.route("/livrable/<lid>/telecharger")
 def telecharger_livrable(lid):
-    """Fichier d'un livrable : lien public s'il existe, sinon copie locale (dossier Irrigation/ptge, hors dépôt)."""
-    l = next((x for x in D().get("livrables") or [] if x.get("id") == lid), None)
+    """Fichier d'un livrable : lien public, sinon pièce jointe Grist relayée par le serveur (la clé ne quitte jamais le serveur),
+    sinon copie locale (dossier Irrigation/ptge, hors dépôt)."""
+    l = next((x for x in livrables_courants() if str(x.get("id")) == lid), None)
     if not l:
         abort(404)
-    if l.get("url"):
+    if l.get("url", "").startswith(("https://", "http://")):
         return redirect(l["url"])
+    if l.get("pieces") and Grist.disponible():
+        cl = Grist()
+        try:
+            piece = l["pieces"][0]
+            meta = cl.requete("GET", cl.d(f"attachments/{piece}"))
+            req = urllib.request.Request(f"{cl.serveur}/api/{cl.d(f'attachments/{piece}/download')}",
+                                         headers={"Authorization": f"Bearer {cl.cle}"})
+            with urllib.request.urlopen(req, timeout=120) as r:
+                contenu = r.read()
+            nom = meta.get("fileName") or f"{l.get('titre') or 'livrable'}.pdf"
+            return send_file(io.BytesIO(contenu), as_attachment=True, download_name=nom)
+        except (ErreurGrist, OSError):
+            abort(502)
     rel = l.get("fichier_local") or ""
     chemin = os.path.normpath(os.path.join(IRRIGATION, rel))
     if not rel or not chemin.startswith(os.path.join(IRRIGATION, "ptge") + os.sep) or not os.path.isfile(chemin):
@@ -425,7 +559,9 @@ def contexte_global():
             "couleur": couleur, "ANNEES": service.ANNEES, "LIEN_GRIST": lien_grist(), "GRIST_PTGE": D().get("_grist"),
             "UTILISATEUR": session.get("utilisateur"), "ALERTE_GRIST": g.get("alerte_grist"), "GUIDE": GI,
             "REFERENTIEL": Grist.disponible(), "FORMULAIRES": {x["cle"]: x["url"] for x in formulaires()},
-            "PEUT_MODIFIER": connecte(), "CHAMPS_TYPE": R.champs_type, "LIRE_CHAMP": R.lire_champ}
+            "PEUT_MODIFIER": connecte(), "CHAMPS_TYPE": R.champs_type, "LIRE_CHAMP": R.lire_champ,
+            "FINANCEURS": lambda e_: GI.financeurs_ptge(D(), e_), "FINANCEURS_TYPES": GI.FINANCEURS_TYPES, "LIENS_EAU": GI.LIENS_EAU,
+            "FILIERES": lambda e_: GI.filieres_ptge(D(), e_), "NON_MARCHANDS": __import__("moteur.catalogue", fromlist=["x"]).NON_MARCHANDS}
 
 
 def graphique(type_, labels, datasets, horizontal=False, empile=False, titre_y="", legende=True, ratio=2.2, extra=None):
@@ -503,13 +639,11 @@ def accueil():
 # =============================================================================================
 @app.route("/animation")
 def animation():
-    """Suivi de la démarche : fonctions d'animation, avancement par étape, sujets validés ou à discuter, séances."""
+    """Animation : cinq séances types, séances préparées ou tenues, registre unique des suites."""
     e = etat()
-    calc = service.calculer(D(), e)
-    from moteur import ressources_ptge as RP
-    return render_template("animation.html", page="animation", espace="agora", e=e, demarche=etape_demarche(e), RP=RP,
-                           cartes=service.cartes(calc, e), avance=R.avancement(g.ref, e, e["scenarios"], libelle_hyp),
-                           ateliers=textes.ATELIERS)
+    from moteur import animation as AN, ressources_ptge as RP
+    return render_template("animation.html", page="animation", espace="agora", e=e, AN=AN, RP=RP, resume=AN.resume(e),
+                           avance=R.avancement(g.ref, e, e["scenarios"], libelle_hyp))
 
 
 @app.post("/agora/etape")
@@ -633,24 +767,158 @@ def atelier_gestion_action():
 
 @app.route("/agora/preparer")
 def preparer():
+    """Préparation d'une séance : titre, date, objectif, participants, scénarios, indicateurs, sujets à arbitrer."""
     e = etat()
-    choix = request.args.get("type")
-    atelier = next((a for a in textes.ATELIERS if a["id"] == choix), None)
-    return render_template("agora_preparer.html", page="preparer", espace="agora", ateliers=textes.ATELIERS, atelier=atelier,
-                           e=e, demarche=etape_demarche(e))
+    from moteur import animation as AN
+    sid = request.args.get("seance", type=int)
+    se = next((s for s in e["seances"] if s["id"] == sid), None) if sid else None
+    st = AN.seance_type(se["type"] if se else request.args.get("type", "scenarios"))
+    ouverts = [x for x in AN.registre(e) if x["type"] in ("question", "hypothese", "proposition") and x["statut"] in AN.OUVERTS]
+    return render_template("agora_preparer.html", page="preparer", espace="agora", e=e, AN=AN, st=st, se=se, ouverts=ouverts,
+                           colleges=D()["colleges"], scenarios=service.scenarios_ordonnes(e))
 
 
 @app.post("/agora/seance")
 def creer_seance():
     e = etat()
-    a = next((x for x in textes.ATELIERS if x["id"] == request.form.get("type")), textes.ATELIERS[2])
-    sid = E.prochain_id(e["seances"])
-    scen = request.form.getlist("scenarios") or a["scenarios"] or ["S0"]
-    e["seances"].append({"id": sid, "type": a["id"], "titre": request.form.get("titre") or a["titre"],
-                         "date": request.form.get("date") or E.maintenant()[:10], "scenarios": scen, "notes": "",
-                         "statut": "en_cours", "compte_rendu_valide": False})
-    E.enregistrer(e, f"Séance {sid} créée ({a['titre']})")
-    return redirect(url_for("seance", sid=sid, onglet=a["ecran"] if a["ecran"] in ("comparer", "comprendre", "sujets") else "comparer"))
+    from moteur import animation as AN
+    st = AN.seance_type(request.form.get("type"))
+    sid = request.form.get("seance", type=int)
+    se = next((s for s in e["seances"] if s["id"] == sid), None) if sid else None
+    champs = {"type": st["id"], "titre": (request.form.get("titre") or st["titre"]).strip()[:160],
+              "date": request.form.get("date") or E.maintenant()[:10], "objectif": request.form.get("objectif", "").strip()[:600],
+              "participants": request.form.getlist("participants"), "participants_libre": request.form.get("participants_libre", "").strip()[:400],
+              "scenarios": request.form.getlist("scenarios") or ["S0"], "indicateurs": request.form.getlist("indicateurs") or st["indicateurs"],
+              "sujets": [l.strip() for l in request.form.get("sujets", "").splitlines() if l.strip()][:15]}
+    if se:
+        se.update(champs)
+        E.enregistrer(e, f"Séance {se['id']} modifiée", auteur())
+    else:
+        se = dict(champs, id=E.prochain_id(e["seances"]), statut="preparee", notes="", accords="", desaccords="", compte_rendu_valide=False)
+        e["seances"].append(se)
+        E.enregistrer(e, f"Séance {se['id']} préparée ({st['titre']})", auteur())
+    return redirect(url_for("animation", _anchor="seances"))
+
+
+@app.route("/agora/animer/<int:sid>")
+def animer(sid):
+    """Interface de séance, pensée pour être projetée : six étapes."""
+    e = etat()
+    from moteur import animation as AN, qualitatif as QL
+    se = next((s for s in e["seances"] if s["id"] == sid), None)
+    if not se:
+        abort(404)
+    etape = request.args.get("etape", 1, type=int)
+    etape = etape if 1 <= etape <= 6 else 1
+    calc = service.calculer(D(), e)
+    noms = {s["id"]: s["nom"] for s in e["scenarios"]}
+    variantes = [s for s in e["scenarios"] if s.get("origine") == "agora" and s.get("seance") == sid]
+    ids = [x for x in se.get("scenarios") or [] if x in calc["res"]] + [v["id"] for v in variantes if v["id"] in calc["res"]]
+    ind = se.get("indicateurs") or AN.seance_type(se["type"])["indicateurs"]
+    ctx = {"page": "seance", "espace": "agora", "e": e, "se": se, "AN": AN, "etape": etape, "calc": calc, "noms": noms, "ids": ids,
+           "ind": ind, "st": AN.seance_type(se["type"]), "variantes": variantes, "plein_ecran": True,
+           "participants": [c["libelle"] for c in D()["colleges"] if c["id"] in (se.get("participants") or [])]}
+    if se.get("statut") == "preparee":
+        se["statut"] = "en_cours"
+        E.enregistrer(e, f"Séance {sid} ouverte", auteur())
+    if etape == 1:
+        ctx["territoire"] = next((x for x in GI.chiffres(0, D(), e, calc, g.ref) if x.get("id") == "territoire"), None)
+    elif etape == 2:
+        a = calc["actuel"]["esp"]
+        ctx["chiffres"] = [("fr-icon-drop-line", "Eau prélevée par l'irrigation", a["preleve_agri"] / 1e6, "Mm³/an", 1),
+                           ("fr-icon-money-euro-circle-line", "Valeur ajoutée agricole et des filières", (a["va"] + a["va_filieres"]) / 1e6, "M€/an", 1),
+                           ("fr-icon-team-line", "Emplois agricoles et des filières", a["emplois_agri"] + a["emplois_filieres"], "emplois", 0),
+                           ("fr-icon-error-warning-line", "Exploitations sous le seuil de revenu", a["nb_sous_seuil"], "", 0)]
+        comp = next((x for x in GI.chiffres(2, D(), e, calc, g.ref) if x.get("id") == "comparaison"), None)
+        ctx["comparaison"] = comp
+        ref = e["reference"]
+        lib = lambda liste, k: next((x["libelle"] for x in D()[liste] if x["id"] == ref.get(k)), ref.get(k))  # noqa: E731
+        ctx["hypotheses"] = [("Climat", "TRACC, horizon 2050 (+2,7 °C en France)"), ("Prix agricoles", lib("marches", "marche")),
+                             ("Énergie et intrants", lib("intrants", "intrants")), ("Adaptation spontanée des exploitations", lib("adaptations", "adaptation")),
+                             ("Évolution du nombre d'exploitations", lib("structures", "structures")),
+                             ("Taux d'actualisation", f"{calc['ctx']['taux_actualisation_collectif'] * 100:.1f} % (société), {calc['ctx']['taux_actualisation_prive'] * 100:.0f} % (exploitants)".replace(".", ","))]
+        ctx["enjeux"] = e.get("enjeux") or []
+    elif etape == 3:
+        lab = [noms.get(i, i) for i in ids if i != "S0"]
+        cartes = service.cartes(calc, e, "esp", ids)
+        ctx["cartes"] = [c for c in cartes if c["id"] != "S0"]
+        g_ = []
+        for cle, lib_ in AN.INDICATEURS:
+            if cle not in ind or cle == "milieux":
+                continue
+            vals = [next((l["delta"] for l in c["lignes"] if l["cle"] == cle), None) for c in ctx["cartes"]]
+            if all(v is None for v in vals):
+                continue
+            unite = next((l["unite"] for c in ctx["cartes"] for l in c["lignes"] if l["cle"] == cle), "")
+            g_.append({"titre": f"{lib_} ({unite})" if unite else lib_, "cfg": graphique("bar", lab, [{"label": lib_, "data": [round(v or 0, 2) for v in vals],
+                       "backgroundColor": [couleur(c["id"], i) for i, c in enumerate(ctx["cartes"])]}], legende=False, ratio=1.5)})
+        ctx["graphes"] = g_
+        if "milieux" in ind:
+            ctx["qualitatif"] = QL.grille(e, [c["id"] for c in ctx["cartes"]])
+            ctx["QL"] = QL
+    elif etape == 4:
+        sc = request.args.get("scenario") or next((i for i in ids if i != "S0"), "S0")
+        niveau = request.args.get("niveau", "type")
+        ctx.update({"sc": sc, "niveau": niveau})
+        if niveau == "sous_bassin":
+            ctx["sbs"] = service.zoom_sous_bassins(calc, sc)
+        elif niveau == "filiere":
+            a_, b_ = calc["res"][sc]["annees"]["mediane"]["filieres"], calc["res"]["S0"]["annees"]["mediane"]["filieres"]
+            ctx["filieres"] = [dict(a_[k], id=k, d_va=a_[k]["va"] - b_[k]["va"], d_volume=a_[k]["volume"] - b_[k]["volume"]) for k in a_]
+        else:
+            ctx["types"] = service.zoom_types(calc, sc)
+            ctx["g_types"] = graphique("bar", [t["court"] for t in ctx["types"]],
+                                       [{"label": "Écart de revenu par exploitation (€/an)", "data": [round(t["d_revenu"]) for t in ctx["types"]],
+                                         "backgroundColor": ["#18753C" if t["d_revenu"] >= 0 else "#CE0500" for t in ctx["types"]]}],
+                                       horizontal=True, legende=False, ratio=2.2)
+    elif etape == 6:
+        ctx["items"] = [x for x in AN.registre(e) if x.get("seance") == sid]
+    return render_template("agora_animer.html", **ctx)
+
+
+@app.post("/agora/animer/<int:sid>/note")
+def animer_note(sid):
+    """Enregistre en séance : une correction ou un désaccord sur le diagnostic, un élément du registre, les accords et désaccords."""
+    e = etat()
+    from moteur import animation as AN
+    se = next((s for s in e["seances"] if s["id"] == sid), None)
+    if not se:
+        abort(404)
+    etape = request.form.get("etape", 6, type=int)
+    if "accords" in request.form or "desaccords" in request.form:
+        se["accords"] = request.form.get("accords", "")[:3000]
+        se["desaccords"] = request.form.get("desaccords", "")[:3000]
+        E.enregistrer(e, f"Séance {sid} : accords et désaccords enregistrés", auteur())
+    if request.form.get("description", "").strip():
+        AN.ajouter(e, request.form.get("type", "question"), request.form["description"], origine=se["titre"],
+                   argument=request.form.get("argument", ""), responsable=request.form.get("responsable", ""),
+                   echeance=request.form.get("echeance", ""), seance=sid, date=se.get("date", ""))
+        E.enregistrer(e, f"Séance {sid} : élément ajouté au registre", auteur())
+    if request.form.get("terminer"):
+        se["statut"] = "terminee"
+        E.enregistrer(e, f"Séance {sid} terminée", auteur())
+        return redirect(url_for("compte_rendu", sid=sid))
+    return redirect(url_for("animer", sid=sid, etape=etape, _anchor="saisie"))
+
+
+@app.route("/agora/seance/<int:sid>/compte-rendu", methods=["GET", "POST"])
+def compte_rendu(sid):
+    e = etat()
+    from moteur import animation as AN
+    se = next((s for s in e["seances"] if s["id"] == sid), None)
+    if not se:
+        abort(404)
+    if request.method == "POST":
+        se["compte_rendu_valide"] = bool(request.form.get("valider"))
+        se["statut"] = "terminee"
+        E.enregistrer(e, f"Compte rendu de la séance {sid} {'validé' if se['compte_rendu_valide'] else 'rouvert'}", auteur())
+        return redirect(url_for("compte_rendu", sid=sid))
+    noms = {s["id"]: s["nom"] for s in e["scenarios"]}
+    variantes = [s for s in e["scenarios"] if s.get("origine") == "agora" and s.get("seance") == sid]
+    cr = AN.compte_rendu(e, se, variantes, noms)
+    lib_col = {c["id"]: c["libelle"] for c in D()["colleges"]}
+    return render_template("agora_compte_rendu.html", page="seance", espace="agora", e=e, se=se, cr=cr, AN=AN, lib_col=lib_col,
+                           st=AN.seance_type(se["type"]))
 
 
 @app.route("/agora/seance")
@@ -753,6 +1021,8 @@ def enregistrer_variante():
     if lien_grist():
         _scenario_vers_grist(sc)
     E.enregistrer(e, f"Variante {sc['id']} enregistrée en séance")
+    if request.form.get("retour"):
+        return redirect(_suite_sure(request.form["retour"]))
     return redirect(url_for("seance", sid=sc["seance"], onglet="comparer") if sc["seance"] else url_for("scenarios"))
 
 
@@ -1003,9 +1273,50 @@ def repartition():
 
 @app.route("/agora/registre")
 def registre():
+    """Registre unique : questions ouvertes, hypothèses contestées, propositions, décisions, actions."""
     e = etat()
-    return render_template("agora_registre.html", page="registre", espace="agora", e=e, demarche=etape_demarche(e),
-                           scenarios=service.scenarios_ordonnes(e))
+    from moteur import animation as AN
+    filtre = request.args.get("type")
+    items = [x for x in AN.registre(e) if not filtre or x["type"] == filtre]
+    return render_template("agora_registre.html", page="registre", espace="agora", e=e, AN=AN, items=list(reversed(items)), filtre=filtre,
+                           seances={s["id"]: s["titre"] for s in e["seances"]})
+
+
+@app.post("/agora/registre")
+def registre_ajout():
+    e = etat()
+    from moteur import animation as AN
+    if request.form.get("type") == "decision":      # une décision ne se saisit pas directement : validation d'une proposition
+        return redirect(url_for("registre", message="decision"))
+    if request.form.get("description", "").strip():
+        AN.ajouter(e, request.form.get("type", "question"), request.form["description"], origine=request.form.get("origine", ""),
+                   argument=request.form.get("argument", ""), responsable=request.form.get("responsable", ""),
+                   echeance=request.form.get("echeance", ""), date=E.maintenant()[:10])
+        E.enregistrer(e, "Registre : élément ajouté", auteur())
+    return redirect(url_for("registre"))
+
+
+@app.post("/agora/registre/<int:rid>")
+def registre_maj(rid):
+    e = etat()
+    from moteur import animation as AN
+    x = next((r for r in AN.registre(e) if r["id"] == rid), None)
+    if not x:
+        abort(404)
+    if request.form.get("valider_instance"):
+        d = AN.valider_en_instance(e, rid, request.form.get("instance", ""), request.form.get("date") or E.maintenant()[:10],
+                                   request.form.get("libelle_decision", ""))
+        if d:
+            E.enregistrer(e, f"Registre : élément {rid} validé par {d['origine']} (décision {d['id']})", auteur())
+        return redirect(url_for("registre", _anchor=f"r-{rid}"))
+    statut = request.form.get("statut")
+    if statut in AN.TYPES_REGISTRE[x["type"]][1] and statut != "Retenue par l'instance":
+        x["statut"] = statut
+    for k in ("responsable", "echeance"):
+        if k in request.form:
+            x[k] = request.form[k].strip()[:120]
+    E.enregistrer(e, f"Registre : élément {rid} mis à jour", auteur())
+    return redirect(url_for("registre", _anchor=f"r-{rid}"))
 
 
 @app.post("/agora/proposition")
@@ -1596,6 +1907,65 @@ def maj_cadrage():
     return redirect(url_for("phase", n=0))
 
 
+@app.post("/analyse/financeurs")
+def maj_financeurs():
+    """Financeurs associés à la démarche (cadrage), saisis par l'animateur : dans Grist si le PTGE y est relié, sinon dans l'état."""
+    rid = request.form.get("retirer", "")
+    nom = request.form.get("nom", "").strip()[:120]
+    x = {"nom": nom, "type": request.form.get("type", "")[:80], "dispositif": request.form.get("dispositif", "").strip()[:160],
+         "source": request.form.get("source", "").strip()[:200]}
+    if rid.startswith("g") and rid[1:].isdigit():
+        ecrire_grist_ptge("Financeurs_PTGE", retirer=int(rid[1:]))
+    elif nom and ecrire_grist_ptge("Financeurs_PTGE", ajout={"Nom": x["nom"], "Categorie": x["type"], "Dispositif": x["dispositif"],
+                                                               "Source_detail": x["source"], "Statut_donnee": "locale"}):
+        pass
+    else:
+        e = etat()
+        fin = list(e.get("financeurs") or [])
+        if not fin:   # première saisie : on part de la liste affichée (préremplissage)
+            fin = [{k: f.get(k) for k in ("nom", "type", "dispositif", "source")} for f in GI.financeurs_ptge(D(), e, grist=[])
+                   if f.get("origine") == "analyse économique"]
+        if rid.isdigit() and int(rid) < len(fin):
+            y = fin.pop(int(rid))
+            e["financeurs"] = fin
+            E.enregistrer(e, f"Financeur retiré : {y.get('nom')}", auteur())
+        elif nom:
+            fin.append(dict(x, origine="saisi"))
+            e["financeurs"] = fin
+            E.enregistrer(e, f"Financeur ajouté : {nom}", auteur())
+    return redirect(url_for("phase", n=0, _anchor="d-financeurs"))
+
+
+@app.post("/analyse/filieres")
+def maj_filieres():
+    """Filières décrites (partie 1, année zéro), saisies par l'animateur : dans Grist si le PTGE y est relié, sinon dans l'état."""
+    rid = request.form.get("retirer", "")
+    lib = request.form.get("libelle", "").strip()[:120]
+    x = {"libelle": lib, "cultures": request.form.get("cultures", "").strip()[:160], "operateurs": request.form.get("operateurs", "").strip()[:200],
+         "lien_eau": request.form.get("lien_eau", ""), "source": request.form.get("source", "").strip()[:200]}
+    if rid.startswith("g") and rid[1:].isdigit():
+        ecrire_grist_ptge("Filieres", retirer=int(rid[1:]))
+    elif lib and ecrire_grist_ptge("Filieres", ajout={"Code": "d_" + secrets.token_hex(3), "Libelle": lib, "Niveau": "décrite",
+                                                        "Productions": x["cultures"], "Operateurs": x["operateurs"], "Lien_eau": x["lien_eau"],
+                                                        "Source_detail": x["source"], "Statut_donnee": "locale"}):
+        pass
+    else:
+        e = etat()
+        fil = list(e.get("filieres_saisies") or [])
+        if not fil:   # première saisie : on part des filières préremplies
+            fil = [{k: f.get(k) for k in ("libelle", "cultures", "operateurs", "lien_eau", "source")}
+                   for f in GI.filieres_ptge(D(), e, grist=[]) if f.get("origine") == "analyse économique"]
+        if rid.isdigit() and int(rid) < len(fil):
+            y = fil.pop(int(rid))
+            e["filieres_saisies"] = fil
+            E.enregistrer(e, f"Filière retirée : {y.get('libelle')}", auteur())
+        elif lib:
+            fil.append(x)
+            e["filieres_saisies"] = fil
+            E.enregistrer(e, f"Filière ajoutée : {lib}", auteur())
+    return redirect(url_for("phase", n=1, _anchor="filieres"))
+
+
 @app.post("/analyse/poids-copil")
 def maj_poids_copil():
     e = etat()
@@ -1652,7 +2022,7 @@ def phase(n):
            "groupes": GI.chiffres(n, D(), e, calc, g.ref), "manques": GI.a_completer(n, D(), e, calc, g.ref), "CRITERES": CRITERES,
         "message": request.args.get("message")}
     if n == 0:
-        ctx["livrables"] = sorted(D().get("livrables") or [], key=lambda x: x.get("type") != "analyse économique et financière")
+        ctx["livrables"] = sorted(livrables_courants(), key=lambda x: x.get("type") != "analyse économique et financière")
     if n == 1:
         ctx["carte"] = contexte_carte()
         ctx["types"] = D()["types"]
@@ -1663,6 +2033,15 @@ def phase(n):
         ch = vb.get("chronique")
         from moteur import reconciliation as RC
         ctx["reconc"] = RC.tableau(D(), calc)
+        ctx["g_reconc"] = []
+        if ctx["reconc"]:
+            r6 = lambda v: round(v / 1e6, 2) if v is not None else None  # noqa: E731
+            for l in ctx["reconc"]["lignes"] + [dict(ctx["reconc"]["total"], nom="Périmètre du PTGE")]:
+                dcl = l.get("declare") or {}
+                ctx["g_reconc"].append((l["nom"], graphique("bar", ["Basse", "Médiane", "Haute"], [
+                    {"label": "Déclaré (BNPE)", "data": [r6(dcl.get("basse")), r6(dcl.get("moyenne")), r6(dcl.get("haute"))], "backgroundColor": "#9A9AFF"},
+                    {"label": "Simulé (TERRITEAU)", "data": [None, r6(l["simule_median"]), r6(l["simule_sec10"])], "backgroundColor": "#000091"}],
+                    titre_y="Mm³/an", ratio=1.6)))
         from moteur import elevage as EL
         ctx["elevage"] = {h: EL.eau_elevage(D(), calc["ctx"]["hyp"], h) for h in ("2025", e["reference"]["horizon"])}
         ctx["g_bnpe"] = graphique("bar", ch["annees"], [{"label": "Déclaré (BNPE)", "data": [round(v, 1) for v in ch["valeurs"]],
@@ -1680,6 +2059,10 @@ def phase(n):
         ctx["litterature"] = GI.litterature_leviers()
         ctx["locaux"] = e.get("leviers_locaux") or {}
         ctx["scen"] = GI.synthese_scenarios(D(), e, calc)
+        from moteur import catalogue as CAT
+        types, ratt = catalogue_national()
+        ctx["catalogue"] = CAT.construire(D()["leviers"], catalogue_actions(), ctx["litterature"], D()["cultures"], calc["res"]["S0"],
+                                          ctx["locaux"], param_levier, types=types, rattachement=ratt)
     noms = {s["id"]: s["nom"] for s in e["scenarios"]}
     ids = [s["id"] for s in e["scenarios"] if s["id"] != "S0" and s["id"] in calc["res"]]
     if n in (4, 5, 6):

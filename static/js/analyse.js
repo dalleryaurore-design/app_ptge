@@ -10,6 +10,7 @@
       document.getElementById("indic-methode").textContent = o.dataset.methode || "";
     };
     choix.addEventListener("change", maj);
+    if (choix.selectedIndex >= 0) { maj(); }
   }
   // Un clic sur un type ouvre sa fiche sur toute la largeur ; un second clic la referme
   document.querySelectorAll(".type-carte").forEach(function (b) {
@@ -44,6 +45,20 @@
         document.getElementById(x.getAttribute("aria-controls")).hidden = x !== t;
       });
       if (window.graphiques) { window.graphiques(document.getElementById(t.getAttribute("aria-controls"))); }
+    });
+  });
+
+  // Catalogue des leviers et des actions : un clic ouvre la fiche sous son domaine ; un second clic la referme
+  document.querySelectorAll(".cat-carte").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var ouvrir = b.getAttribute("aria-selected") !== "true";
+      document.querySelectorAll(".cat-carte").forEach(function (x) { x.setAttribute("aria-selected", "false"); });
+      document.querySelectorAll(".cat-fiche").forEach(function (x) { x.hidden = true; });
+      if (ouvrir) {
+        b.setAttribute("aria-selected", "true");
+        var f = document.getElementById(b.getAttribute("aria-controls"));
+        if (f) { f.hidden = false; f.scrollIntoView({ behavior: "smooth", block: "nearest" }); }
+      }
     });
   });
 })();

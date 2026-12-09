@@ -1,70 +1,54 @@
 {% extends "base.html" %}
 {% import "_macros.html" as m with context %}
-{% block titre %}Registre{% endblock %}
+{% block titre %}Registre des suites{% endblock %}
 {% block contenu %}
 <div class="fr-container fr-mt-4w">
-  {{ m.fil([('Animation', url_for('animation')), ('Propositions et engagements', None)]) }}
-  <h1 class="fr-h3">Registre des propositions et des engagements</h1>
-  <p>Ce qui a été proposé, ce qui est engagé, par qui, quand, et à quelles conditions. Une proposition devient un engagement quand son porteur l'accepte en instance.</p>
+  {{ m.fil([('Animation', url_for('animation')), ('Registre', None)]) }}
+  <h1 class="fr-h3 fr-mb-1v">Suivre les décisions et engagements</h1>
+  <p class="fr-text--sm">Questions ouvertes, hypothèses contestées, propositions, décisions et actions dans un seul registre. Une proposition ne devient pas une décision
+    d'elle-même : la décision est créée quand l'instance compétente (COPIL, CLE, comité technique…) la valide, avec sa date.</p>
+  {% if request.args.get('message') == 'decision' %}<div class="fr-alert fr-alert--info fr-alert--sm fr-mb-2w"><p>Une décision ne se saisit pas directement : enregistrez une proposition, puis faites-la valider par l'instance.</p></div>{% endif %}
 
-  <div class="fr-grid-row fr-grid-row--gutters">
-    <div class="fr-col-12 fr-col-lg-8">
-      {% for statut, titre in [('engagement', 'Engagements'), ('proposition', 'Propositions en discussion'), ('abandonnee', 'Abandonnées')] %}
-      {% set liste = e.propositions|selectattr('statut', 'equalto', statut)|list %}
-      {% if liste or statut != 'abandonnee' %}
-      <h2 class="fr-h5 fr-mt-2w">{{ titre }} <span class="pastille {{ 'verte' if statut == 'engagement' else ('orange' if statut == 'proposition' else 'grise') }}">{{ liste|length }}</span></h2>
-      <div class="fr-table tableau-compact"><table><caption>{{ titre }}</caption>
-        <thead><tr><th>Objet</th><th>Porteur</th><th>Échéance</th><th>Conditions</th><th>Scénario</th><th></th></tr></thead>
-        <tbody>{% for p in liste %}<tr><td><strong>{{ p.titre }}</strong><br><span class="fr-text--xs">séance {{ p.seance or '–' }}, {{ p.date }}</span></td><td>{{ p.porteur }}</td><td>{{ p.echeance }}</td><td>{{ p.conditions }}</td><td>{{ p.scenario or '–' }}</td>
-          <td><form method="post" action="{{ url_for('maj_proposition', pid=p.id) }}" style="display:flex;gap:.25rem">
-            <select class="fr-select" name="statut" aria-label="Statut" style="min-width:9rem">{% for v, l in [('proposition','Proposition'),('engagement','Engagement'),('realise','Réalisé'),('abandonnee','Abandonnée')] %}<option value="{{ v }}" {% if v == p.statut %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
-            <button class="fr-btn fr-btn--sm fr-btn--tertiary fr-icon-check-line" title="Mettre à jour">OK</button></form></td></tr>
-        {% else %}<tr><td colspan="6">Aucun élément.</td></tr>{% endfor %}</tbody>
-      </table></div>
-      {% endif %}
-      {% endfor %}
-      {% set realises = e.propositions|selectattr('statut', 'equalto', 'realise')|list %}
-      {% if realises %}<h2 class="fr-h5">Réalisés</h2><ul>{% for p in realises %}<li>{{ p.titre }} ({{ p.porteur }})</li>{% endfor %}</ul>{% endif %}
+  <nav class="fr-mb-2w" aria-label="Filtrer par type"><ul class="fr-tags-group">
+    <li><a class="fr-tag fr-tag--sm" href="{{ url_for('registre') }}" {% if not filtre %}aria-current="page"{% endif %}>Tout</a></li>
+    {% for k, v in AN.TYPES_REGISTRE.items() %}<li><a class="fr-tag fr-tag--sm" href="{{ url_for('registre', type=k) }}" {% if filtre == k %}aria-current="page"{% endif %}>{{ v[0] }}</a></li>{% endfor %}
+  </ul></nav>
 
-      <h2 class="fr-h5 fr-mt-4w">Enjeux du territoire</h2>
-      <div class="fr-table tableau-compact"><table><caption>Enjeux</caption>
-        <thead><tr><th>Enjeu</th><th>Statut</th><th>Instance</th><th></th></tr></thead>
-        <tbody>{% for x in e.enjeux %}<tr><td>{{ x.libelle }}</td><td>{% if x.statut == 'valide' %}<span class="fr-badge fr-badge--sm fr-badge--success">Validé</span>{% else %}<span class="fr-badge fr-badge--sm fr-badge--info">En débat</span>{% endif %}</td><td class="fr-text--xs">{{ x.instance }}</td>
-          <td>{% if x.statut != 'valide' %}<form method="post" action="{{ url_for('enjeu') }}"><input type="hidden" name="id" value="{{ x.id }}"><input type="hidden" name="statut" value="valide"><input type="hidden" name="instance" value="Validé en séance"><button class="fr-btn fr-btn--sm fr-btn--tertiary">Valider</button></form>{% endif %}</td></tr>{% endfor %}</tbody>
-      </table></div>
-      <form method="post" action="{{ url_for('enjeu') }}" class="fr-grid-row fr-grid-row--bottom" style="gap:.5rem">
-        <div class="fr-input-group fr-col fr-mb-0"><label class="fr-label" for="enjeu">Ajouter un enjeu</label><input class="fr-input" id="enjeu" name="libelle" required></div>
-        <button class="fr-btn fr-btn--secondary">Ajouter</button>
-      </form>
+  <div class="fr-table tableau-compact"><table><caption class="fr-sr-only">Registre</caption>
+    <thead><tr><th>N°</th><th>Type</th><th>Description</th><th>Origine ou instance</th><th>Argument ou source</th><th>Statut</th><th>Responsable</th><th>Échéance</th><th></th></tr></thead>
+    <tbody>{% for x in items %}
+      <tr id="r-{{ x.id }}"><td>{{ x.id }}</td><td>{{ AN.TYPES_REGISTRE[x.type][0] }}</td><td>{{ x.description }}{% if x.lien %}<br><span class="fr-text--xs">valide l'élément n° {{ x.lien }}</span>{% endif %}</td>
+        <td class="fr-text--xs">{{ x.origine or '–' }}{% if x.seance %}<br>séance du {{ x.date }}{% elif x.date %}<br>{{ x.date }}{% endif %}</td>
+        <td class="fr-text--xs">{{ x.argument or '–' }}</td>
+        <td>{% if PEUT_MODIFIER and x.type != 'decision' %}
+          <form method="post" action="{{ url_for('registre_maj', rid=x.id) }}" class="form-ligne">
+            <select class="fr-select fr-select--sm" name="statut" aria-label="Statut" onchange="this.form.submit()">{% for s in AN.TYPES_REGISTRE[x.type][1] if s != "Retenue par l'instance" or x.statut == s %}<option {% if s == x.statut %}selected{% endif %}>{{ s }}</option>{% endfor %}</select>
+          </form>{% else %}{{ x.statut }}{% endif %}</td>
+        <td>{{ x.responsable or '–' }}</td><td>{{ x.echeance or '–' }}</td>
+        <td>{% if PEUT_MODIFIER and x.type in ('proposition', 'question') and not x.decision %}
+          <details><summary class="fr-text--xs">Valider en instance</summary>
+            <form method="post" action="{{ url_for('registre_maj', rid=x.id) }}" class="fr-mt-1v">
+              <input type="hidden" name="valider_instance" value="1">
+              <input class="fr-input fr-input--sm fr-mb-1v" name="instance" required placeholder="Instance (COPIL du…)" aria-label="Instance">
+              <input class="fr-input fr-input--sm fr-mb-1v" type="date" name="date" aria-label="Date">
+              <input class="fr-input fr-input--sm fr-mb-1v" name="libelle_decision" placeholder="Libellé de la décision (facultatif)" aria-label="Libellé de la décision">
+              <button class="fr-btn fr-btn--sm">Créer la décision</button></form></details>
+          {% elif x.decision %}<span class="fr-text--xs">décision n° {{ x.decision }}</span>{% endif %}</td></tr>
+    {% else %}<tr><td colspan="9">Aucun élément.</td></tr>{% endfor %}</tbody></table></div>
 
-      <h2 class="fr-h5 fr-mt-4w">Journal</h2>
-      <p class="fr-text--xs">Toute modification est tracée : rien n'est écrasé sans trace.</p>
-      <ul class="fr-text--sm">{% for j in e.journal[-12:]|reverse %}<li>{{ j.date }} – {{ j.action }} <span class="fr-text--xs">({{ j.auteur }})</span></li>{% endfor %}</ul>
-    </div>
-
-    <div class="fr-col-12 fr-col-lg-4">
-      <form method="post" action="{{ url_for('proposition') }}" class="panneau">
-        <h2 class="fr-h5">Nouvelle proposition</h2>
-        <div class="fr-input-group"><label class="fr-label" for="p-titre">Objet</label><input class="fr-input" id="p-titre" name="titre" required></div>
-        <div class="fr-input-group"><label class="fr-label" for="p-porteur">Qui la porte ?</label><input class="fr-input" id="p-porteur" name="porteur"></div>
-        <div class="fr-input-group"><label class="fr-label" for="p-ech">Échéance</label><input class="fr-input" type="month" id="p-ech" name="echeance"></div>
-        <div class="fr-input-group"><label class="fr-label" for="p-cond">Conditions</label><textarea class="fr-input" id="p-cond" name="conditions" rows="2" placeholder="ex. si l'aide atteint 50 %"></textarea></div>
-        <div class="fr-select-group"><label class="fr-label" for="p-sc">Scénario associé</label>
-          <select class="fr-select" id="p-sc" name="scenario"><option value="">–</option>{% for s in scenarios %}<option value="{{ s.id }}">{{ s.id }} – {{ s.nom }}</option>{% endfor %}</select></div>
-        <div class="fr-select-group"><label class="fr-label" for="p-se">Séance</label>
-          <select class="fr-select" id="p-se" name="seance">{% for s in e.seances|reverse %}<option value="{{ s.id }}">{{ s.id }} – {{ s.titre }}</option>{% endfor %}</select></div>
-        <fieldset class="fr-fieldset"><legend class="fr-fieldset__legend fr-text--regular">Statut</legend>
-          <div class="fr-fieldset__element fr-fieldset__element--inline"><div class="fr-radio-group fr-radio-group--sm"><input type="radio" id="st-p" name="statut" value="proposition" checked><label class="fr-label" for="st-p">Proposition</label></div></div>
-          <div class="fr-fieldset__element fr-fieldset__element--inline"><div class="fr-radio-group fr-radio-group--sm"><input type="radio" id="st-e" name="statut" value="engagement"><label class="fr-label" for="st-e">Engagement</label></div></div>
-        </fieldset>
-        <button class="fr-btn fr-icon-add-line fr-btn--icon-left">Ajouter au registre</button>
-      </form>
-      <div class="panneau-gris fr-mt-2w">
-        <h2 class="fr-h6">Controverses ouvertes</h2>
-        <ul class="fr-text--sm">{% for c in demarche.controverses %}<li><strong>{{ libelle_hyp(c.cle) }}</strong> – {{ c.auteur }}</li>{% else %}<li>Aucune</li>{% endfor %}</ul>
-        <a class="fr-link fr-text--sm" href="{{ url_for('seance', onglet='sujets') }}">Voir les sujets en discussion</a>
-      </div>
-    </div>
-  </div>
+  {% if PEUT_MODIFIER %}
+  <section class="panneau fr-mt-3w">
+    <h2 class="fr-h6 fr-mb-1w">Ajouter un élément</h2>
+    <form method="post" action="{{ url_for('registre_ajout') }}" class="fr-grid-row fr-grid-row--gutters">
+      <div class="fr-col-12 fr-col-md-3"><div class="fr-select-group fr-mb-0"><label class="fr-label" for="a-type">Type</label>
+        <select class="fr-select" id="a-type" name="type">{% for k, v in AN.TYPES_REGISTRE.items() if k != 'decision' %}<option value="{{ k }}">{{ v[0] }}</option>{% endfor %}</select></div></div>
+      <div class="fr-col-12 fr-col-md-9"><div class="fr-input-group fr-mb-0"><label class="fr-label" for="a-desc">Description</label><input class="fr-input" id="a-desc" name="description" required></div></div>
+      <div class="fr-col-12 fr-col-md-4"><div class="fr-input-group fr-mb-0"><label class="fr-label" for="a-orig">Origine ou instance</label><input class="fr-input" id="a-orig" name="origine"></div></div>
+      <div class="fr-col-12 fr-col-md-8"><div class="fr-input-group fr-mb-0"><label class="fr-label" for="a-arg">Argument ou source</label><input class="fr-input" id="a-arg" name="argument"></div></div>
+      <div class="fr-col-12 fr-col-md-4"><div class="fr-input-group fr-mb-0"><label class="fr-label" for="a-resp">Responsable (organisme)</label><input class="fr-input" id="a-resp" name="responsable"></div></div>
+      <div class="fr-col-12 fr-col-md-4"><div class="fr-input-group fr-mb-0"><label class="fr-label" for="a-ech">Échéance</label><input class="fr-input" type="date" id="a-ech" name="echeance"></div></div>
+      <div class="fr-col-12 fr-col-md-4 fr-mt-4w"><button class="fr-btn">Ajouter</button></div>
+    </form>
+  </section>{% endif %}
 </div>
 {% endblock %}

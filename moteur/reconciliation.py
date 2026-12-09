@@ -49,6 +49,7 @@ def tableau(data: Dict[str, Any], calc: Dict[str, Any]) -> Optional[Dict[str, An
     sbs = data["territoire"].get("sous_bassins", [])
     act = calc["actuel"]["annees"]
     med, sec = act["mediane"], act.get("seche5") or act["mediane"]
+    sec10 = act.get("seche10") or sec
     lignes = []
     for s in sbs:
         serie: Dict[str, float] = {}
@@ -59,7 +60,7 @@ def tableau(data: Dict[str, Any], calc: Dict[str, Any]) -> Optional[Dict[str, An
         besoin = sum(t["besoin_v95"] * t["n"] * (t.get("sous_bassins") or {}).get(s["id"], 0.0) for t in sec["types"].values())
         l = {"id": s["id"], "nom": s["nom"], "declare": st, "serie": serie,
              "simule_median": med["sous_bassins"][s["id"]]["preleve"], "simule_sec": sec["sous_bassins"][s["id"]]["preleve"],
-             "besoin_sec": besoin}
+             "simule_sec10": sec10["sous_bassins"][s["id"]]["preleve"], "besoin_sec": besoin}
         m = st.get("moyenne")
         l["ecart"] = (l["simule_median"] - m) / m if m else None
         l["alerte"] = l["ecart"] is not None and abs(l["ecart"]) > TOLERANCE and m > 0.5e6   # pas d'alerte sur de très petits volumes
@@ -69,7 +70,8 @@ def tableau(data: Dict[str, Any], calc: Dict[str, Any]) -> Optional[Dict[str, An
         for an, v in l["serie"].items():
             tot_serie[an] = tot_serie.get(an, 0.0) + v
     tot = {"declare": _stats(tot_serie), "simule_median": sum(l["simule_median"] for l in lignes),
-           "simule_sec": sum(l["simule_sec"] for l in lignes), "besoin_sec": sum(l["besoin_sec"] for l in lignes)}
+           "simule_sec": sum(l["simule_sec"] for l in lignes), "simule_sec10": sum(l["simule_sec10"] for l in lignes),
+           "besoin_sec": sum(l["besoin_sec"] for l in lignes)}
     m = tot["declare"].get("moyenne")
     tot["ecart"] = (tot["simule_median"] - m) / m if m else None
     return {"lignes": lignes, "total": tot, "source": (b.get("meta") or {}).get("source", "BNPE (Hub'Eau)"),

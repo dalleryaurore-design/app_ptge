@@ -1,75 +1,66 @@
 {% extends "base.html" %}
 {% import "_macros.html" as m with context %}
-{% block titre %}Préparer un atelier{% endblock %}
+{% block titre %}Préparer une séance{% endblock %}
 {% block contenu %}
 <div class="fr-container fr-mt-4w">
-  {{ m.fil([('Animation', url_for('animation')), ('Préparer un atelier', None)]) }}
-  <h1 class="fr-h2">Préparer un atelier</h1>
-  {% if not atelier %}
-  <p class="fr-text--lg">Quel type d'atelier organisez-vous ? Chaque type propose un déroulé, les informations à préparer, les scénarios à afficher et les questions à poser.</p>
-  <div class="fr-grid-row fr-grid-row--gutters">
-    {% for a in ateliers %}
-    <div class="fr-col-12 fr-col-md-6 fr-col-lg-3">
-      <div class="fr-card fr-enlarge-link"><div class="fr-card__body"><div class="fr-card__content">
-        <h2 class="fr-card__title"><a href="{{ url_for('preparer', type=a.id) }}">{{ a.titre }}</a></h2>
-        <p class="fr-card__desc">{{ a.objectif }}</p>
-        <div class="fr-card__start"><p class="fr-card__detail fr-icon-time-line">{{ a.duree }} · étape {{ a.etape }} du PTGE</p></div>
-      </div></div></div>
-    </div>
-    {% endfor %}
-  </div>
-  {% else %}
+  {{ m.fil([('Animation', url_for('animation')), ('Préparer une séance', None)]) }}
+  <h1 class="fr-h3 fr-mb-1v"><span class="{{ st.icone }}" aria-hidden="true"></span> {{ st.titre }}</h1>
+  <p class="fr-text--sm">Renseignez l'essentiel : le déroulé et les supports sont préremplis à partir de l'Analyse.</p>
+
   <div class="fr-grid-row fr-grid-row--gutters">
     <div class="fr-col-12 fr-col-lg-8">
-      <div class="panneau">
-        <p class="fr-badge fr-badge--info fr-mb-1w">Étape {{ atelier.etape }} du PTGE · {{ atelier.duree }}</p>
-        <h2 class="fr-h3">{{ atelier.titre }}</h2>
-        <p class="fr-text--lg">{{ atelier.objectif }}</p>
-        <h3 class="fr-h6">Déroulé proposé</h3>
-        <ol class="liste-deroule">{% for d in atelier.deroule %}<li>{{ d }}</li>{% endfor %}</ol>
-        <h3 class="fr-h6">Questions à poser aux participants</h3>
-        <ul>{% for q in atelier.questions %}<li>{{ q }}</li>{% endfor %}</ul>
-        <h3 class="fr-h6">À préparer</h3>
-        <ul>{% for q in atelier.preparer %}<li>{{ q }}</li>{% endfor %}</ul>
-      </div>
-    </div>
-    <div class="fr-col-12 fr-col-lg-4">
-      <div class="panneau-gris">
-        <h3 class="fr-h6">Récupéré automatiquement</h3>
-        <p class="fr-text--sm fr-mb-1w"><strong>Acquis</strong> (rappelés en début de séance) :</p>
-        <ul class="fr-text--sm">
-          {% for x in demarche.enjeux_val %}<li>{{ x.libelle }}</li>{% endfor %}
-          {% for k in demarche.valides %}<li>{{ libelle_hyp(k) }}</li>{% endfor %}
-        </ul>
-        <p class="fr-text--sm fr-mb-1w"><strong>Controverses ouvertes</strong> :</p>
-        <ul class="fr-text--sm">{% for c in demarche.controverses %}<li>{{ libelle_hyp(c.cle) }} ({{ c.auteur }})</li>{% else %}<li>aucune</li>{% endfor %}</ul>
-      </div>
-      <form method="post" action="{{ url_for('creer_seance') }}" class="panneau fr-mt-2w">
-        <input type="hidden" name="type" value="{{ atelier.id }}">
-        <div class="fr-input-group"><label class="fr-label" for="titre">Titre de la séance</label>
-          <input class="fr-input" id="titre" name="titre" value="{{ atelier.titre }}"></div>
-        <div class="fr-input-group"><label class="fr-label" for="date">Date</label>
-          <input class="fr-input" type="date" id="date" name="date"></div>
-        <fieldset class="fr-fieldset"><legend class="fr-fieldset__legend fr-text--regular">Scénarios à afficher</legend>
-          {% for s in e.scenarios %}
-          <div class="fr-fieldset__element"><div class="fr-checkbox-group fr-checkbox-group--sm">
-            <input type="checkbox" id="sc-{{ s.id }}" name="scenarios" value="{{ s.id }}" {% if s.id in atelier.scenarios %}checked{% endif %}>
-            <label class="fr-label" for="sc-{{ s.id }}">{{ s.id }} – {{ s.nom }}</label></div></div>
-          {% endfor %}
+      <form method="post" action="{{ url_for('creer_seance') }}" class="panneau">
+        <input type="hidden" name="type" value="{{ st.id }}">{% if se %}<input type="hidden" name="seance" value="{{ se.id }}">{% endif %}
+        <div class="fr-grid-row fr-grid-row--gutters">
+          <div class="fr-col-12 fr-col-md-8"><div class="fr-input-group"><label class="fr-label" for="p-titre">Titre</label>
+            <input class="fr-input" id="p-titre" name="titre" required value="{{ se.titre if se else st.titre }}"></div></div>
+          <div class="fr-col-12 fr-col-md-4"><div class="fr-input-group"><label class="fr-label" for="p-date">Date</label>
+            <input class="fr-input" type="date" id="p-date" name="date" value="{{ se.date if se else '' }}"></div></div>
+        </div>
+        <div class="fr-input-group"><label class="fr-label" for="p-obj">Objectif de la séance</label>
+          <textarea class="fr-input" id="p-obj" name="objectif" rows="2">{{ se.objectif if se else st.objectif }}</textarea></div>
+
+        <fieldset class="fr-fieldset"><legend class="fr-fieldset__legend fr-text--md">Participants ou collèges concernés</legend>
+          {% for c in colleges %}<div class="fr-fieldset__element fr-fieldset__element--inline"><div class="fr-checkbox-group fr-checkbox-group--sm">
+            <input type="checkbox" id="p-col-{{ c.id }}" name="participants" value="{{ c.id }}" {% if not se or c.id in (se.participants or []) %}checked{% endif %}>
+            <label class="fr-label" for="p-col-{{ c.id }}">{{ c.libelle }}</label></div></div>{% endfor %}
+          <div class="fr-fieldset__element"><div class="fr-input-group fr-mb-0"><label class="fr-label" for="p-part">Autres participants (organismes et fonctions, sans nom de personne)</label>
+            <input class="fr-input" id="p-part" name="participants_libre" value="{{ se.participants_libre if se else '' }}" placeholder="DDT, OUGC, agence de l'eau…"></div></div>
         </fieldset>
-        <button class="fr-btn fr-icon-play-line fr-btn--icon-left">Créer la séance et l'ouvrir</button>
+
+        <fieldset class="fr-fieldset"><legend class="fr-fieldset__legend fr-text--md">Scénarios à examiner</legend>
+          {% set choix = se.scenarios if se else (st.scenarios or ['S0']) %}
+          {% for s in scenarios %}<div class="fr-fieldset__element fr-fieldset__element--inline"><div class="fr-checkbox-group fr-checkbox-group--sm">
+            <input type="checkbox" id="p-sc-{{ s.id }}" name="scenarios" value="{{ s.id }}" {% if s.id in choix %}checked{% endif %}>
+            <label class="fr-label" for="p-sc-{{ s.id }}">{{ s.id }} {{ s.nom }}</label></div></div>{% endfor %}
+        </fieldset>
+
+        <fieldset class="fr-fieldset"><legend class="fr-fieldset__legend fr-text--md">Indicateurs à présenter</legend>
+          {% set ci = se.indicateurs if se else st.indicateurs %}
+          {% for k, lib in AN.INDICATEURS %}<div class="fr-fieldset__element fr-fieldset__element--inline"><div class="fr-checkbox-group fr-checkbox-group--sm">
+            <input type="checkbox" id="p-ind-{{ k }}" name="indicateurs" value="{{ k }}" {% if k in ci %}checked{% endif %}>
+            <label class="fr-label" for="p-ind-{{ k }}">{{ lib }}</label></div></div>{% endfor %}
+        </fieldset>
+
+        <div class="fr-input-group"><label class="fr-label" for="p-sujets">Sujets ou questions à arbitrer<span class="fr-hint-text">un par ligne</span></label>
+          <textarea class="fr-input" id="p-sujets" name="sujets" rows="5">{{ (se.sujets if se else st.sujets)|join('\n') }}</textarea></div>
+        <button class="fr-btn">{{ 'Enregistrer la préparation' if se else 'Créer la séance' }}</button>
       </form>
-      <p class="fr-mt-2w"><a class="fr-link fr-icon-arrow-left-line fr-link--icon-left" href="{{ url_for('preparer') }}">Choisir un autre type d'atelier</a></p>
+    </div>
+
+    <div class="fr-col-12 fr-col-lg-4">
+      <section class="panneau">
+        <h2 class="fr-h6 fr-mb-1w">Déroulé prérempli</h2>
+        <ol class="fr-text--sm">{% for n, lib, ic in AN.ETAPES %}<li>{{ lib }}</li>{% endfor %}</ol>
+        <p class="fr-text--xs fr-mb-0">Les supports (chiffres clés, comparaison des scénarios, zooms, variantes) sont produits à partir de l'Analyse au moment de la séance.</p>
+      </section>
+      {% if ouverts %}
+      <section class="panneau fr-mt-2w">
+        <h2 class="fr-h6 fr-mb-1w">Points encore ouverts au registre</h2>
+        <ul class="fr-text--xs fr-mb-0">{% for x in ouverts[:10] %}<li>{{ AN.TYPES_REGISTRE[x.type][0] }} : {{ x.description }}</li>{% endfor %}</ul>
+        <p class="fr-text--xs fr-mt-1w fr-mb-0">À reprendre dans les sujets si besoin.</p>
+      </section>{% endif %}
     </div>
   </div>
-  {% endif %}
-
-  <h2 class="fr-h5 fr-mt-5w">Séances</h2>
-  <div class="fr-table fr-table--no-caption tableau-compact"><table><caption>Séances</caption>
-    <thead><tr><th>N°</th><th>Titre</th><th>Date</th><th>Statut</th><th></th></tr></thead>
-    <tbody>{% for s in e.seances|reverse %}<tr><td>{{ s.id }}</td><td>{{ s.titre }}</td><td>{{ s.date }}</td>
-      <td>{% if s.statut == 'en_cours' %}<span class="fr-badge fr-badge--sm fr-badge--new">En cours</span>{% else %}<span class="fr-badge fr-badge--sm">Terminée</span>{% endif %}</td>
-      <td><a class="fr-link fr-text--sm" href="{{ url_for('seance', sid=s.id) }}">Ouvrir</a> · <a class="fr-link fr-text--sm" href="{{ url_for('synthese', sid=s.id) }}">Compte rendu</a></td></tr>{% endfor %}</tbody>
-  </table></div>
 </div>
 {% endblock %}
