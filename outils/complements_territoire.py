@@ -41,9 +41,21 @@ CIBLES = {"mais_grain": (10.471, "maïs grain irrigué 104,71 q/ha"), "mais_seme
 MB_SEMENCE, CH_HORS_MO, HEURES, COUT_HEURE = 2750.0, 900.0, 22.5, 15.0
 
 
-def ajouter_mais_semence(d: dict) -> dict:
+def part_semence(ident: str) -> dict:
+    """Part du maïs irrigué en maïs semence par type : bloc « part_mais_semence » de la configuration du territoire."""
+    f = os.path.join(DON, "configurations", f"{ident}.json")
+    if os.path.exists(f):
+        with open(f, encoding="utf-8") as h:
+            c = json.load(h)
+        if "part_mais_semence" in c:
+            return c["part_mais_semence"] or {}
+    return PART_SEMENCE
+
+
+def ajouter_mais_semence(d: dict, parts: dict = None) -> dict:
+    parts = PART_SEMENCE if parts is None else parts
     cu = d["cultures"]
-    if "mais_grain" not in cu:
+    if "mais_grain" not in cu or not parts:
         return d
     g = cu["mais_grain"]
     k = 3.6 / 10.7   # rapport des rendements maximaux de l'abaque CropWat (maïs semence / maïs grain)
@@ -64,7 +76,7 @@ def ajouter_mais_semence(d: dict) -> dict:
         "note": "Culture sous contrat : servie en priorité dans la stratégie « priorité par culture ». Filière semences (stations) à documenter.",
     }
     for t in d["types"]:
-        p = PART_SEMENCE.get(t["id"])
+        p = parts.get(t["id"])
         if not p or "mais_grain" not in t["irrigue"] or "mais_semence" in t["irrigue"]:
             continue
         ha = t["irrigue"]["mais_grain"]
@@ -136,7 +148,7 @@ if __name__ == "__main__":
     with open(chemin, encoding="utf-8") as h:
         d = json.load(h)
     if "mais_semence" not in d["cultures"]:
-        d = ajouter_mais_semence(d)
+        d = ajouter_mais_semence(d, part_semence(tid))
     with open(chemin, "w", encoding="utf-8") as h:
         json.dump(d, h, ensure_ascii=False, indent=1)
     from moteur import scenario as S

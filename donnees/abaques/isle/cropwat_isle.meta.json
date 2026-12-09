@@ -1,0 +1,191 @@
+{
+ "fichier": "donnees/abaques/isle/cropwat_isle.csv",
+ "lignes": 9072,
+ "pra": [
+  "19403",
+  "19408",
+  "19432",
+  "24158",
+  "24403",
+  "24404",
+  "24405",
+  "24406",
+  "24432",
+  "33118",
+  "33119",
+  "87432"
+ ],
+ "annees_seches": {
+  "19403": {
+   "seche5": [
+    2005,
+    2011,
+    2019,
+    2020
+   ],
+   "seche10": [
+    2011,
+    2019
+   ]
+  },
+  "19408": {
+   "seche5": [
+    2005,
+    2011,
+    2019,
+    2020
+   ],
+   "seche10": [
+    2011,
+    2019
+   ]
+  },
+  "19432": {
+   "seche5": [
+    2005,
+    2011,
+    2019,
+    2020
+   ],
+   "seche10": [
+    2011,
+    2019
+   ]
+  },
+  "24158": {
+   "seche5": [
+    2005,
+    2011,
+    2020,
+    2022
+   ],
+   "seche10": [
+    2005,
+    2011
+   ]
+  },
+  "24403": {
+   "seche5": [
+    2005,
+    2011,
+    2015,
+    2022
+   ],
+   "seche10": [
+    2005,
+    2011
+   ]
+  },
+  "24404": {
+   "seche5": [
+    2005,
+    2011,
+    2015,
+    2019
+   ],
+   "seche10": [
+    2005,
+    2011
+   ]
+  },
+  "24405": {
+   "seche5": [
+    2005,
+    2011,
+    2019,
+    2022
+   ],
+   "seche10": [
+    2005,
+    2011
+   ]
+  },
+  "24406": {
+   "seche5": [
+    2005,
+    2010,
+    2011,
+    2022
+   ],
+   "seche10": [
+    2005,
+    2011
+   ]
+  },
+  "24432": {
+   "seche5": [
+    2005,
+    2011,
+    2019,
+    2020
+   ],
+   "seche10": [
+    2005,
+    2011
+   ]
+  },
+  "33118": {
+   "seche5": [
+    2005,
+    2010,
+    2011,
+    2022
+   ],
+   "seche10": [
+    2011,
+    2022
+   ]
+  },
+  "33119": {
+   "seche5": [
+    2005,
+    2010,
+    2011,
+    2022
+   ],
+   "seche10": [
+    2011,
+    2022
+   ]
+  },
+  "87432": {
+   "seche5": [
+    2005,
+    2011,
+    2019,
+    2020
+   ],
+   "seche10": [
+    2011,
+    2019
+   ]
+  }
+ },
+ "ymax": {
+  "mais_grain": {
+   "valeur": 10.7,
+   "source": "Référentiel app_cout_irrigation_v3 (rendement irrigué du maïs, Agreste 2025)"
+  },
+  "mais_semence": {
+   "valeur": 3.6,
+   "source": "ESTIMATION à valider (contrats semenciers) ; réponse à l'eau du maïs grain"
+  },
+  "mais_fourrage": {
+   "valeur": 15.0,
+   "source": "ESTIMATION à valider (Arvalis, maïs fourrage irrigué) ; réponse à l'eau du maïs grain"
+  },
+  "soja": {
+   "valeur": 3.8,
+   "source": "Référentiel app_cout_irrigation_v3 (Terres Inovia 2021)"
+  },
+  "sorgho": {
+   "valeur": 8.0,
+   "source": "Référentiel app_cout_irrigation_v3 (rendement irrigué, estimation SGPE)"
+  },
+  "tournesol": {
+   "valeur": 3.2,
+   "source": "Référentiel app_cout_irrigation_v3 (Terres Inovia)"
+  }
+ },
+ "source_climat": "openmeteo"
+}

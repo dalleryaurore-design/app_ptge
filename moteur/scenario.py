@@ -102,6 +102,11 @@ def contexte(data: Dict[str, Any], valeurs: Optional[Dict[str, Any]] = None,
             cultures[cle[8:]]["charges_ope"] = float(v)
         elif cle.startswith("priorite.") and cle[9:] in cultures and isinstance(v, (int, float)):
             cultures[cle[9:]]["priorite"] = float(v)
+    if "mais_grain" in cultures and "mais_precoce" not in cultures:
+        # Adaptation de la référence (09/12/2026, règles G-EAU Adour amont) : maïs grain à cycle court, même prix et
+        # charges que le maïs grain, courbe du maïs grain transformée par les effets de l'esquive (moins d'eau, Ymax plus bas)
+        cultures["mais_precoce"] = dict(cultures["mais_grain"], libelle="Maïs grain précoce (adaptation)", courbe_de="mais_grain",
+                                        precoce=True)
     ctx["cultures"] = cultures
     for k in ("taux_actualisation_collectif", "taux_actualisation_prive", "duree_analyse", "duree_analyse_privee",
               "multiplicateur_tertiaire", "part_ci_structure", "part_consommee", "seuil_revenu_par_uta_familiale",
@@ -135,6 +140,16 @@ def contexte(data: Dict[str, Any], valeurs: Optional[Dict[str, Any]] = None,
     # Dispersion des revenus à l'intérieur d'un type (écart-type en part de l'EBE moyen) : les exploitations d'un type
     # ne passent pas toutes sous le seuil en même temps
     ctx["dispersion_revenu"] = float(hyp.get("dispersion_revenu_type", 0.5))
+    # Ressource (09/12/2026) : baisse de la disponibilité naturelle en 2050 (trajectoire centrale), hors retenues
+    ctx["baisse_disponibilite"] = float(hyp.get("baisse_disponibilite_2050", 0.0) or 0.0)
+    # Volumes autorisés et consommés (CGAAER-IGEDD 2026, § 2.2) : la consommation plafonne à 75-80 % de l'autorisé ;
+    # une baisse de l'autorisé ne réduit la consommation que lorsque (1 − baisse) × plafond passe sous le taux observé
+    ctx["taux_utilisation_max"] = float(hyp.get("taux_utilisation_max", 0.8) or 0.8)
+    ctx["taux_utilisation_autorise"] = float(hyp.get("taux_utilisation_autorise") or ctx["taux_utilisation_max"])
+    # Filières : 0 = VA par unité produite (référentiel des filières) ; > 0 = coefficient appliqué à la VA agricole
+    # (guide encart 9 ; INSEE 2017 : 0,22 ; G-EAU Adour amont : 0,9). Emplois équivalents : VA / coût annuel d'un emploi
+    ctx["multiplicateur_filieres"] = float(hyp.get("multiplicateur_filieres", 0.0) or 0.0)
+    ctx["cout_emploi"] = float(hyp.get("cout_annuel_emploi", 30000.0) or 30000.0)
     # Redevance : barème de l'agence par catégorie (app_cout_irrigation_v3) sauf si le projet a saisi sa propre valeur
     ctx["redevance_saisie"] = "redevance_m3" in valeurs
     ctx["leviers"] = {l["id"]: l for l in data["leviers"]}
@@ -232,12 +247,17 @@ def preparer_type(ctx, t: Dict[str, Any], lev: Dict[str, Dict[str, Any]], annee:
 
     # adaptation spontanée (référence) : une part du maïs grain passe au sorgho irrigué ou au tournesol en sec
     m = irr.get("mais_grain", 0.0)
+    abandon = 0.0
     if m > 0:
         sub = adapt["substitution"][sol]
         s1, s2 = m * sub["sorgho"] * fh1, m * sub["tournesol"] * fh1
-        irr["mais_grain"] = m - s1 - s2
+        s3 = m * sub.get("mais_precoce", 0.0) * fh1 if "mais_precoce" in ctx["cultures"] else 0.0
+        abandon = m * sub.get("abandon", 0.0) * fh1   # surface qui n'est plus cultivée (G-EAU Adour amont, sols superficiels)
+        irr["mais_grain"] = m - s1 - s2 - s3 - abandon
         irr["sorgho"] = irr.get("sorgho", 0.0) + s1
         plu["tournesol"] = plu.get("tournesol", 0.0) + s2
+        if s3 > 0:
+            irr["mais_precoce"] = irr.get("mais_precoce", 0.0) + s3
 
     # leviers d'assolement
     sorgho_lev = 0.0
@@ -279,8 +299,8 @@ def preparer_type(ctx, t: Dict[str, Any], lev: Dict[str, Dict[str, Any]], annee:
     poids = poids_climat(clim, horizon)
 
     def base_courbe(c):
-        cu = ctx["cultures"][c]
-        return courbes.courbe(c, sol, cu["courbes"][sol], ctx["abaques"], t.get("pra"), annee["id"],
+        cb = ctx["cultures"][c].get("courbe_de", c)
+        return courbes.courbe(cb, sol, ctx["cultures"][cb]["courbes"][sol], ctx["abaques"], t.get("pra"), annee["id"],
                               annee.get("calendrier", "C0"), poids or "ref")
 
     def facteurs(c, par_annee=False, integre=False):
@@ -298,6 +318,11 @@ def preparer_type(ctx, t: Dict[str, Any], lev: Dict[str, Dict[str, Any]], annee:
             fv *= 1 - e["reduction_v95"] * a
             fym *= 1 - e["baisse_ymax"] * a
             fy0 *= 1 + e["hausse_y0"] * a
+        if ctx["cultures"][c].get("precoce") and "esquive" in ctx["leviers"]:
+            e = ctx["leviers"]["esquive"]["effet"]   # variété précoce : effets de l'esquive, adoption complète
+            fv *= 1 - e["reduction_v95"]
+            fym *= 1 - e["baisse_ymax"]
+            fy0 *= 1 + e["hausse_y0"]
         if "sols" in lev:
             e, a = ctx["leviers"]["sols"]["effet"], lev["sols"]["adoption"]
             fy0 *= 1 + e["hausse_y0"] * a
@@ -330,7 +355,7 @@ def preparer_type(ctx, t: Dict[str, Any], lev: Dict[str, Dict[str, Any]], annee:
         irrigue.append({"culture": c, "libelle": cu["libelle"], "ha": ha, "courbe": base.transformer(fy0, fym, fv),
                         "prix": prix, "charges_ope": cu["charges_ope"] * fch, "efficience": eff,
                         "cvar": cvar, "cvar_reel": cvar_reel, "filiere": cu["filiere"],
-                        "part_et": courbes.part_et(ctx["abaques"], c, sol, poids or "ref"),
+                        "part_et": courbes.part_et(ctx["abaques"], cu.get("courbe_de", c), sol, poids or "ref"),
                         "priorite": cu.get("priorite", 0)})
     pluvial = []
     for c, ha in plu.items():
@@ -397,6 +422,7 @@ def preparer_type(ctx, t: Dict[str, Any], lev: Dict[str, Dict[str, Any]], annee:
         "materiel": t.get("materiel"), "zre": t.get("zre"), **cf,
         "bilan_eau": bilan_eau_type(ctx, t, conv),
         "H": t["v_attribue"], "C": t["v_attribue"] * t["taux_conso_hist"], "S": irr_ha, "irr_ha": irr_ha, "sau": sau,
+        "ha_abandonnes": abandon,
     }
 
 
@@ -411,10 +437,17 @@ def offre_eau(ctx, lev, annee, horizon, ajustement_pct: float = 0.0) -> Dict[str
     fh = data["horizons"][str(horizon)]
     clim = _par_id(data["trajectoires_climat"], ctx["reference"]["climat"])
     red = ctx["reduction_reglementaire_pct"] / 100.0 if fh > 0 else 0.0
-    vp_cible = ctx["vp_actuel"] * (1 - red) * (1 + ajustement_pct / 100.0)
+    # la baisse porte sur les volumes autorisés ; la consommation n'en suit qu'une partie (taux d'utilisation, foisonnement)
+    u0, umax = ctx.get("taux_utilisation_autorise", 0.8), ctx.get("taux_utilisation_max", 0.8)
+    f_red = min(1.0, (1 - red) * umax / u0) if u0 > 0 else (1 - red)
+    vp_cible = ctx["vp_actuel"] * f_red * (1 + ajustement_pct / 100.0)
     substitue = lev["retenue"]["volume_mm3"] * 1e6 * lev["retenue"].get("substitution", 0.0) if "retenue" in lev else 0.0
     vp_cible -= substitue
-    naturel = vp_cible * _f(clim["disponibilite"], fh) * annee["disponibilite"]
+    # disponibilité naturelle : valeur propre à la trajectoire si elle en a une, sinon baisse du registre × coefficient de la
+    # trajectoire (central 1 ; stress 1,5 ; limite 0,5 ; sans changement climatique 0), prolongée au-delà de 2050
+    dispo = clim["disponibilite"] if clim.get("disponibilite", 1.0) != 1.0 else \
+        1.0 - ctx.get("baisse_disponibilite", 0.0) * clim.get("coef_disponibilite", 1.0)
+    naturel = vp_cible * max(_f(dispo, fh), 0.0) * annee["disponibilite"]
     ret = lev["retenue"]["volume_mm3"] * 1e6 * annee["fiabilite_retenue"] if "retenue" in lev else 0.0
     reut = lev["reut"]["volume_mm3"] * 1e6 if "reut" in lev else 0.0
     total = naturel + ret + reut
@@ -588,7 +621,8 @@ def agreger(ctx, tps, sims, infos, off, lev, horizon):
                                sous_bassins=tp["sous_bassins"], efficience=tp["efficience"])
     filieres = {}
     va_fil = emp_fil = 0.0
-    for fid, f in data["filieres"].items():
+    mf = ctx.get("multiplicateur_filieres", 0.0)
+    for fid, f in ({} if mf > 0 else data["filieres"]).items():
         vol = prod_filiere.get(fid, 0.0)
         va = f["va_par_unite"] * vol
         emp = f["emplois_par_1000"] * vol / 1000.0
@@ -596,6 +630,11 @@ def agreger(ctx, tps, sims, infos, off, lev, horizon):
                          "seuil_part": f["seuil_part"], "statut_seuil": f["statut_seuil"], "source_seuil": f["source_seuil"]}
         va_fil += va
         emp_fil += emp
+    if mf > 0:   # coefficient appliqué à la VA agricole (guide encart 9)
+        va_fil = mf * tot["va"]
+        emp_fil = va_fil / ctx.get("cout_emploi", 30000.0)
+        filieres["coefficient"] = {"libelle": f"Filières (coefficient {mf:.2f} × VA agricole)", "unite": "€", "volume": 0.0,
+                                   "va": va_fil, "emplois": emp_fil, "seuil_part": None, "statut_seuil": "", "source_seuil": ""}
     # hydrologie
     stockage = off["retenue"] + off["reut"]
     preleve = tot["volume_preleve"]
@@ -680,6 +719,21 @@ def simuler(ctx, scenario: Dict[str, Any], horizon: Optional[str] = None, regle:
     # viabilité : revenu moyen pluriannuel (années types pondérées) comparé au seuil ; une année sèche
     # isolée sous le seuil relève de la résilience (critère distinct), pas de la viabilité
     esp["nb_sous_seuil"] = sum(annees["mediane"]["types"][tid]["n"] * x["part_sous_seuil"] for tid, x in types_esp.items())
+    # Couverture du besoin (CGAAER-IGEDD 2026, § 2.6) : probabilité que le volume attribué couvre le besoin à l'optimum
+    # économique (apport ≥ 95 % du besoin), d'après les années types ; risque faible ≥ 0,9, moyen ≥ 0,8, fort ≥ 0,7, extrême
+    for tid in types_esp:
+        p = taux = 0.0
+        for a in ctx["annees"]:
+            ls = [l for l in annees[a["id"]]["types"][tid]["lignes"] if l["irrigue"]]
+            b = sum(l["ha"] * (l.get("besoin_mm") or 0.0) for l in ls)
+            ap = sum(l["ha"] * l["apport_mm"] for l in ls)
+            if not ls or b <= 0 or ap >= 0.95 * b:
+                p += a["poids"]
+            taux += a["poids"] * (min(ap / b, 1.0) if ls and b > 0 else 1.0)
+        types_esp[tid]["couverture_besoin"] = p
+        types_esp[tid]["taux_couverture"] = taux   # part moyenne du besoin couverte (années types pondérées)
+        types_esp[tid]["risque_eau"] = ("faible" if p >= 0.9 - 1e-9 else "moyen" if p >= 0.8 - 1e-9
+                                        else "fort" if p >= 0.7 - 1e-9 else "extrême")
     # programme adopté, ou actions du catalogue choisies dans un scénario d'atelier
     prog = scenario.get("programme") or P.sous_programme(ctx["data"], scenario.get("actions_programme") or [])
     return {"id": scenario.get("id"), "nom": scenario.get("nom"), "horizon": horizon, "leviers": lev,
@@ -919,6 +973,8 @@ def evaluer(ctx, res: Dict[str, Any], ref: Dict[str, Any], scenario: Optional[Di
     Avec ``scenario`` et ``ref_def`` (définitions), les bénéfices suivent la chronique année par année (``chronique``) ;
     sans elles, le différentiel de l'horizon choisi est appliqué à toutes les années (ancien mode, gardé pour les tests)."""
     d = {k: res["esp"][k] - ref["esp"][k] for k in res["esp"]}
+    # emplois équivalents (méthode G-EAU Adour amont, reprise par la mission CGAAER-IGEDD) : ΔVA totale / coût d'un emploi
+    d["emplois_equivalents_va"] = (d.get("va", 0.0) + d.get("va_filieres", 0.0) + d.get("tertiaire", 0.0)) / ctx.get("cout_emploi", 30000.0)
     d_annees = {aid: {k: f(res["annees"][aid]) - f(ref["annees"][aid]) for k, f in SCALAIRES} for aid in res["annees"]}
     lev = res["leviers"]
     couts = res["couts"]
@@ -1053,6 +1109,8 @@ def sensibilite(data, valeurs, reference, scenario) -> List[Dict[str, Any]]:
         ("Taux d'actualisation", {"valeurs": {"taux_actualisation_collectif": 0.045}}, {"valeurs": {"taux_actualisation_collectif": 0.02}}),
         ("Baisse du volume prélevable", {"valeurs": {"reduction_reglementaire_pct": 10}}, {"valeurs": {"reduction_reglementaire_pct": 30}}),
         ("Majoration ERC des infrastructures (16 % Sivens / 5 %)", {"valeurs": {"majoration_erc_pct": 16}}, {"valeurs": {"majoration_erc_pct": 5}}),
+        ("Baisse de la ressource naturelle en 2050 (35 % / 10 %)", {"valeurs": {"baisse_disponibilite_2050": 0.35}}, {"valeurs": {"baisse_disponibilite_2050": 0.10}}),
+        ("Filières : coefficient INSEE 0,22 / G-EAU Adour amont 0,9", {"valeurs": {"multiplicateur_filieres": 0.22}}, {"valeurs": {"multiplicateur_filieres": 0.9}}),
         ("Travail familial libéré valorisé (100 % / 0 %)", {"valeurs": {"valorisation_travail_familial_pct": 100}}, {"valeurs": {"valorisation_travail_familial_pct": 0}}),
     ]
     def van(mod):

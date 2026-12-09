@@ -416,3 +416,16 @@ Demande : modéliser le coût total de l'eau comme dans `app_cout_irrigation_v3`
 - **Calendrier des prélèvements** CropWat par culture (`outils/cropwat_calendrier.R`, `donnees/cropwat/garonne_amont_calendrier_irrigation.csv`) : juin 16 %, juillet 49 %, août 33 % ; part sous le DOE 0,11 (0,05 à 0,16).
 - **Eau d'abreuvement** (`moteur/elevage.py`, hypothèses « Élevage » toutes ESTIMATION) : ≈ 1,8 Mm³/an, +3,9 % l'été en 2050.
 - **Ouvrir un autre PTGE** : `donnees/configurations/<id>.json`, `construire_territoire.py <id>` et `construire_typologie.py <id>` paramétrés, liste des entrées manquantes, procédure `docs/OUVRIR_UN_PTGE.md`. Limites : référentiels Occitanie, six types DRAAF, station du point nodal écrite dans le script.
+
+## 09/12/2026 (nuit) : rapport méthodologique, PTGE Isle, alignement sur l'étude G-EAU Adour amont
+
+- **Rapport méthodologique PDF** (`outils/rapport_methode.py` → `Rapports_2026-12/TERRITEAU_rapport_methodologique.pdf`, 27 p.) : tableaux relus dans les données et recalculés par le moteur à chaque génération (registre des hypothèses, types, cultures, leviers, sensibilité, Monte-Carlo, résultats, Isle, comparaison avec CGAAER-IGEDD 2026 et CRAO 2022).
+- **PTGE Isle (PTGE05012)** ouvert avec la chaîne générique : `donnees/configurations/isle.json`, typologie (T1 vallée, T3 amont, T4, T5, T6 ; pas de T2), climat ERA5 (16 points), abaque CropWat, territoire, catalogue. Ymax **non calé** (le calage donnait 15,3 t/ha : les prélèvements BNPE ne couvrent que ≈ 40 % du besoin simulé). À vérifier : surface irriguée, retenues non déclarées, besoin CropWat. Vergers, fraises, noix absents du moteur ; références Occitanie.
+- OTEX communales étendues aux communes de l'Isle (même source TACCT ; Garonne inchangée). Part de maïs semence lue dans la configuration (`complements_territoire.part_semence`). Correction `app.py` diagnostic : types cherchés par identifiant (l'Isle n'a pas de T2).
+- **Alignement sur G-EAU Adour amont / mission CGAAER-IGEDD** :
+  - baisse de la disponibilité naturelle `baisse_disponibilite_2050` (Garonne 0,20 ; Isle 0,27), × coefficient de trajectoire (`coef_disponibilite`), hors retenues ;
+  - adaptation de la référence : maïs précoce (culture `mais_precoce` = courbe du maïs × effets de l'esquive) et abandon, par classe de sol ;
+  - prix bas / hauts −14 % / +45 % (FranceAgriMer 2020-2026) au lieu de ±15 % ;
+  - variante filières `multiplicateur_filieres` (0,22 / 0,9) en sensibilité ; emplois équivalents ΔVA / 30 k€ (`delta.emplois_equivalents_va`) ;
+  - écart autorisé / consommé (`taux_utilisation_autorise`, `taux_utilisation_max` 0,8) dans l'offre en eau ; couverture du besoin par type (`couverture_besoin`, `taux_couverture`, `risque_eau`).
+  - Effet Garonne (VAN éco, M€) : S1 −9,5 → −10,4 ; S2 −11,4 → −9,1 ; S3 −23,3 → −22,1 ; S4 −9,7 → −11,5. Référence 2050 : prélevé médian 15,5 → 12,4 Mm³ avec la baisse de ressource.

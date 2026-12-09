@@ -155,7 +155,8 @@
      "H2": 0.5
     },
     "2070": "H2"
-   }
+   },
+   "coef_disponibilite": 0.5
   },
   {
    "id": "central",
@@ -168,7 +169,8 @@
     "2025": "ref",
     "2050": "H2",
     "2070": "H3"
-   }
+   },
+   "coef_disponibilite": 1.0
   },
   {
    "id": "stress",
@@ -181,7 +183,8 @@
     "2025": "ref",
     "2050": "H3",
     "2070": "H3"
-   }
+   },
+   "coef_disponibilite": 1.5
   },
   {
    "id": "sans_cc",
@@ -189,7 +192,8 @@
    "facteur_besoin": 1.0,
    "facteur_y0": 1.0,
    "facteur_ymax": 1.0,
-   "disponibilite": 1.0
+   "disponibilite": 1.0,
+   "coef_disponibilite": 0.0
   }
  ],
  "horizons": {
@@ -204,18 +208,21 @@
  "marches": [
   {
    "id": "defavorable",
-   "libelle": "Prix défavorables",
-   "facteur_prix": 0.85
+   "libelle": "Prix bas (campagne 2025/26 : maïs 155 €/t)",
+   "facteur_prix": 0.86,
+   "source": "Rapport au prix olympique 2020/21-2024/25 du maïs grain (181 €/t) des prix FranceAgriMer extrêmes : 155 €/t (2025/26) et 262 €/t (2022/23). Fourchette élargie le 09/12/2026 (± 15 % auparavant) : la mission CGAAER-IGEDD relève que le prix est l'hypothèse la plus influente (VA de 1 à 5 entre prix bas et hauts dans l'étude G-EAU Adour amont)."
   },
   {
    "id": "tendanciel",
    "libelle": "Prix tendanciels",
-   "facteur_prix": 1.0
+   "facteur_prix": 1.0,
+   "source": "Rapport au prix olympique 2020/21-2024/25 du maïs grain (181 €/t) des prix FranceAgriMer extrêmes : 155 €/t (2025/26) et 262 €/t (2022/23). Fourchette élargie le 09/12/2026 (± 15 % auparavant) : la mission CGAAER-IGEDD relève que le prix est l'hypothèse la plus influente (VA de 1 à 5 entre prix bas et hauts dans l'étude G-EAU Adour amont)."
   },
   {
    "id": "favorable",
-   "libelle": "Prix favorables",
-   "facteur_prix": 1.15
+   "libelle": "Prix hauts (campagne 2022/23 : maïs 262 €/t)",
+   "facteur_prix": 1.45,
+   "source": "Rapport au prix olympique 2020/21-2024/25 du maïs grain (181 €/t) des prix FranceAgriMer extrêmes : 155 €/t (2025/26) et 262 €/t (2022/23). Fourchette élargie le 09/12/2026 (± 15 % auparavant) : la mission CGAAER-IGEDD relève que le prix est l'hypothèse la plus influente (VA de 1 à 5 entre prix bas et hauts dans l'étude G-EAU Adour amont)."
   }
  ],
  "intrants": [
@@ -245,53 +252,74 @@
    "substitution": {
     "superficiel": {
      "sorgho": 0.0,
-     "tournesol": 0.0
+     "tournesol": 0.0,
+     "mais_precoce": 0.0,
+     "abandon": 0.0
     },
     "moyen": {
      "sorgho": 0.0,
-     "tournesol": 0.0
+     "tournesol": 0.0,
+     "mais_precoce": 0.0,
+     "abandon": 0.0
     },
     "profond": {
      "sorgho": 0.0,
-     "tournesol": 0.0
+     "tournesol": 0.0,
+     "mais_precoce": 0.0,
+     "abandon": 0.0
     }
-   }
+   },
+   "source": "Parts du maïs grain irrigué converties en 2050 (09/12/2026) : sorgho irrigué, tournesol en sec, maïs précoce irrigué et abandon (surface plus cultivée), d'après les règles par classe de RFU de l'étude G-EAU Adour amont (sols superficiels : abandon, maïs précoce, cultures sèches ; sols profonds : maïs précoce). UMR G-EAU, PTGE Adour amont (2021, 2024), résumé dans CGAAER-IGEDD (2026), annexe 11.2. ESTIMATION à valider avec la profession."
   },
   {
    "id": "moderee",
    "libelle": "Modérée",
    "substitution": {
     "superficiel": {
-     "sorgho": 0.3,
-     "tournesol": 0.0
+     "sorgho": 0.25,
+     "tournesol": 0.1,
+     "mais_precoce": 0.15,
+     "abandon": 0.1
     },
     "moyen": {
      "sorgho": 0.1,
-     "tournesol": 0.0
+     "tournesol": 0.05,
+     "mais_precoce": 0.15,
+     "abandon": 0.0
     },
     "profond": {
      "sorgho": 0.0,
-     "tournesol": 0.0
+     "tournesol": 0.0,
+     "mais_precoce": 0.1,
+     "abandon": 0.0
     }
-   }
+   },
+   "source": "Parts du maïs grain irrigué converties en 2050 (09/12/2026) : sorgho irrigué, tournesol en sec, maïs précoce irrigué et abandon (surface plus cultivée), d'après les règles par classe de RFU de l'étude G-EAU Adour amont (sols superficiels : abandon, maïs précoce, cultures sèches ; sols profonds : maïs précoce). UMR G-EAU, PTGE Adour amont (2021, 2024), résumé dans CGAAER-IGEDD (2026), annexe 11.2. ESTIMATION à valider avec la profession."
   },
   {
    "id": "forte",
    "libelle": "Forte",
    "substitution": {
     "superficiel": {
-     "sorgho": 0.45,
-     "tournesol": 0.15
+     "sorgho": 0.3,
+     "tournesol": 0.15,
+     "mais_precoce": 0.15,
+     "abandon": 0.2
     },
     "moyen": {
-     "sorgho": 0.25,
-     "tournesol": 0.0
+     "sorgho": 0.2,
+     "tournesol": 0.1,
+     "mais_precoce": 0.2,
+     "abandon": 0.05
     },
     "profond": {
      "sorgho": 0.05,
-     "tournesol": 0.0
+     "tournesol": 0.0,
+     "mais_precoce": 0.2,
+     "abandon": 0.0
     }
-   }
+   },
+   "source": "Parts du maïs grain irrigué converties en 2050 (09/12/2026) : sorgho irrigué, tournesol en sec, maïs précoce irrigué et abandon (surface plus cultivée), d'après les règles par classe de RFU de l'étude G-EAU Adour amont (sols superficiels : abandon, maïs précoce, cultures sèches ; sols profonds : maïs précoce). UMR G-EAU, PTGE Adour amont (2021, 2024), résumé dans CGAAER-IGEDD (2026), annexe 11.2. ESTIMATION à valider avec la profession."
   }
  ],
  "structures": [
@@ -1740,6 +1768,66 @@
    "confiance": "faible",
    "min": 0.1,
    "max": 0.35
+  },
+  {
+   "cle": "baisse_disponibilite_2050",
+   "libelle": "Baisse de la disponibilité naturelle de l'eau pour l'irrigation en 2050 (hors retenues)",
+   "categorie": "Ressource",
+   "valeur": 0.2,
+   "unite": "fraction",
+   "statut": "estimation",
+   "source": "Ordre de grandeur : étude prospective Garonne 2050 (AEAG) : débits d'étiage −20 à −40 % ; G-EAU Adour amont : −30 % de disponibilité à 40-50 ans. À remplacer par Explore2 / DRIAS-Eau (calcul de la ressource renouvelable en attente).",
+   "confiance": "faible",
+   "min": 0.1,
+   "max": 0.35
+  },
+  {
+   "cle": "taux_utilisation_max",
+   "libelle": "Part maximale des volumes autorisés effectivement consommée (foisonnement)",
+   "categorie": "Ressource",
+   "valeur": 0.8,
+   "unite": "fraction",
+   "statut": "nationale",
+   "source": "CGAAER-IGEDD (2026), rapport n° 25119 / 016557-01, § 2.2 : volumes consommés plafonnés à 75-80 % des volumes attribués (écart moyen 35 % en 2020-2025, 16 % en 2025, foisonnement 20-25 %)",
+   "confiance": "moyenne",
+   "min": 0.75,
+   "max": 0.85
+  },
+  {
+   "cle": "taux_utilisation_autorise",
+   "libelle": "Consommation / volumes autorisés l'année de référence",
+   "categorie": "Ressource",
+   "valeur": 0.8,
+   "unite": "fraction",
+   "statut": "estimation",
+   "source": "Non connu pour le périmètre (l'AUP de l'OUGC couvre un périmètre plus large) : valeur égale au plafond, ce qui revient à appliquer la baisse de l'autorisé à la consommation. Bassin de l'Adour : 0,65 en moyenne 2020-2025 (CGAAER-IGEDD (2026), rapport n° 25119 / 016557-01, § 2.2 : volumes consommés plafonnés à 75-80 % des volumes attribués (écart moyen 35 % en 2020-2025, 16 % en 2025, foisonnement 20-25 %)).",
+   "confiance": "faible",
+   "min": null,
+   "max": null
+  },
+  {
+   "cle": "multiplicateur_filieres",
+   "libelle": "Coefficient filières appliqué à la VA agricole (0 = VA par unité produite)",
+   "categorie": "Économie",
+   "valeur": 0.0,
+   "unite": "",
+   "statut": "estimation",
+   "source": "Guide INRAE encart 9 ; INSEE 2017 : 0,22 ; G-EAU Adour amont : 0,9 (facteur 1,9). Testé en sensibilité. La mission CGAAER-IGEDD recommande les coefficients G-EAU.",
+   "confiance": "faible",
+   "min": null,
+   "max": null
+  },
+  {
+   "cle": "cout_annuel_emploi",
+   "libelle": "Coût annuel d'un emploi (conversion de la VA en emplois équivalents)",
+   "categorie": "Économie",
+   "valeur": 30000,
+   "unite": "€/an",
+   "statut": "estimation",
+   "source": "Méthode G-EAU Adour amont (30 k€ par emploi), reprise par la mission CGAAER-IGEDD (2026, § 2.7.2)",
+   "confiance": "moyenne",
+   "min": null,
+   "max": null
   }
  ],
  "regles_repartition": [

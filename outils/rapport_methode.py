@@ -429,6 +429,10 @@ def construire(sortie):
     eq("part sous le seuil = Φ((seuil − revenu) / (δ · |EBE|))")
     p("La viabilité porte sur le revenu moyen pluriannuel (années types pondérées) ; une année sèche isolée relève de la "
       "résilience (critère distinct).")
+    p("<b>Couverture du besoin</b> (indicateur de la mission CGAAER-IGEDD, § 2.6) : probabilité que l'apport atteigne 95 % du "
+      "besoin à l'optimum économique, d'après les années types (risque faible ≥ 0,9 ; moyen ≥ 0,8 ; fort ≥ 0,7 ; extrême "
+      "au-delà), et taux moyen de couverture du besoin. La mission retient qu'un système irrigué n'est équilibré que si le "
+      "rendement cible est atteint au moins 8 années sur 10.")
 
     h2("5.7 Exemple détaillé : compte d'une exploitation T1, année médiane, situation actuelle")
     t1 = act["annees"]["mediane"]["types"]["T1"]
@@ -456,11 +460,19 @@ def construire(sortie):
     # ---------------------------------------------------------------- 6
     h1("6. Du territoire aux exploitations : offre en eau et répartition")
     h2("6.1 Volume disponible")
-    eq("VP<sub>cible</sub> = VP<sub>actuel</sub> · (1 − réduction) · (1 + ajustement du scénario) − volume substitué<br/>"
-       "naturel = VP<sub>cible</sub> · disponibilité(climat) · disponibilité(année) ;   total = naturel + retenue · fiabilité(année) + REUT")
+    eq("VP<sub>cible</sub> = VP<sub>actuel</sub> · min(1, (1 − réduction) · u<sub>max</sub> / u<sub>0</sub>) · (1 + ajustement du scénario) − volume substitué<br/>"
+       "naturel = VP<sub>cible</sub> · [1 − β · κ<sub>trajectoire</sub> · f<sub>h</sub>] · disponibilité(année) ;   total = naturel + retenue · fiabilité(année) + REUT")
+    p("u<sub>0</sub> est le rapport consommation / volumes autorisés l'année de référence et u<sub>max</sub> la part maximale de "
+      "l'autorisé effectivement consommée (75 à 80 %, foisonnement : CGAAER-IGEDD 2026, § 2.2). La réduction réglementaire "
+      "porte sur les autorisations : elle ne réduit la consommation que lorsque (1 − réduction) · u<sub>max</sub> passe sous u<sub>0</sub>. "
+      "β est la baisse de la disponibilité naturelle en 2050 (hors retenues), κ le coefficient de la trajectoire climatique "
+      "(central 1 ; stress 1,5 ; limite 0,5 ; sans changement climatique 0), f<sub>h</sub> la fraction d'horizon (1,5 en 2070).")
     p(f"Garonne Amont : VP actuel = prélèvements d'irrigation 2018 du périmètre ({n(D['territoire']['volume_prelevable_actuel_mm3'], 2)} Mm³, BNPE) ; "
       f"réduction réglementaire {n(D['territoire']['reduction_reglementaire_pct'], 1)} % = " + escape(D["territoire"]["reduction_note"]) +
-      " La disponibilité naturelle (baisse de la ressource, Explore2) n'est pas encore représentée (= 1).")
+      " " + f"Baisse de la disponibilité naturelle en 2050 : β = {n(H.get('baisse_disponibilite_2050', {}).get('valeur'), 2)} "
+      "(ESTIMATION, ordre de grandeur de l'étude Garonne 2050 et de l'étude G-EAU Adour amont, à remplacer par Explore2). "
+      f"u<sub>0</sub> = {n(H.get('taux_utilisation_autorise', {}).get('valeur'), 2)} (non connu pour le périmètre : égal au plafond, "
+      "la baisse de l'autorisé s'applique alors entièrement à la consommation).")
     h2("6.2 Répartition entre types")
     p("Le volume commun (naturel + REUT) est réparti entre types par une règle de base, avec remplissage par niveaux : une "
       "exploitation ne reçoit jamais plus que son besoin D (V<sub>95</sub>), le surplus est redistribué aux autres. Règles "
@@ -482,8 +494,11 @@ def construire(sortie):
     p(f"Réglages de la référence : climat « {ref['climat']} », marchés « {ref['marche']} », intrants « {ref['intrants']} », "
       f"adaptation spontanée « {ref['adaptation']} », structures « {ref['structures']} », horizon {ref['horizon']}, règle de "
       f"répartition « {ref['regle']} ». Elle intègre ce qui arrivera de toute façon : climat, baisse du volume prélevable, "
-      "évolution des prix et des intrants, adaptation spontanée des assolements (une part du maïs passe au sorgho ou au "
-      "tournesol selon le sol), baisse du nombre d'exploitations.")
+      "évolution des prix et des intrants, adaptation spontanée des assolements, baisse du nombre d'exploitations. "
+      "L'adaptation suit depuis le 09/12/2026 les règles par classe de sol de l'étude G-EAU Adour amont : une part du maïs "
+      "grain irrigué passe au sorgho irrigué, au tournesol en sec, au maïs précoce (courbe du maïs transformée par les "
+      "effets de l'esquive) ou n'est plus cultivée (sols superficiels). Les prix bas et hauts encadrent la série "
+      "FranceAgriMer 2020-2025 (maïs 155 à 262 €/t, soit −14 % et +45 % autour du prix olympique de 181 €/t).")
     lt = []
     for k in ("marches", "intrants", "structures"):
         for x in D[k]:
@@ -561,8 +576,10 @@ def construire(sortie):
     f = D["filieres"]["coop_gc"]
     p(f"VA des filières = VA par unité produite × production : coopérative grandes cultures {f['va_par_unite']} €/t, "
       f"{f['emplois_par_1000']} emploi par 1 000 t, seuil de viabilité {int(f['seuil_part'] * 100)} % de la collecte actuelle "
-      "(valeurs génériques à valider). Le guide (encart 9) propose plutôt des coefficients de 1,2 (collecte) à 2,5 "
-      "(transformation) appliqués à la VA agricole : écart à justifier ou à aligner.")
+      "(valeurs génériques à valider). Ce choix donne un effet filière faible. Variante (hypothèse multiplicateur_filieres) : "
+      "VA des filières = coefficient × VA agricole, testée en sensibilité avec 0,22 (INSEE 2017) et 0,9 (G-EAU Adour amont, "
+      "facteur 1,9 ; coefficients recommandés par la mission CGAAER-IGEDD). Emplois équivalents : ΔVA totale (agriculture, "
+      "filières, reste de l'économie) / 30 000 € par emploi (méthode G-EAU).")
     h2("9.5 Coût public, coût-efficacité, récupération des coûts")
     eq("coût public = Σ<sub>t</sub> aides<sub>t</sub> / (1 + r)<sup>t</sup> ;   c<sub>m³</sub> = [Σ<sub>l</sub> K<sub>l</sub> a(r, d<sub>l</sub>) + OM] / (V<sub>évité</sub> + V<sub>mobilisé</sub>)")
     p("V<sub>évité</sub> = baisse du besoin V<sub>95</sub> à l'année médiane + fuites évitées ; V<sub>mobilisé</sub> = retenue + "
@@ -590,9 +607,17 @@ def construire(sortie):
     # ---------------------------------------------------------------- 11
     h1("11. Risque, sensibilité et multicritère")
     h2("11.1 Sensibilité une à une")
-    p("VAN économique recalculée avec chaque hypothèse à ses bornes : prix agricoles (−15 % / +15 %), énergie et intrants, "
+    p("VAN économique recalculée avec chaque hypothèse à ses bornes : prix agricoles bas et hauts (−14 % / +45 %), énergie et intrants, "
       "climat (trajectoires « stress » et « limite »), adaptation spontanée (forte / faible), taux d'actualisation (4,5 % / "
-      "2 %), baisse du volume prélevable (10 % / 30 %), majoration ERC (16 % / 5 %), travail familial valorisé (100 % / 0 %).")
+      "2 %), baisse du volume prélevable (10 % / 30 %), baisse de la ressource naturelle (35 % / 10 %), coefficient filières "
+      "(0,22 / 0,9), majoration ERC (16 % / 5 %), travail familial valorisé (100 % / 0 %).")
+    from moteur import scenario as SC2
+    sc4 = next((x for x in etat["scenarios"] if x["id"] == "S4"), None)
+    if sc4:
+        se = SC2.sensibilite(D, etat.get("valeurs"), etat.get("reference"), sc4)
+        tableau(["Hypothèse (borne basse / haute)", "VAN basse M€", "VAN haute M€", "Amplitude M€"],
+                [[x["parametre"], n(x["bas"] / 1e6, 1), n(x["haut"] / 1e6, 1), n(x["ecart"] / 1e6, 1)] for x in se],
+                [9, 2.5, 2.5, 2.5], f"Tableau 11.0 – Sensibilité de la VAN économique du programme adopté (S4 ; valeur centrale {n(se[0]['centre'] / 1e6, 1)} M€)")
     h2("11.2 Optimiste, pessimiste, Monte-Carlo : méthode")
     p("Les hypothèses du registre qui ont des bornes (hors conventions : taux, durées, seuils) sont testées seules à leurs "
       "bornes ; le scénario pessimiste réunit pour chacune la borne défavorable, l'optimiste la favorable (encadrement "
@@ -677,6 +702,21 @@ def construire(sortie):
                    n(ev["vol_gagne"] / 1e6, 2), n(ev["cout_m3"], 2) if ev["cout_m3"] else "–", ev["quadrant"]["libelle"]])
     tableau(["Scénario", "VAN éco M€", "VAN avec induit", "FNTA irrigants M€", "Coût public M€", "Eau gagnée Mm³", "€/m³", "Cas du guide"], lr,
             [4.2, 1.6, 1.8, 2, 1.8, 1.8, 1.4, 2.4], "Tableau 13.1 – Indicateurs par scénario (horizon 2050, référence centrale)")
+    lt = [[tid, n(x.get("taux_couverture", 0) * 100, 0) + " %", n(x.get("couverture_besoin", 0), 1), x.get("risque_eau", "")]
+          for tid, x in act["types_esp"].items()]
+    tableau(["Type", "Part du besoin couverte", "Probabilité de couverture", "Risque (classes CGAAER)"], lt, [2, 4, 4, 4],
+            "Tableau 13.2 – Couverture du besoin à l'optimum économique, situation actuelle")
+    p("Même l'année médiane, le volume attribué (prélèvements BNPE 2018) ne couvre qu'environ deux tiers du besoin à "
+      "l'optimum économique simulé : soit le besoin CropWat est surestimé (paramètres FAO, climat ERA5), soit 2018 sous-estime "
+      "les prélèvements habituels, soit les irrigants s'arrêtent avant l'optimum. Les classes de risque, calées par la mission "
+      "sur des besoins observés, ne sont donc pas encore interprétables ; le taux de couverture l'est davantage.")
+    lr = [[s["nom"], n(calc["ev"][s["id"]]["delta"]["emplois_equivalents_va"], 0), n(calc["ev"][s["id"]]["delta"]["emplois_agri"], 1)]
+          for s in etat["scenarios"] if calc["ev"].get(s["id"])]
+    tableau(["Scénario", "Emplois équivalents (ΔVA / 30 k€)", "Δ UTA agricoles"], lr, [7, 4.5, 4.5],
+            "Tableau 13.3 – Emplois : deux méthodes (horizon 2050)")
+    p("Les UTA agricoles ne dépendent que du nombre d'exploitations, identique dans tous les scénarios : cette méthode ne voit "
+      "pas l'effet des actions sur l'emploi. Les emplois équivalents (méthode G-EAU) le traduisent par la valeur ajoutée créée "
+      "ou perdue dans l'agriculture, les filières et le reste de l'économie.")
     sr = (calc["ev"].get("S3") or {}).get("subvention_retenue")
     if sr:
         p(f"Retenue du scénario de stockage : aide qui annule la FNTA des raccordés {n(sr['aide_equilibre'] * 100, 0)} % ; pour leur "
@@ -688,16 +728,18 @@ def construire(sortie):
     h1("14. Second territoire : PTGE Isle")
     isle_section()
 
-    # ---------------------------------------------------------------- 15
-    h1("15. Limites et questions de robustesse")
+    comparaison()
+
+    # ---------------------------------------------------------------- 16
+    h1("16. Limites et questions de robustesse")
     puces([
         "<b>Courbes de réponse à l'eau</b> : CropWat sur climat ERA5, paramètres FAO génériques, dates de semis à valider, "
         "Ymax calé sur une moyenne régionale. C'est l'hypothèse la plus influente ; les abaques OPTIRRIG calés localement "
         "doivent la remplacer.",
         "<b>Climat futur</b> : un seul modèle, RCP4.5, méthode des deltas (pas de changement de variabilité). La TRACC demande "
         "un réchauffement plus fort.",
-        "<b>Ressource</b> : la baisse de l'hydrologie naturelle (Explore2) n'est pas représentée ; le volume prélevable est un "
-        "volume réglementaire, pas une ressource simulée.",
+        "<b>Ressource</b> : la baisse de l'hydrologie naturelle est un coefficient unique par horizon (β), pas une ressource "
+        "simulée ; à remplacer par les débits Explore2 / DRIAS-Eau au point nodal.",
         "<b>Hydrologie</b> : effet sur le point nodal par trois parts (nette, amont, temporelle) au lieu d'un modèle "
         "hydrologique ; retours à l'étiage estimés.",
         "<b>Typologie</b> : six types, références régionales (RICA, DRAAF Occitanie), assolements secs forfaitaires.",
@@ -755,6 +797,58 @@ def construire(sortie):
     return sortie
 
 
+def comparaison():
+    h1("15. Comparaison avec les études existantes")
+    p("Deux études du bassin Adour-Garonne servent de point de comparaison : le rapport de la mission CGAAER-IGEDD sur la "
+      "trajectoire de retour à l'équilibre du sous-bassin de l'Adour (juillet 2026, rapports n° 25119 et 016557-01), qui "
+      "analyse l'application du guide par l'UMR G-EAU au PTGE Adour amont (2021, 2024) et l'étude des chambres d'agriculture "
+      "(2026) ; l'étude socio-économique de l'agriculture irriguée du bassin Adour-Garonne des chambres régionales "
+      "d'agriculture de Nouvelle-Aquitaine et d'Occitanie (2022).")
+    h2("15.1 Étude G-EAU Adour amont (validée par la mission CGAAER-IGEDD)")
+    p("La mission juge la méthode G-EAU « robuste ». TERRITEAU en suit les principes : comparaison avec et sans projet, "
+      "référence intégrant climat et adaptation, typologie croisée avec sols, climat et accès à la ressource, trois niveaux "
+      "de prix, effet induit 0,24, analyses économique (2,5 %) et financière (taux privé, 15 à 25 ans, aides déduites), "
+      "quatre cas du guide, coût du m³ libéré, bénéfices non monétarisés tenus à part.")
+    tableau(["Point", "G-EAU Adour amont", "TERRITEAU (09/12/2026)", "Statut"], [
+        ["Disponibilité de l'eau", "−30 % à 40-50 ans, sauf retenues", "β = 0,20 en 2050 (Garonne), 0,27 (Isle), hors retenues ; prolongé en 2070", "Aligné le 09/12/2026"],
+        ["Effet du climat sur les cultures", "Coefficients : besoins +10 %, rendements en sec −5 %", "CropWat + deltas DRIAS RCP4.5 par culture et par sol", "Plus fin ; réchauffement probablement sous-estimé"],
+        ["Adaptation des irrigants", "Règles par classe de RFU : abandon, maïs précoce, blé ou tournesol en sec ; semences épargnées", "Mêmes catégories (sorgho, tournesol sec, maïs précoce, abandon) par classe de sol ; maïs semence prioritaire", "Aligné ; parts à valider"],
+        ["Filières", "Coefficient 1,9 (VA agricole + filières)", "VA par tonne collectée ; variante coefficient 0,22 / 0,9 en sensibilité", "Écart signalé"],
+        ["Emplois", "ΔVA / 30 k€ par emploi", "UTA par type et ratios filières ; emplois équivalents ΔVA / 30 k€ ajoutés", "Deux méthodes"],
+        ["Prix", "Bas, moyen, haut (VA de 1 à 5)", "−14 % / +45 % autour du prix olympique (FranceAgriMer 2020-2025)", "Élargi le 09/12/2026"],
+        ["Horizon", "50 ans", "40 ans (chronique 2025-2070)", "La mission doute des projections à 50 ans"],
+    ], [3, 4.4, 6.2, 3.4], "Tableau 15.1 – TERRITEAU et l'étude G-EAU Adour amont")
+    h2("15.2 Enseignements de la mission sur la répartition des volumes")
+    puces([
+        "Les volumes consommés plafonnent à 75-80 % des volumes attribués (foisonnement 20-25 %). TERRITEAU part des "
+        "prélèvements déclarés ; une baisse de l'autorisé passe désormais par le taux d'utilisation (section 6.1).",
+        "Les trois scénarios de répartition d'Irrigadour correspondent aux règles du moteur : baisse proportionnelle des quotas "
+        "historiques (règle « uniforme »), redistribution des volumes non utilisés (option de réallocation), référence au "
+        "maximum consommé (proche de la règle « historique »).",
+        "Indicateur de risque : besoin couvert au moins 8 années sur 10 (ajouté, section 5.6).",
+        "La mission juge peu crédible une perte de revenu égale à la perte de chiffre d'affaires (adaptation des charges de "
+        "25 %). Dans TERRITEAU, les charges opérationnelles par hectare ne baissent pas quand l'eau manque : hypothèse "
+        "pessimiste à long terme, défendable à court terme.",
+    ])
+    h2("15.3 Étude socio-économique des chambres régionales d'agriculture (2022)")
+    p("Étude descriptive (2015-2018) et non évaluation de scénarios : statistique publique et comptes de l'agriculture "
+      "(volet macroéconomique), environ 7 600 exploitations Cerfrance et 26 000 dossiers fiscaux (volet microéconomique), "
+      "panorama des entreprises de l'aval et monographies (fruits, fruits à coque, semences), diagnostics agraires dans "
+      "cinq territoires (dont l'Adour amont et le Girou).")
+    puces([
+        "<b>Définitions</b> : VA hors aides, EBE et revenu disponible = EBE − annuités, identiques à TERRITEAU. Les diagnostics "
+        "agraires calculent une VA nette des dépréciations réelles ; TERRITEAU une VA brute.",
+        "<b>Typologie</b> : par intensité du lien à l'irrigation (six classes, par exemple plus de 5 % de la SAU en vergers ou "
+        "légumes = lien très fort) ; TERRITEAU type par sous-bassin et orientation (OTEX).",
+        "<b>Valeur de l'eau</b> : chiffre d'affaires moyen par m³ (5,3 €/m³ pour les exploitations fortement liées à "
+        "l'irrigation, 2,4 €/m³ pour les moyennement fortes). TERRITEAU calcule une marge du dernier m³ (≈ 0,65 €/m³ pour T1) : "
+        "concepts différents, à ne pas comparer directement.",
+        "<b>Données utiles</b> : besoins des fruits à coque à dire d'experts (noix 1 500 m³/ha, noisette 2 000 m³/ha), marge brute "
+        "du noyer 4 600 €/ha soit 3,07 €/m³ ; échantillon Cerfrance de 524 exploitations en Dordogne, meilleure référence que "
+        "le RICA d'Occitanie pour l'Isle.",
+    ])
+
+
 def financier_tableau():
     r = lire(os.path.join(DON, "referentiels", "irrigation_v3.json"))["equipement"]
     out = []
@@ -785,16 +879,37 @@ def isle_section():
         "(avis de l'IGEDD de 2026) n'a pas pu être lue : aucune réduction future n'est appliquée, hypothèse à remplacer.",
         "Point nodal : DOE à Saint-Laurent-des-Hommes, respecté 5,7 années sur 10 sur 2002-2022 (synthèse des enjeux, "
         "octobre 2023) ; baisse projetée des débits en 2050 : −27 % en été, −8 % en automne.",
-        "Mailles SAFRAN : 87 ; réserve utile médiane 119 mm (75 à 200 mm), plus élevée qu'à Garonne Amont.",
+        "Mailles SAFRAN : 87 ; réserve utile médiane 119 mm (75 à 200 mm), plus élevée qu'à Garonne Amont. Climat ERA5 2003-2022 "
+        "(16 points) : pluie annuelle médiane 521 mm et ET0 797 mm sur la saison simulée.",
+        "Typologie : T1 vallée de l'Isle (P64 à P66), T3 amont et Auvézère, T4 polyculture-élevage (14 exploitations, part "
+        "calée à 5,8 %), T5 et T6 ; pas de T2 (pas de réseau collectif de type canal). Le fichier des OTEX communales a été "
+        "étendu aux 219 communes de l'Isle (même source TACCT, valeurs de Garonne Amont inchangées).",
     ])
     if os.path.exists(f):
         d = lire(f)
         lt = [[f"{t['id']} {t['court']}", n(t["nombre"]), t["sol"], ", ".join(f"{k} {n(v, 1)}" for k, v in t["irrigue"].items()) or "–",
                n(t["v_attribue"])] for t in d["types"]]
         tableau(["Type", "Nombre", "Sol", "Irrigué (ha/expl.)", "Volume attribué (m³)"], lt, [5, 1.6, 2, 6, 2.4], "Tableau 14.1 – Types de l'Isle")
-        res = d.get("resultats_rapport")
-        if res:
-            p(res)
+        from moteur import scenario as SC, service, etat as ET
+        di = SC.charger_donnees("isle")
+        ei = ET.initial(di)   # état initial en mémoire : rien n'est écrit
+        ci = service.calculer(di, ei)
+        ai = ci["actuel"]
+        lt = [[tid, n(x["revenu"]), n(x["ebe"]), n(x.get("volume_preleve", 0)), n(x.get("taux_couverture", 0) * 100, 0) + " %"]
+              for tid, x in ai["types_esp"].items()]
+        tableau(["Type", "Revenu €/expl.", "EBE €/expl.", "Prélevé m³/expl.", "Part du besoin couverte"], lt, [2.5, 3.5, 3.5, 3.5, 4],
+                "Tableau 14.2 – Isle : situation actuelle (Ymax CropWat 10,7 t/ha, non calé)")
+        lr = [[s["nom"], n(ci["ev"][s["id"]]["van_eco"] / 1e6, 1), n(ci["ev"][s["id"]]["van_privee"] / 1e6, 1), ci["ev"][s["id"]]["quadrant"]["libelle"]]
+              for s in ei["scenarios"] if ci["ev"].get(s["id"])]
+        tableau(["Scénario générique", "VAN éco M€", "FNTA M€", "Cas du guide"], lr, [7, 3, 3, 4],
+                "Tableau 14.3 – Isle : scénarios génériques du gabarit (leviers non adaptés au territoire)")
+        alerte("<b>Diagnostic de la transposition.</b> Les prélèvements déclarés (BNPE 2018 : 8,6 Mm³ pour 6 525 ha irrigués "
+               "affectés aux types, soit 1 320 m³/ha) ne couvrent qu'environ 40 % du besoin à l'optimum simulé par CropWat. Le calage "
+               "du rendement maximal sur la statistique d'Occitanie donnerait 15,3 t/ha pour le maïs, valeur invraisemblable : il n'a "
+               "pas été retenu. Trois explications à départager : surface irriguée surestimée (imputation RA 2020 × RPG), "
+               "prélèvements non déclarés dans la BNPE (retenues déconnectées : 3 Mm³ autorisés par l'AUP), besoin CropWat trop "
+               "élevé pour la vallée de l'Isle. Les résultats de l'Isle ne sont pas interprétables avant cette vérification ; les "
+               "scénarios sont ceux du gabarit, pas le programme de l'Isle.")
     else:
         alerte("Le calcul CropWat de l'Isle (climat Open-Meteo, limité en débit) n'était pas terminé à la génération de ce "
                "rapport : la typologie et les résultats seront ajoutés à la prochaine génération.")

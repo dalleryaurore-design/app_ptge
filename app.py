@@ -1275,7 +1275,7 @@ def diagnostic():
             motifs.append("passe sous le seuil dans la référence sans PTGE")
         if t["valeur_marginale"] > 0.2:
             motifs.append(f"forte valeur du m³ ({t['valeur_marginale']:.2f} €/m³)")
-        if (D()["types"][int(k[1:]) - 1]["annuites"] / max(t["ebe"], 1)) > 0.45:
+        if (next(x for x in D()["types"] if x["id"] == k)["annuites"] / max(t["ebe"], 1)) > 0.45:
             motifs.append("capacité financière limitée (annuités > 45 % de l'EBE)")
         if motifs:
             critiques.append({"court": t["court"], "n": t["n"], "motifs": motifs})
