@@ -190,9 +190,9 @@ def gabarit(fiche_ptge: Dict[str, Any]) -> Tuple[Dict[str, Any], str]:
     """Jeu de données du moteur : celui du PTGE s'il existe, sinon le gabarit fictif (signalé comme tel)."""
     from moteur import scenario as S
     jeu = fiche_ptge.get("Jeu_donnees_TERRITEAU") or ""
-    if jeu in S.TERRITOIRES and jeu != "demo":
+    if jeu in S.TERRITOIRES and jeu != "gabarit":
         return S.charger_donnees(jeu), jeu
-    return S.charger_donnees("demo"), "demo"
+    return S.charger_donnees("gabarit"), "gabarit"
 
 
 def preremplir(dossier: Dict[str, Any]) -> Dict[str, Any]:
@@ -200,7 +200,7 @@ def preremplir(dossier: Dict[str, Any]) -> Dict[str, Any]:
     p = dossier["fiche"]
     base, jeu = gabarit(p)
     d = copy.deepcopy(base)
-    gabarit_fictif = jeu == "demo"
+    gabarit_fictif = jeu == "gabarit"
     d["id"] = jeu if not gabarit_fictif else p["Code"]
     t = d["territoire"]
     prov: Dict[str, Dict[str, Any]] = {}

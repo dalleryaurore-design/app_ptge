@@ -18,7 +18,7 @@ def verifie(cond, msg):
     ok += 1
 
 
-for terr in ("demo", "garonne_amont"):
+for terr in ("gabarit", "garonne_amont"):
     d = S.charger_donnees(terr)
     verifie(any(t["id"] == "sans_cc" for t in d["trajectoires_climat"]) and "2031" in d["horizons"] and "2036" in d["horizons"], terr)
     verifie(d["horizons"]["2030"] < d["horizons"]["2031"] < d["horizons"]["2036"] < d["horizons"]["2040"], d["horizons"])

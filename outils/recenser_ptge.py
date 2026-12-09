@@ -23,7 +23,7 @@ import sys
 import unicodedata
 
 ICI = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CALCULABLES = {"PTGE05009": "garonne_amont"}
+CALCULABLES = {"PTGE05009": "garonne_amont", "PTGE05012": "isle"}
 ETAPE = {"non démarré": 1, "emergence": 1, "etat des lieux et diagnostic": 2,
          "elaboration, co-construction des scénarios et programme d’actions": 3,
          "mise en œuvre du programme d’actions": 4, "révision": 4, "achevé": 4}
@@ -81,8 +81,6 @@ def main(export_csv: str, dossier: str) -> None:
         with open(os.path.join(d, "fiche.md"), "w", encoding="utf-8") as f:
             f.write("\n".join(lignes) + "\n")
 
-    cat.append({"id": "demo", "code": "", "nom": "Bassin de la Lise (fictif)", "bassin": "Démonstration", "departement_pilote": "",
-                "porteur": "Syndicat mixte fictif", "etat": "Démonstration", "etape": 3, "donnees": "demo", "grist_doc": ""})
     cat.sort(key=lambda x: (x["donnees"] == "", x["bassin"], x["nom"]))
     with open(os.path.join(ICI, "donnees", "ptge", "catalogue.json"), "w", encoding="utf-8") as f:
         json.dump({"note": "Recensement national des PTGE (export Gest'eau du 6 mars 2026). Même colonnes que la table Grist « PTGE ». "

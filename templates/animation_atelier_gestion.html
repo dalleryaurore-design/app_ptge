@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block titre %}Construire la future gestion de l'eau{% endblock %}
+
+{# Réactions déjà notées sur une cible, et formulaire pour en ajouter #}
+{% macro reactions(cible, ancre='', slide='') -%}
+{% set liste = reg.commentaires.get(cible, []) %}
+<div class="reactions">
+  {% if liste %}<ul class="fr-text--sm reactions-liste">{% for c in liste %}<li><span class="fr-badge fr-badge--sm fr-badge--{{ {'desaccord': 'warning', 'question': 'info', 'complement': 'new'}.get(c.nature, 'no-icon') }}">{{ dict(AG.NATURES)[c.nature] }}</span>
+    {{ c.texte }}{% if c.qui %} <span class="fr-text--xs">({{ c.qui }})</span>{% endif %} <span class="fr-text--xs">{{ c.date }}</span></li>{% endfor %}</ul>
+  {% else %}<p class="fr-text--xs fr-mb-1v"><em>Aucune réaction pour l'instant.</em></p>{% endif %}
+  {% if PEUT_MODIFIER %}
+  <form method="post" action="{{ url_for('atelier_gestion_action') }}" class="reaction-form no-print">
+    <input type="hidden" name="quoi" value="commenter"><input type="hidden" name="cible" value="{{ cible }}"><input type="hidden" name="etape" value="{{ etape }}">
+    <input type="hidden" name="ancre" value="{{ ancre }}">{% if slide %}<input type="hidden" name="slide" value="{{ slide }}">{% endif %}
+    <select class="fr-select" name="nature" aria-label="Nature de la réaction">{% for k, lib in AG.NATURES %}<option value="{{ k }}">{{ lib }}</option>{% endfor %}</select>
+    <input class="fr-input" name="texte" placeholder="Réaction, remarque, donnée à ajouter…" aria-label="Réaction" required>
+    <input class="fr-input reaction-qui" name="qui" placeholder="Qui (collège, structure)" aria-label="Qui">
+    <button class="fr-btn fr-btn--sm">Noter</button>
+  </form>
+  {% endif %}
+</div>
+{%- endmacro %}
+
+{% block contenu %}
+<div class="fr-container fr-mt-4w atelier-gestion">
+  {{ m.fil([('Animation', url_for('animation')), ("Construire la future gestion de l'eau", None)]) }}
+  <h1 class="fr-h3 fr-mb-1v">Construire la future gestion de l'eau</h1>
+  <p class="fr-text--sm">Un parcours d'atelier au fil de l'eau : chaque étape s'appuie sur la précédente. Les réactions, validations et
+    variantes sont enregistrées dans le registre du projet{% if GRIST %} (Grist){% endif %}.{% if not PEUT_MODIFIER %} <em>La saisie des réactions est réservée à l'animateur connecté.</em>{% endif %}</p>
+
+  {# --- frise des étapes --- #}
+  <ol class="frise-atelier no-print" aria-label="Étapes de l'atelier">
+    {% for x in AG.ETAPES %}
+    <li class="{{ 'courante' if x.id == etape }} statut-{{ statuts[x.id] }}"{% if x.id == etape %} aria-current="step"{% endif %}>
+      <a href="{{ url_for('atelier_gestion', etape=x.id) }}"><span class="frise-num">{{ x.num }}</span> {{ x.titre }}</a>
+      <span class="fr-text--xs">{{ m.validation(statuts[x.id]) }}</span></li>
+    {% endfor %}
+  </ol>
+  {% set E_ = (AG.ETAPES|selectattr('id', 'equalto', etape)|list)[0] %}
+  <section class="panneau fr-mb-3w">
+    <h2 class="fr-h5 fr-mb-1v">{{ E_.num }}. {{ E_.titre }}</h2>
+    <p class="fr-text--sm fr-mb-1v"><strong>Objectif :</strong> {{ E_.objectif }}</p>
+    <p class="fr-text--sm fr-mb-1v"><strong>Déroulé :</strong> {{ E_.consigne }}</p>
+    {% if PEUT_MODIFIER %}<form method="post" action="{{ url_for('atelier_gestion_action') }}" class="inline no-print">
+      <input type="hidden" name="quoi" value="statut_etape"><input type="hidden" name="etape" value="{{ etape }}">
+      <select class="fr-select fr-select--sm" name="statut" aria-label="Statut de l'étape" style="display:inline-block;width:auto">
+        {% for k in ['a_venir', 'en_cours', 'valide'] %}<option value="{{ k }}" {% if statuts[etape] == k %}selected{% endif %}>{{ VALIDATION[k][0] }}</option>{% endfor %}</select>
+      <button class="fr-btn fr-btn--secondary fr-btn--sm">Changer le statut</button></form>{% endif %}
+  </section>
+
+{# ================================================================ 1. ÉTAT DES LIEUX #}
+{% if etape == 'etat_lieux' %}
+  {% if visibles %}
+  {% set s = visibles[k - 1] %}
+  <section class="diapo" aria-roledescription="diapositive" aria-label="Fait {{ k }} sur {{ visibles|length }}" id="diapo">
+    <p class="diapo-bloc">{{ s.bloc }} · {{ k }} / {{ visibles|length }}</p>
+    <h2 class="diapo-titre">{{ s.titre }}</h2>
+    {% if s.chiffre %}<p class="diapo-chiffre">{{ s.chiffre }} <span class="diapo-unite">{{ s.unite }}</span></p>{% endif %}
+    {% if s.texte %}<p class="diapo-texte">{{ s.texte }}</p>{% endif %}
+    {% if s.source %}<p class="diapo-source">Source : {{ s.source }}</p>{% endif %}
+    <div class="diapo-nav no-print">
+      {% if k > 1 %}<a class="fr-btn fr-btn--secondary fr-icon-arrow-left-line fr-btn--icon-left" href="{{ url_for('atelier_gestion', etape=etape, slide=k-1) }}#diapo">Précédent</a>{% endif %}
+      {% if k < visibles|length %}<a class="fr-btn fr-icon-arrow-right-line fr-btn--icon-right" href="{{ url_for('atelier_gestion', etape=etape, slide=k+1) }}#diapo">Suivant</a>
+      {% else %}<a class="fr-btn fr-icon-arrow-right-line fr-btn--icon-right" href="{{ url_for('atelier_gestion', etape='types') }}">Étape suivante : les exploitations types</a>{% endif %}
+    </div>
+  </section>
+  <section class="fr-mb-3w" aria-labelledby="t-reac">
+    <h3 id="t-reac" class="fr-h6 fr-mb-1v">Réactions sur ce fait</h3>
+    {{ reactions('slide:' ~ s.id, '#diapo', k) }}
+  </section>
+  {% else %}<p>Aucune diapositive : les données du territoire sont à compléter.</p>{% endif %}
+
+  {% call m.depliant("Toutes les diapositives", (slides|length) ~ " faits ; l'animateur peut en ajouter, les modifier ou les masquer") %}
+    <ol class="fr-text--sm">{% for x in slides %}<li class="{{ 'diapo-masquee' if x.masquee }}">
+      <strong>{{ x.titre }}</strong>{% if x.chiffre %} : {{ x.chiffre }} {{ x.unite }}{% endif %} <span class="fr-text--xs">({{ x.bloc }}{{ ', ajoutée' if not x.auto }}{{ ', masquée' if x.masquee }}{% if x.commentaires %}, {{ x.commentaires|length }} réaction{{ 's' if x.commentaires|length > 1 }}{% endif %})</span>
+      {% if PEUT_MODIFIER %}<form method="post" action="{{ url_for('atelier_gestion_action') }}" class="inline no-print"><input type="hidden" name="etape" value="etat_lieux"><input type="hidden" name="id" value="{{ x.id }}">
+        <button class="fr-btn fr-btn--tertiary-no-outline fr-btn--sm" name="quoi" value="{{ 'slide_afficher' if x.masquee else 'slide_masquer' }}">{{ 'afficher' if x.masquee else 'masquer' }}</button></form>
+      <details class="inline-details no-print"><summary class="fr-text--xs">modifier</summary>
+        <form method="post" action="{{ url_for('atelier_gestion_action') }}" class="fr-grid-row fr-grid-row--gutters">
+          <input type="hidden" name="quoi" value="slide_modifier"><input type="hidden" name="etape" value="etat_lieux"><input type="hidden" name="id" value="{{ x.id }}">
+          <div class="fr-col-12 fr-col-md-6"><input class="fr-input" name="titre" value="{{ x.titre }}" aria-label="Titre"></div>
+          <div class="fr-col-6 fr-col-md-3"><input class="fr-input" name="chiffre" value="{{ x.chiffre }}" aria-label="Chiffre"></div>
+          <div class="fr-col-6 fr-col-md-3"><input class="fr-input" name="unite" value="{{ x.unite }}" aria-label="Unité"></div>
+          <div class="fr-col-12"><input class="fr-input" name="texte" value="{{ x.texte }}" aria-label="Texte"></div>
+          <div class="fr-col-12"><input class="fr-input" name="source" value="{{ x.source }}" aria-label="Source"></div>
+          <div class="fr-col-12"><button class="fr-btn fr-btn--sm">Enregistrer</button></div></form></details>{% endif %}
+    </li>{% endfor %}</ol>
+    {% if PEUT_MODIFIER %}
+    <h3 class="fr-h6">Ajouter un fait (étude HMUC, PGE, données locales)</h3>
+    <form method="post" action="{{ url_for('atelier_gestion_action') }}" class="fr-grid-row fr-grid-row--gutters">
+      <input type="hidden" name="quoi" value="slide_ajouter"><input type="hidden" name="etape" value="etat_lieux">
+      <div class="fr-col-12 fr-col-md-4"><label class="fr-label" for="aj-bloc">Thème</label><input class="fr-input" id="aj-bloc" name="bloc" value="Synthèse HMUC"></div>
+      <div class="fr-col-12 fr-col-md-8"><label class="fr-label" for="aj-titre">Titre</label><input class="fr-input" id="aj-titre" name="titre" required></div>
+      <div class="fr-col-6 fr-col-md-3"><label class="fr-label" for="aj-ch">Chiffre</label><input class="fr-input" id="aj-ch" name="chiffre"></div>
+      <div class="fr-col-6 fr-col-md-3"><label class="fr-label" for="aj-u">Unité</label><input class="fr-input" id="aj-u" name="unite"></div>
+      <div class="fr-col-12 fr-col-md-6"><label class="fr-label" for="aj-src">Source</label><input class="fr-input" id="aj-src" name="source" placeholder="étude, page"></div>
+      <div class="fr-col-12"><label class="fr-label" for="aj-txt">Texte</label><input class="fr-input" id="aj-txt" name="texte"></div>
+      <div class="fr-col-12"><button class="fr-btn fr-btn--sm fr-icon-add-line fr-btn--icon-left">Ajouter la diapositive</button></div>
+    </form>{% endif %}
+  {% endcall %}
+
+{# ================================================================ 2. EXPLOITATIONS TYPES #}
+{% elif etape == 'types' %}
+  <div class="fr-grid-row fr-grid-row--gutters">
+  {% for t in types %}{% set a = act_types[t.id] %}{% set v = reg.types.get(t.id, {}) %}
+    <div class="fr-col-12 fr-col-lg-6" id="type-{{ t.id }}"><section class="panneau type-carte">
+      <h2 class="fr-h6 fr-mb-1v">{{ t.id }} · {{ t.nom }} {{ m.validation(v.statut or 'a_examiner') }}</h2>
+      <ul class="fr-text--sm fr-mb-1v">
+        <li>{{ t.nombre|n(0) }} exploitations · {{ a.sau|n(0) }} ha de SAU dont {{ a.irr_ha|n(0) }} ha irrigués · sol {{ t.sol }} · accès à l'eau : {{ t.acces }}</li>
+        <li>Assolement irrigué : {% for c, ha in t.irrigue.items() %}{{ c|replace('_', ' ') }} {{ ha|n(0) }} ha{% if not loop.last %}, {% endif %}{% else %}aucun{% endfor %}</li>
+        <li>En sec : {% for c, ha in t.pluvial.items() %}{{ c|replace('_', ' ') }} {{ ha|n(0) }} ha{% if not loop.last %}, {% endif %}{% endfor %}</li>
+        {% if t.materiel %}<li>Matériel : {% for k, p in t.materiel.items() %}{{ k }} {{ (p*100)|n(0) }} %{% if not loop.last %}, {% endif %}{% endfor %}</li>{% endif %}
+        <li>Revenu simulé aujourd'hui : {{ a.revenu|n(0) }} € par exploitation ; EBE {{ a.ebe|n(0) }} €</li>
+      </ul>
+      {{ reactions('type:' ~ t.id, '#type-' ~ t.id) }}
+      {% if PEUT_MODIFIER %}<form method="post" action="{{ url_for('atelier_gestion_action') }}" class="inline no-print">
+        <input type="hidden" name="quoi" value="type"><input type="hidden" name="type" value="{{ t.id }}"><input type="hidden" name="etape" value="types"><input type="hidden" name="ancre" value="#type-{{ t.id }}">
+        <button class="fr-btn fr-btn--sm fr-icon-check-line fr-btn--icon-left" name="statut" value="valide">Type validé</button>
+        <button class="fr-btn fr-btn--sm fr-btn--secondary" name="statut" value="a_revoir">À revoir</button></form>{% endif %}
+    </section></div>
+  {% endfor %}
+  </div>
+  <p class="fr-text--sm fr-mt-2w">Les corrections demandées sont reportées dans la typologie par le bureau d'études (<a href="{{ url_for('phase', n=1) }}">Analyse, partie 1</a>).
+    <a class="fr-link fr-icon-arrow-right-line fr-link--icon-right" href="{{ url_for('atelier_gestion', etape='tendanciel') }}">Étape suivante : le tendanciel 2050</a></p>
+
+{# ================================================================ 3. TENDANCIEL 2050 #}
+{% elif etape == 'tendanciel' %}
+  <section class="panneau fr-mb-3w">
+    <h2 class="fr-h6 fr-mb-1v">Les hypothèses du scénario sans nouveau programme ({{ e.reference.horizon }})</h2>
+    <ul class="fr-text--sm">
+      <li><strong>Climat</strong> : {{ climat }} <span class="fr-text--xs">(non modifiable en atelier)</span></li>
+      <li><strong>Volume prélevable</strong> : baisse de {{ calc.ctx.reduction_reglementaire_pct|n(1) }} % ; chaque exploitation voit son volume actuel réduit d'autant.</li>
+      {% for cle, lib, expl, options, val in hyp_ref %}<li><strong>{{ lib }}</strong> : {{ (options|selectattr('id', 'equalto', val)|list or [{'libelle': val}])[0].libelle }} <span class="fr-text--xs">— {{ expl }}</span></li>{% endfor %}
+    </ul>
+    {{ reactions('tendanciel:hypotheses', '#t-var') }}
+  </section>
+
+  <form method="get" action="{{ url_for('atelier_gestion') }}" class="panneau fr-mb-3w no-print" id="t-var">
+    <input type="hidden" name="etape" value="tendanciel">
+    <h2 class="fr-h6 fr-mb-1v">Faire varier une hypothèse</h2>
+    <p class="fr-text--xs">Par exemple d'après une enquête de terrain sur l'évolution des exploitations et des assolements. Le climat reste celui de la référence.</p>
+    <div class="fr-grid-row fr-grid-row--gutters">
+      {% for cle, lib, expl, options, val in hyp_ref %}
+      <div class="fr-col-12 fr-col-md-6 fr-col-lg-3"><div class="fr-select-group"><label class="fr-label fr-text--sm" for="v-{{ cle }}">{{ lib }}</label>
+        <select class="fr-select" id="v-{{ cle }}" name="{{ cle }}">{% for o in options %}<option value="{{ o.id }}" {% if (regl.get(cle) or val) == o.id %}selected{% endif %}>{{ o.libelle }}{{ ' (référence)' if o.id == val }}</option>{% endfor %}</select></div></div>
+      {% endfor %}
+    </div>
+    <button class="fr-btn fr-btn--sm">Recalculer</button>
+  </form>
+
+  <div class="fr-table tableau-compact"><table><caption>Effets économiques, productifs et hydrologiques : aujourd'hui → {{ e.reference.horizon }} sans nouveau programme</caption>
+    <thead><tr><th>Thème</th><th>Indicateur</th><th class="num">Aujourd'hui</th><th class="num">{{ e.reference.horizon }} (référence)</th><th class="num">Évolution</th>
+      {% if variante %}<th class="num">{{ e.reference.horizon }} (variante)</th><th class="num">Écart à la référence</th>{% endif %}</tr></thead>
+    <tbody>{% for l in base %}{% set vv = variante[loop.index0] if variante else none %}
+      <tr><td class="fr-text--xs">{{ l.theme }}</td><td>{{ l.libelle }}{% if l.unite %} ({{ l.unite }}){% endif %}</td><td class="num">{{ l.actuel|n(l.dec) }}</td><td class="num">{{ l.ref|n(l.dec) }}</td>
+        <td class="num">{{ (l.ref - l.actuel)|n(l.dec, True) }}{% if l.actuel %} <span class="fr-text--xs">({{ ((l.ref - l.actuel) / l.actuel * 100)|n(0, True) }} %)</span>{% endif %}</td>
+        {% if vv %}<td class="num"><strong>{{ vv.ref|n(l.dec) }}</strong></td><td class="num">{{ (vv.ref - l.ref)|n(l.dec, True) }}</td>{% endif %}</tr>
+    {% endfor %}</tbody></table></div>
+  {% if variante and PEUT_MODIFIER %}
+  <form method="post" action="{{ url_for('atelier_gestion_action') }}" class="panneau no-print" onsubmit="return confirm('Remplacer les hypothèses du scénario de référence pour tous les scénarios ?');">
+    <input type="hidden" name="quoi" value="appliquer_variante"><input type="hidden" name="etape" value="tendanciel">
+    {% for k, v in regl.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+    <label class="fr-label fr-text--sm" for="v-motif">Motif (enquête, décision du groupe…)</label><input class="fr-input fr-mb-1w" id="v-motif" name="motif">
+    <button class="fr-btn fr-btn--sm fr-btn--secondary">Retenir cette variante comme tendanciel</button>
+    <p class="fr-text--xs fr-mb-0">Tous les scénarios sont alors recalculés par rapport au nouveau tendanciel. Le changement est tracé dans le registre.</p>
+  </form>{% endif %}
+  {% if reg.variantes %}<p class="fr-text--xs fr-mt-2w">Variantes retenues : {% for x in reg.variantes %}{{ x.date }} : {% for k, v in x.reglages.items() %}{{ k }} {{ x.avant.get(k) }} → {{ v }}{% if not loop.last %}, {% endif %}{% endfor %}{% if x.motif %} ({{ x.motif }}){% endif %}{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
+  <h3 class="fr-h6 fr-mt-3w">Réactions sur les résultats</h3>
+  {{ reactions('tendanciel:resultats', '#t-var') }}
+  <p class="fr-mt-2w"><a class="fr-link fr-icon-arrow-right-line fr-link--icon-right" href="{{ url_for('atelier_gestion', etape='scenarios') }}">Étape suivante : construire des scénarios</a></p>
+
+{# ================================================================ 4. SCÉNARIOS #}
+{% elif etape == 'scenarios' %}
+  <p class="fr-text--sm">Chaque scénario combine des actions, leur ampleur (adoption, volume) et leur rythme de déploiement. Ses hypothèses sont rappelées ci-dessous ;
+    le moteur calcule ensuite ses effets par rapport au tendanciel.</p>
+  <a class="fr-btn fr-icon-add-line fr-btn--icon-left fr-mb-3w" href="{{ url_for('construire_scenario') }}">Construire ou modifier un scénario</a>
+  {% for s in scen if s.id != 'S0' %}
+  <section class="panneau fr-mb-2w" id="sc-{{ s.id }}">
+    <h2 class="fr-h6 fr-mb-1v">{{ s.id }} · {{ s.nom }} {{ m.scenario_badge(s) }}</h2>
+    {% if s.description %}<p class="fr-text--sm fr-mb-1v">{{ s.description }}</p>{% endif %}
+    {% if s.leviers %}<ul class="fr-text--sm">{% for lid, p in s.leviers.items() %}{% set L = (calc.ctx.leviers.get(lid) or {}) %}
+      <li><strong>{{ L.libelle or lid }}</strong> : {% for k, v in p.items() %}{% set x = param_levier(k, v) %}{{ x[0]|lower }} {{ x[1] }}{% if not loop.last %} ; {% endif %}{% endfor %}</li>{% endfor %}</ul>
+    {% elif s.programme %}<p class="fr-text--sm">Programme adopté : {{ (s.programme.actions or [])|length }} actions lues dans le livrable.</p>{% endif %}
+    {{ reactions('scenario:' ~ s.id, '#sc-' ~ s.id) }}
+  </section>
+  {% endfor %}
+  <p><a class="fr-link fr-icon-arrow-right-line fr-link--icon-right" href="{{ url_for('atelier_gestion', etape='comparer') }}">Étape suivante : comparer et choisir</a></p>
+
+{# ================================================================ 5. COMPARER #}
+{% elif etape == 'comparer' %}
+  <div class="fr-grid-row fr-grid-row--gutters">
+    {% for c in cartes if c.id != 'S0' %}
+    <div class="fr-col-12 fr-col-md-6 fr-col-lg-4"><section class="panneau" style="height:100%">
+      <h2 class="fr-h6 fr-mb-1v">{{ c.nom }}</h2>
+      <dl class="repere-liste">{% for l in c.lignes %}<div><dt>{{ l.libelle }}{% if l.unite %} <span class="fr-text--xs">({{ l.unite }})</span>{% endif %}</dt><dd><span class="delta delta-{{ 'bon' if l.ton == 'bon' else ('mauvais' if l.ton == 'mauvais' else 'nul') }}">{{ l.delta|n(1, True) }}</span></dd></div>{% endfor %}</dl>
+    </section></div>
+    {% endfor %}
+  </div>
+  <ul class="fr-btns-group fr-btns-group--inline-md fr-mt-3w">
+    <li><a class="fr-btn" href="{{ url_for('phase', n=4) }}">Analyse économique : société, irrigants, acteurs, eau</a></li>
+    <li><a class="fr-btn fr-btn--secondary" href="{{ url_for('phase', n=5) }}">Autres effets et multicritère</a></li>
+    <li><a class="fr-btn fr-btn--secondary" href="{{ url_for('seance', onglet='comparer') }}">Séance : comparer en direct</a></li>
+  </ul>
+  <h3 class="fr-h6 fr-mt-3w">Réactions et choix du groupe</h3>
+  {{ reactions('comparer:choix') }}
+{% endif %}
+</div>
+{% endblock %}

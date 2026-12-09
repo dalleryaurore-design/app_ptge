@@ -10,6 +10,7 @@
   {# --- Les fonctions d'animation --- #}
   <div class="fr-grid-row fr-grid-row--gutters fr-mb-4w">
     {% for titre, desc, cible, etat in [
+      ("Construire la future gestion de l'eau", "Parcours d'atelier en cinq étapes : état des lieux et synthèse HMUC, exploitations types, tendanciel 2050, scénarios, choix.", url_for('atelier_gestion'), 'nouveau'),
       ("Préparer un atelier", "Choisir un type d'atelier : déroulé guidé, informations à préparer, scénarios à afficher.", url_for('preparer'), 'disponible'),
       ("Construire un scénario", "Composer un scénario avec les acteurs ; il est enregistré dans Grist puis examiné dans Analyse.", url_for('construire_scenario'), 'disponible'),
       ("Animer une séance", "Projeter les scénarios, afficher les écarts à la référence, tester une variante en direct.", url_for('seance'), 'disponible'),
@@ -22,7 +23,7 @@
     <div class="fr-col-12 fr-col-md-6 fr-col-lg-3">
       <div class="fr-tile fr-enlarge-link"><div class="fr-tile__body"><div class="fr-tile__content">
         <h2 class="fr-tile__title fr-h6"><a href="{{ cible }}">{{ titre }}</a></h2><p class="fr-tile__detail">{{ desc }}</p>
-        {% if etat == 'experimental' %}<p class="fr-badge fr-badge--sm fr-badge--new fr-mt-1v">expérimental</p>{% endif %}
+        {% if etat == 'experimental' %}<p class="fr-badge fr-badge--sm fr-badge--new fr-mt-1v">expérimental</p>{% elif etat == 'nouveau' %}<p class="fr-badge fr-badge--sm fr-badge--info fr-mt-1v">parcours complet</p>{% endif %}
       </div></div></div>
     </div>
     {% endfor %}

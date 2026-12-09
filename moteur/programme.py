@@ -18,6 +18,12 @@ Indicateur hydrologique (déficit quinquennal au point nodal, une défaillance t
     déficit(scénario) = déficit de l'étude à usages actuels (horizon, climat)
                         − efficience × (prélèvement agricole actuel − prélèvement du scénario, année sèche 1/5)
                         − effets annoncés des actions non traduites en leviers
+    efficience = part nette × part en amont du point nodal × part temporelle (09/12/2026, remplace le 0,12 d'Eaucéa) :
+    * part nette : baisse de l'impact à l'étiage ÷ baisse du prélèvement (bilan de l'eau du moteur : les retours restitués
+      pendant l'étiage ne sont pas un gain) ;
+    * part en amont : baisse de prélèvement pondérée par ``part_amont_point_nodal`` de chaque sous-bassin ;
+    * part temporelle : part des prélèvements de la saison qui tombe les jours sous le DOE, les années sèches 1 sur 5
+      (``outils/efficience_point_nodal.py``, débits Hub'Eau). Le résultat reste à confronter au modèle du PGE (SMEAG).
 """
 from __future__ import annotations
 
@@ -177,6 +183,28 @@ def deficit_reference(pn: Dict[str, Any], fh: float, horizons: Dict[str, float])
     return {"valeur": v, "note": note + "."}
 
 
+def composantes_efficience(ctx, a_act: Dict[str, Any], a_sc: Dict[str, Any]) -> Dict[str, float]:
+    """Efficience d'une baisse de prélèvement agricole sur le déficit au point nodal, en trois facteurs. Une valeur saisie
+    pour ``efficience_deficit_agricole`` (hypothèse locale) la remplace, pour comparer à une étude."""
+    hyp = ctx.get("hyp") or {}
+    sbs = {x["id"]: x for x in ctx["data"]["territoire"].get("sous_bassins", [])}
+    ha, hr = a_act["hydro"], a_sc["hydro"]
+    dp = ha["preleve_milieu_agri"] - hr["preleve_milieu_agri"]
+    di = ha["impact_etiage_agri"] - hr["impact_etiage_agri"]
+    nette = min(max(di / dp, 0.0), 1.0) if abs(dp) > 1e3 else (ha["impact_etiage_agri"] / ha["preleve_milieu_agri"] if ha["preleve_milieu_agri"] else 1.0)
+    amont = lambda k: float(hyp.get(f"part_amont_point_nodal.{k}", sbs.get(k, {}).get("part_amont_point_nodal", 1.0)))  # noqa: E731
+    d_sb = {k: max(a_act["sous_bassins"][k]["preleve"] - a_sc["sous_bassins"].get(k, {}).get("preleve", 0.0), 0.0)
+            for k in a_act.get("sous_bassins", {})}   # sous-bassins où le prélèvement baisse
+    poids = d_sb if sum(d_sb.values()) > 1e3 else {k: v["preleve"] for k, v in a_act.get("sous_bassins", {}).items()}
+    tot = sum(poids.values())
+    part_amont = sum(amont(k) * v for k, v in poids.items()) / tot if tot else 1.0
+    temporelle = float(hyp.get("part_prelevements_jours_deficit", 0.12))
+    eff = nette * part_amont * temporelle
+    forcee = hyp.get("efficience_deficit_agricole")
+    return {"nette": nette, "amont": part_amont, "temporelle": temporelle, "calculee": eff,
+            "efficience": float(forcee) if forcee not in (None, "") else eff, "forcee": forcee not in (None, "")}
+
+
 def deficit(ctx, res: Dict[str, Any], actuel: Dict[str, Any], prog: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
     data = ctx["data"]
     pn = data.get("point_nodal")
@@ -189,9 +217,11 @@ def deficit(ctx, res: Dict[str, Any], actuel: Dict[str, Any], prog: Optional[Dic
         return None
     if sans_cc:
         base["note"] = base["note"].rstrip(".") + " ; climat théorique sans changement climatique : déficit historique conservé."
-    eff = float(ctx["hyp"].get("efficience_deficit_agricole", EFFICIENCE_DEFAUT))
     annee = "seche5" if "seche5" in res["annees"] else "mediane"
-    d_agri = actuel["annees"][annee]["hydro"]["preleve_milieu_agri"] - res["annees"][annee]["hydro"]["preleve_milieu_agri"]
+    ha, hr = actuel["annees"][annee]["hydro"], res["annees"][annee]["hydro"]
+    d_agri = ha["preleve_milieu_agri"] - hr["preleve_milieu_agri"]
+    comp = composantes_efficience(ctx, actuel["annees"][annee], res["annees"][annee])
+    eff = comp["efficience"]
     effet_agri = eff * d_agri
     actions = []
     if prog:
@@ -202,10 +232,26 @@ def deficit(ctx, res: Dict[str, Any], actuel: Dict[str, Any], prog: Optional[Dic
     v = base["valeur"] - effet_agri - effet_actions
     return {"point": pn.get("nom", ""), "doe_m3s": pn.get("doe_m3s"), "defaillance": pn.get("defaillance", ""),
             "reference_usages_actuels": base["valeur"], "note_reference": base["note"],
-            "baisse_prelevements_agricoles": d_agri, "efficience": eff, "effet_agricole": effet_agri,
+            "baisse_prelevements_agricoles": d_agri, "efficience": eff, "efficience_detail": comp, "effet_agricole": effet_agri,
             "effet_actions": effet_actions, "actions": sorted(actions, key=lambda a: -a["effet"]),
             "deficit": max(v, 0.0), "marge": max(-v, 0.0), "respect": v <= 0,
             "annee": annee}
+
+
+def programme_du_territoire(data: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """Programme d'actions adopté du territoire (porté par le scénario « PTGE adopté »)."""
+    return next((s["programme"] for s in data.get("scenarios", []) if s.get("origine") == "programme" and s.get("programme")), None)
+
+
+def sous_programme(data: Dict[str, Any], codes: List[str]) -> Optional[Dict[str, Any]]:
+    """Actions du programme choisies dans un scénario construit en atelier (catalogue des actions, y compris hors
+    agriculture : eau potable, industrie, gouvernance, observatoires, canaux, milieux). Seules les actions non traduites en
+    leviers sont prises ici (coût du livrable, effet annoncé sur le déficit) ; les autres passent par leur levier."""
+    prog = programme_du_territoire(data)
+    if not prog or not codes:
+        return None
+    acts = [a for a in prog["actions"] if a["code"] in set(codes) and not a["traduite"]]
+    return dict(prog, actions=acts, partiel=True) if acts else None
 
 
 def charger_fichier(data: Dict[str, Any], dossier_donnees: str) -> None:

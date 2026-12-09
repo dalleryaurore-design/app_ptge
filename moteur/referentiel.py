@@ -104,7 +104,7 @@ _CACHE: Dict[str, Dict[str, Any]] = {}
 
 def construire(data: Dict[str, Any], etat: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """Référentiel du PTGE chargé. Le registre (etat["referentiel"]) peut compléter ou corriger les champs descriptifs."""
-    pid = data.get("id", "demo")
+    pid = data.get("id", "gabarit")
     if pid not in _CACHE:
         _CACHE[pid] = _lire_perimetre(pid)
     geo = _CACHE[pid]
@@ -130,7 +130,7 @@ def construire(data: Dict[str, Any], etat: Optional[Dict[str, Any]] = None) -> D
     return {
         "id": pid,
         "nom": loc.get("nom") or t["nom"],
-        "fictif": pid == "demo",
+        "fictif": pid == "gabarit",
         "structure_porteuse": loc.get("structure_porteuse") or t.get("structure_porteuse", ""),
         "perimetre": loc.get("perimetre") or t.get("perimetre") or geo["conf"].get("description", ""),
         "departements": geo["conf"].get("departements", loc.get("departements", [])),

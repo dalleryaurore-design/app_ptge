@@ -6,7 +6,7 @@
 
 | Étude | Territoire, auteur, date | Ce qu'elle apporte |
 |---|---|---|
-| Analyse financière, économique et effets attendus | Garonne Amont, Eaucéa, 2020 | Coût des 32 fiches-actions sur 5 ans, effet de chaque action sur le déficit à Marquefave, grille multicritère qualitative. Comparaison déjà faite : `garonne_amont/comparaison_etude_2020.md`. |
+| Analyse financière, économique et effets attendus | Garonne Amont, Eaucéa, 2020 | Coût des 32 fiches-actions sur 5 ans, effet de chaque action sur le déficit à Marquefave, grille multicritère qualitative. Comparaison faite le 06/12/2026 (fichier retiré le 09/12/2026, chiffres périmés). |
 | Rapports d'étape 2 (scénario sans projet) et 3 (analyse comparative) | Vie et Jaunay, Auxilia et Vertigo Lab, février et mars 2026 | AMC pondérée par les acteurs, emplois par tableau entrées-sorties, tourisme, analyse de durabilité financière des retenues (prix plafond du m³ par OTEX). |
 | Cas concrets d'exploitations agricoles | Grand-Lieu (étude HMUC), Rives & Eaux du Sud-Ouest, juillet 2025 | 5 exploitations d'élevage et de légumes sous contrat, avec la valeur de l'irrigation dans ces systèmes. |
 | Rapport CGAAER n° 25119 / IGEDD n° 016557-01 | Adour, juillet 2026 | Nouveau cadre des analyses d'impacts (loi du 11 août 2025), résultats de l'UMR G-EAU sur Adour amont, critique de l'étude des chambres d'agriculture. |

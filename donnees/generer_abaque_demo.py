@@ -15,7 +15,7 @@ import os
 import random
 
 ICI = os.path.dirname(os.path.abspath(__file__))
-SORTIE = os.path.join(ICI, "abaques", "demo", "FICTIF_mais_grain_profond.csv")
+SORTIE = os.path.join(ICI, "abaques", "gabarit", "FICTIF_mais_grain_profond.csv")
 
 
 def main():

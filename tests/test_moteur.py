@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from moteur import amc, courbes, exploitation, repartition, scenario as S, service  # noqa: E402
 from moteur import etat as E  # noqa: E402
 
-DATA = S.charger_donnees("demo")
+DATA = S.charger_donnees("gabarit")
 CTX = S.contexte(DATA)
 REF = S.simuler(CTX, {"id": "S0", "leviers": {}})
 

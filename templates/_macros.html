@@ -66,3 +66,22 @@
 {% elif PEUT_MODIFIER %}<a class="a-renseigner" href="{{ url_for('donnees') }}" title="Compléter dans « Données et sources »">à renseigner ✎</a>
 {% else %}<span class="a-renseigner" title="Donnée manquante : la personne en charge du PTGE peut la compléter après s'être connectée">à renseigner</span>{% endif %}
 {%- endmacro %}
+
+{# Actions du programme (catalogue, y compris hors agriculture) cochables dans un scénario #}
+{% macro choix_actions(s, pref) -%}
+{% if ACTIONS_PROGRAMME %}{% set choisies = (s.actions_programme if s and s.actions_programme else []) %}
+<details class="bloc-deroulant fr-mb-2w"{% if choisies %} open{% endif %}>
+  <summary><strong>Actions du programme, y compris hors agriculture</strong> <span class="fr-text--xs">({{ choisies|length }} choisie{{ 's' if choisies|length > 1 }})</span></summary>
+  <p class="fr-text--xs fr-mt-1w">Eau potable, industrie, gouvernance, observatoires, canaux, milieux… Une action cochée entre par son coût (livrable du PTGE) et son effet annoncé sur le déficit au point nodal.
+    Les actions agricoles passent par les leviers ci-dessus.</p>
+  {% for axe, acts in ACTIONS_PROGRAMME %}
+  <fieldset class="fr-fieldset fr-mb-1w"><legend class="fr-fieldset__legend fr-text--sm fr-mb-0">{{ axe }}</legend>
+    {% for a in acts %}<div class="fr-fieldset__element fr-mb-0"><div class="fr-checkbox-group fr-checkbox-group--sm">
+      <input type="checkbox" id="{{ pref }}-act-{{ a.code }}" name="actions_programme" value="{{ a.code }}" {% if a.code in choisies %}checked{% endif %}{% if a.traduite %} disabled{% endif %}>
+      <label class="fr-label fr-text--xs" for="{{ pref }}-act-{{ a.code }}">{{ a.code }} · {{ a.intitule }}
+        <span class="fr-hint-text">{% if a.traduite %}via le levier « {{ a.levier }} »{% else %}{{ a.usage or a.nature }} · {% if a.cout %}{{ (a.cout/1000)|n(0) }} k€{% else %}non chiffrée{% endif %}{% if a.effet_deficit_m3 %} · −{{ a.effet_deficit_m3|mill(1) }} Mm³ de déficit{% endif %}{% endif %}</span></label></div></div>{% endfor %}
+  </fieldset>
+  {% endfor %}
+</details>
+{% endif %}
+{%- endmacro %}

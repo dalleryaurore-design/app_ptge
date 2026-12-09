@@ -1,10 +1,4 @@
 code;nom;otex
-65046;Aulon;Ovins, caprins et autres herbivores
-65050;Avajan;Polyculture, polyélevage
-65051;Aventignan;Bovin viande
-65053;Aveux;Bovin viande
-65054;Avezac-Prat-Lahitte;Bovin mixte
-65058;Azet;Bovin viande
 09005;Aleu;Ovins, caprins et autres herbivores
 09007;Allières;Bovin mixte
 09008;Alos;Bovin viande
@@ -120,10 +114,193 @@ code;nom;otex
 09322;Ustou;Ovins, caprins et autres herbivores
 09335;Villeneuve;Sans exploitation
 09342;Sainte-Suzanne;Grandes cultures
-65154;Créchets;Sans exploitation
-65064;Bareilles;Ovins, caprins et autres herbivores
-65066;Barrancoueu;Ovins, caprins et autres herbivores
-65069;La Barthe-de-Neste;Polyculture, polyélevage
+19011;Arnac-Pompadour;Fruits
+19022;Benayes;Bovin viande
+19025;Beyssenac;Polyculture, polyélevage
+19059;Concèze;Polyculture, polyélevage
+19094;Juillac;Polyculture, polyélevage
+19121;Lubersac;Polyculture, polyélevage
+19129;Masseret;Bovin viande
+19144;Montgibaud;Polyculture, polyélevage
+19198;Saint-Éloy-les-Tuileries;Bovin viande
+19216;Saint-Julien-le-Vendômois;Bovin viande
+19239;Saint-Robert;Bovin viande
+19243;Saint-Sornin-Lavolps;Polyculture, polyélevage
+19248;Les Trois-Saints;Polyculture, polyélevage
+19250;Salon-la-Tour;Porcins, volailles
+19253;Segonzac;Polyculture, polyélevage
+19254;Ségur-le-Château;Polyculture, polyélevage
+24002;Agonac;Polyculture, polyélevage
+24004;Ajat;Porcins, volailles
+24008;Angoisse;Porcins, volailles
+24009;Anlhiac;Polyculture, polyélevage
+24010;Annesse-et-Beaulieu;Grandes cultures
+24011;Antonne-et-Trigonant;Ovins, caprins et autres herbivores
+24019;Azerat;Polyculture, polyélevage
+24021;Badefols-d'Ans;Polyculture, polyélevage
+24025;Bars;Bovin mixte
+24026;Bassillac et Auberoche;Polyculture, polyélevage
+24029;Beaupouyet;Polyculture, polyélevage
+24031;Beauregard-et-Bassac;Polyculture, polyélevage
+24032;Beauronne;Bovin viande
+24034;Beleymas;Polyculture, polyélevage
+24042;Biras;Polyculture, polyélevage
+24046;Boisseuilh;Bovin mixte
+24051;Bosset;Porcins, volailles
+24053;Boulazac Isle Manoire;Polyculture, polyélevage
+24059;Bourgnac;Bovin viande
+24061;Bourrou;Ovins, caprins et autres herbivores
+24064;Brantôme en Périgord;Polyculture, polyélevage
+24066;Brouchaud;Polyculture, polyélevage
+24083;Carsac-de-Gurson;Polyculture, polyélevage
+24094;Chalagnac;Porcins, volailles
+24095;Chalais;Bovin mixte
+24098;Champcevinel;Polyculture, polyélevage
+24102;Chancelade;Maraîchage, horticulture
+24104;Chantérac;Polyculture, polyélevage
+24108;La Chapelle-Gonaguet;Polyculture, polyélevage
+24115;Château-l'Évêque;Polyculture, polyélevage
+24120;Cherveix-Cubas;Polyculture, polyélevage
+24121;Chourgnac;Bovin viande
+24124;Clermont-d'Excideuil;Polyculture, polyélevage
+24133;La Coquille;Polyculture, polyélevage
+24134;Corgnac-sur-l'Isle;Porcins, volailles
+24135;Cornille;Polyculture, polyélevage
+24136;Coubjours;Polyculture, polyélevage
+24137;Coulaures;Polyculture, polyélevage
+24138;Coulounieix-Chamiers;Polyculture, polyélevage
+24139;Coursac;Polyculture, polyélevage
+24146;Creyssensac-et-Pissot;Porcins, volailles
+24147;Cubjac-Auvézère-Val d'Ans;Polyculture, polyélevage
+24155;Douville;Polyculture, polyélevage
+24156;La Douze;Maraîchage, horticulture
+24157;Douzillac;Polyculture, polyélevage
+24158;Dussac;Polyculture, polyélevage
+24159;Échourgnac;Polyculture, polyélevage
+24160;Église-Neuve-de-Vergt;Maraîchage, horticulture
+24161;Église-Neuve-d'Issac;Ovins, caprins et autres herbivores
+24162;Escoire;Polyculture, polyélevage
+24164;Excideuil;Ovins, caprins et autres herbivores
+24165;Eygurande-et-Gardedeuil;Polyculture, polyélevage
+24171;Eyzerac;Bovin mixte
+24188;Fossemagne;Polyculture, polyélevage
+24190;Fouleix;Polyculture, polyélevage
+24191;Fraisse;Bovin mixte
+24192;Gabillou;Polyculture, polyélevage
+24196;Génis;Polyculture, polyélevage
+24202;Granges-d'Ans;Polyculture, polyélevage
+24205;Grignols;Porcins, volailles
+24208;Grun-Bordas;Polyculture, polyélevage
+24210;Hautefort;Bovin viande
+24211;Issac;Ovins, caprins et autres herbivores
+24213;Jaure;Sans exploitation
+24218;Jumilhac-le-Grand;Polyculture, polyélevage
+24220;Lacropte;Polyculture, polyélevage
+24227;Lanouaille;Polyculture, polyélevage
+24234;Les Lèches;Polyculture, polyélevage
+24236;Léguillac-de-l'Auche;Polyculture, polyélevage
+24238;Lempzours;Ovins, caprins et autres herbivores
+24241;Limeyrat;Ovins, caprins et autres herbivores
+24251;Manzac-sur-Vern;Polyculture, polyélevage
+24256;Marsac-sur-l'Isle;Polyculture, polyélevage
+24262;Mayac;Grandes cultures
+24264;Ménesplet;Polyculture, polyélevage
+24266;Mensignac;Polyculture, polyélevage
+24272;Minzac;Polyculture, polyélevage
+24284;Montagnac-d'Auberoche;Polyculture, polyélevage
+24285;Montagnac-la-Crempse;Polyculture, polyélevage
+24294;Montpon-Ménestérol;Polyculture, polyélevage
+24295;Montrem;Polyculture, polyélevage
+24297;Moulin-Neuf;Grandes cultures
+24299;Mussidan;Polyculture, polyélevage
+24302;Nailhac;Polyculture, polyélevage
+24304;Nantheuil;Polyculture, polyélevage
+24305;Nanthiat;Polyculture, polyélevage
+24308;Négrondes;Porcins, volailles
+24309;Neuvic;Polyculture, polyélevage
+24312;Sanilhac;Polyculture, polyélevage
+24320;Payzac;Polyculture, polyélevage
+24322;Périgueux;Polyculture, polyélevage
+24329;Le Pizou;Polyculture, polyélevage
+24339;Preyssac-d'Excideuil;Bovin viande
+24350;Razac-sur-l'Isle;Polyculture, polyélevage
+24356;Rouffignac-Saint-Cernin-de-Reilhac;Polyculture, polyélevage
+24362;Val de Louyre et Caudeau;Polyculture, polyélevage
+24365;Saint-Amand-de-Vergt;Bovin mixte
+24367;Saint-André-de-Double;Bovin viande
+24371;Saint-Aquilin;Polyculture, polyélevage
+24372;Saint-Astier;Polyculture, polyélevage
+24380;Saint-Barthélemy-de-Bellegarde;Polyculture, polyélevage
+24390;Saint-Crépin-d'Auberoche;Polyculture, polyélevage
+24397;Saint-Cyr-les-Champagnes;Fruits
+24399;Saint-Étienne-de-Puycorbier;Grandes cultures
+24401;Sainte-Eulalie-d'Ans;Polyculture, polyélevage
+24404;Saint-Félix-de-Reillac-et-Mortemart;Polyculture, polyélevage
+24408;Saint-Front-d'Alemps;Polyculture, polyélevage
+24409;Saint-Front-de-Pradoux;Viticulture
+24417;Saint-Germain-des-Prés;Porcins, volailles
+24418;Saint-Germain-du-Salembre;Polyculture, polyélevage
+24420;Saint-Géry;Porcins, volailles
+24421;Saint-Geyrac;Polyculture, polyélevage
+24422;Saint-Hilaire-d'Estissac;Polyculture, polyélevage
+24424;Saint-Jean-d'Ataux;Ovins, caprins et autres herbivores
+24426;Saint-Jean-d'Estissac;Fruits
+24429;Saint-Jory-las-Bloux;Ovins, caprins et autres herbivores
+24436;Saint-Laurent-des-Hommes;Polyculture, polyélevage
+24442;Saint-Léon-sur-l'Isle;Polyculture, polyélevage
+24444;Saint-Louis-en-l'Isle;Ovins, caprins et autres herbivores
+24448;Saint-Martial-d'Albarède;Polyculture, polyélevage
+24449;Saint-Martial-d'Artenset;Polyculture, polyélevage
+24454;Saint-Martin-de-Gurson;Polyculture, polyélevage
+24456;Saint-Martin-des-Combes;Bovin viande
+24457;Saint-Martin-l'Astier;Grandes cultures
+24459;Saint-Mayme-de-Péreyrol;Porcins, volailles
+24462;Saint-Médard-de-Mussidan;Polyculture, polyélevage
+24463;Saint-Médard-d'Excideuil;Polyculture, polyélevage
+24464;Saint-Mesmin;Polyculture, polyélevage
+24465;Saint-Michel-de-Double;Polyculture, polyélevage
+24468;Saint-Michel-de-Villadeix;Polyculture, polyélevage
+24473;Sainte-Orse;Bovin viande
+24476;Saint-Pantaly-d'Excideuil;Polyculture, polyélevage
+24480;Saint-Paul-de-Serre;Bovin viande
+24481;Saint-Paul-la-Roche;Polyculture, polyélevage
+24484;Saint-Pierre-de-Chignac;Polyculture, polyélevage
+24486;Saint-Pierre-de-Frugie;Polyculture, polyélevage
+24489;Saint-Priest-les-Fougères;Bovin viande
+24491;Saint-Rabier;Porcins, volailles
+24493;Saint-Raphaël;Grandes cultures
+24500;Saint-Sauveur-Lalande;Polyculture, polyélevage
+24502;Saint-Séverin-d'Estissac;Porcins, volailles
+24504;Saint-Sulpice-de-Roumagnac;Polyculture, polyélevage
+24505;Saint-Sulpice-d'Excideuil;Polyculture, polyélevage
+24507;Sainte-Trie;Bovin viande
+24509;Saint-Vincent-de-Connezac;Polyculture, polyélevage
+24513;Saint-Vincent-sur-l'Isle;Polyculture, polyélevage
+24515;Salagnac;Polyculture, polyélevage
+24518;Salon;Polyculture, polyélevage
+24519;Sarlande;Fruits
+24521;Sarliac-sur-l'Isle;Ovins, caprins et autres herbivores
+24522;Sarrazac;Polyculture, polyélevage
+24526;Savignac-Lédrier;Polyculture, polyélevage
+24527;Savignac-les-Églises;Maraîchage, horticulture
+24529;Segonzac;Porcins, volailles
+24533;Servanches;Bovin viande
+24537;Siorac-de-Ribérac;Polyculture, polyélevage
+24540;Sorges et Ligueux en Périgord;Polyculture, polyélevage
+24543;Sourzac;Polyculture, polyélevage
+24545;Teillots;Bovin viande
+24546;Temple-Laguyon;Bovin viande
+24550;Thenon;Polyculture, polyélevage
+24551;Thiviers;Bovin mixte
+24553;Tocane-Saint-Apre;Polyculture, polyélevage
+24555;Tourtoirac;Polyculture, polyélevage
+24557;Trélissac;Polyculture, polyélevage
+24562;Vallereuil;Polyculture, polyélevage
+24567;Vaunac;Porcins, volailles
+24571;Vergt;Polyculture, polyélevage
+24576;Veyrines-de-Vergt;Maraîchage, horticulture
+24581;Villamblard;Ovins, caprins et autres herbivores
+24584;Villefranche-de-Lonchat;Viticulture
 31005;Alan;Polyculture, polyélevage
 31007;Ambax;Polyculture, polyélevage
 31009;Antichan-de-Frontignes;Ovins, caprins et autres herbivores
@@ -430,10 +607,39 @@ code;nom;otex
 31590;Binos;Ovins, caprins et autres herbivores
 31591;Escoulis;Bovin mixte
 31593;Cazac;Polyculture, polyélevage
-65157;Ens;Ovins, caprins et autres herbivores
-65158;Esbareich;Ovins, caprins et autres herbivores
-65075;Bazus-Aure;Ovins, caprins et autres herbivores
 32289;Montpezat;Polyculture, polyélevage
+33001;Abzac;Viticulture
+33088;Camps-sur-l'Isle;Viticulture
+33138;Coutras;Polyculture, polyélevage
+33166;Le Fieu;Polyculture, polyélevage
+33173;Francs;Viticulture
+33191;Gours;Viticulture
+33320;Petit-Palais-et-Cornemps;Viticulture
+33332;Porchères;Viticulture
+33347;Puynormand;Polyculture, polyélevage
+33373;Saint-Antoine-sur-l'Isle;Polyculture, polyélevage
+33385;Saint-Christophe-de-Double;Polyculture, polyélevage
+33447;Saint-Médard-de-Guizières;Viticulture
+33472;Saint-Sauveur-de-Puynormand;Polyculture, polyélevage
+33478;Saint-Seurin-sur-l'Isle;Viticulture
+65003;Adervielle-Pouchergues;Bovin mixte
+65006;Ancizan;Ovins, caprins et autres herbivores
+65009;Anères;Polyculture, polyélevage
+65012;Anla;Ovins, caprins et autres herbivores
+65014;Antichan;Ovins, caprins et autres herbivores
+65023;Ardengost;Ovins, caprins et autres herbivores
+65031;Arreau;Ovins, caprins et autres herbivores
+65039;Aspin-Aure;Bovin viande
+65046;Aulon;Ovins, caprins et autres herbivores
+65050;Avajan;Polyculture, polyélevage
+65051;Aventignan;Bovin viande
+65053;Aveux;Bovin viande
+65054;Avezac-Prat-Lahitte;Bovin mixte
+65058;Azet;Bovin viande
+65064;Bareilles;Ovins, caprins et autres herbivores
+65066;Barrancoueu;Ovins, caprins et autres herbivores
+65069;La Barthe-de-Neste;Polyculture, polyélevage
+65075;Bazus-Aure;Ovins, caprins et autres herbivores
 65076;Bazus-Neste;Bovin mixte
 65087;Bertren;Polyculture, polyélevage
 65092;Beyrède-Jumet-Camous;Ovins, caprins et autres herbivores
@@ -445,18 +651,13 @@ code;nom;otex
 65116;Cadéac;Ovins, caprins et autres herbivores
 65117;Cadeilhan-Trachère;Ovins, caprins et autres herbivores
 65124;Camparan;Ovins, caprins et autres herbivores
-65159;Escala;Polyculture, polyélevage
 65139;Cazarilh;Bovin viande
 65140;Cazaux-Debat;Ovins, caprins et autres herbivores
 65141;Cazaux-Fréchet-Anéran-Camors;Ovins, caprins et autres herbivores
-65003;Adervielle-Pouchergues;Bovin mixte
-65006;Ancizan;Ovins, caprins et autres herbivores
-65009;Anères;Polyculture, polyélevage
-65012;Anla;Ovins, caprins et autres herbivores
-65014;Antichan;Ovins, caprins et autres herbivores
-65023;Ardengost;Ovins, caprins et autres herbivores
-65031;Arreau;Ovins, caprins et autres herbivores
-65039;Aspin-Aure;Bovin viande
+65154;Créchets;Sans exploitation
+65157;Ens;Ovins, caprins et autres herbivores
+65158;Esbareich;Ovins, caprins et autres herbivores
+65159;Escala;Polyculture, polyélevage
 65165;Esparros;Ovins, caprins et autres herbivores
 65171;Estarvielle;Bovin viande
 65172;Estensan;Bovin mixte
@@ -522,3 +723,21 @@ code;nom;otex
 65466;Vielle-Louron;Ovins, caprins et autres herbivores
 65471;Vignec;Ovins, caprins et autres herbivores
 65482;Cantaous;Bovin viande
+87027;Bussière-Galant;Polyculture, polyélevage
+87031;Le Chalard;Porcins, volailles
+87039;Château-Chervix;Bovin viande
+87049;Coussac-Bonneval;Polyculture, polyélevage
+87071;Glandon;Polyculture, polyélevage
+87077;Janailhac;Bovin viande
+87082;Ladignac-le-Long;Polyculture, polyélevage
+87088;Magnac-Bourg;Bovin viande
+87095;Meuzac;Bovin viande
+87096;La Meyze;Porcins, volailles
+87106;Nexon;Bovin mixte
+87120;La Porcherie;Bovin viande
+87124;Rilhac-Lastours;Ovins, caprins et autres herbivores
+87127;La Roche-l'Abeille;Fruits
+87146;Saint-Germain-les-Belles;Polyculture, polyélevage
+87150;Saint-Hilaire-les-Places;Bovin mixte
+87176;Saint-Priest-Ligoure;Polyculture, polyélevage
+87187;Saint-Yrieix-la-Perche;Polyculture, polyélevage

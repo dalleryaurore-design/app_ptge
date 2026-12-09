@@ -35,7 +35,7 @@ _VERROU = threading.Lock()
 _CACHE: Dict[str, Dict[str, Any]] = {}     # territoire -> {"e": registre, "t": heure de lecture, "row": id Grist}
 DUREE_CACHE = 20.0                          # s : relecture de Grist au plus toutes les 20 s (modifs faites dans Grist)
 REFERENCE_DEFAUT = {"climat": "central", "marche": "tendanciel", "intrants": "tendanciel", "adaptation": "moderee",
-                    "structures": "tendance", "horizon": "2050", "regle": "uniforme", "allocation": "optimale"}
+                    "structures": "tendance", "horizon": "2050", "regle": "uniforme", "allocation": "proportionnelle"}
 
 
 def maintenant() -> str:
@@ -43,7 +43,7 @@ def maintenant() -> str:
 
 
 def _territoire(data: Dict[str, Any]) -> str:
-    return data.get("id") or "demo"
+    return data.get("id") or "gabarit"
 
 
 def fichier(territoire: str) -> str:
@@ -54,8 +54,6 @@ def fichier(territoire: str) -> str:
 # Registre initial
 # ---------------------------------------------------------------------------------------------
 def initial(data: Dict[str, Any]) -> Dict[str, Any]:
-    if _territoire(data) == "demo":
-        return initial_demo(data)
     return {
         "version": 1, "territoire": _territoire(data), "niveau": "standard", "reference": dict(REFERENCE_DEFAUT),
         "valeurs": {}, "statuts_valeurs": {}, "scenarios": copy.deepcopy(data["scenarios"]),
@@ -63,50 +61,6 @@ def initial(data: Dict[str, Any]) -> Dict[str, Any]:
         "hypotheses_registre": {h["cle"]: {"etat": "a_examiner", "instance": "", "date": ""} for h in data["hypotheses"]},
         "contestations": [], "propositions": [], "seances": [],
         "journal": [{"date": maintenant(), "auteur": "application", "action": "Registre du territoire créé"}],
-    }
-
-
-def initial_demo(data: Dict[str, Any]) -> Dict[str, Any]:
-    """Projet de démonstration (fictif) : quelques décisions déjà prises, une controverse ouverte, deux engagements."""
-    return {
-        "version": 1,
-        "territoire": "demo",
-        "niveau": "standard",
-        "reference": dict(REFERENCE_DEFAUT),
-        "valeurs": {},
-        "statuts_valeurs": {},
-        "scenarios": copy.deepcopy(data["scenarios"]),
-        "enjeux": copy.deepcopy(data["enjeux"]),
-        "hypotheses_registre": {
-            "typologie": {"etat": "validee", "instance": "Atelier typologie du 14 avril 2026", "date": "2026-04-14"},
-            "prix.mais_grain": {"etat": "validee", "instance": "Atelier filières du 20 mai 2026", "date": "2026-05-20"},
-            "reduction_reglementaire_pct": {"etat": "validee", "instance": "Comité de territoire du 12 mars 2026", "date": "2026-03-12"},
-            "taux_actualisation_collectif": {"etat": "validee", "instance": "Comité technique du 3 juin 2026", "date": "2026-06-03"},
-            "courbes": {"etat": "a_examiner", "instance": "", "date": ""},
-            "prix.vigne": {"etat": "a_examiner", "instance": "", "date": ""},
-            "seuil_revenu_par_uta_familiale": {"etat": "a_examiner", "instance": "", "date": ""},
-            "part_consommee": {"etat": "contestee", "instance": "", "date": ""},
-        },
-        "contestations": [
-            {"id": 1, "cle": "part_consommee", "auteur": "Association Lise vivante (fictive)", "college": "env",
-             "argument": "Sur les sols filtrants de la plaine, une partie de l'eau drainée rejoint la nappe trop tard pour soutenir l'étiage : la part réellement consommée à l'échelle de l'été serait plus forte.",
-             "valeur_proposee": 0.92, "source": "Étude HMUC (annexe hydrogéologie)", "date": "2026-06-03", "statut": "ouverte",
-             "resolution": ""},
-        ],
-        "propositions": [
-            {"id": 1, "titre": "Deux démonstrateurs de pilotage par sondes sur les coteaux", "porteur": "Chambre d'agriculture",
-             "echeance": "2027-03", "conditions": "Si l'aide atteint 50 % de l'investissement", "statut": "engagement",
-             "scenario": "S1", "seance": 1, "date": "2026-06-03"},
-            {"id": 2, "titre": "Étudier un plancher garanti pour les sols superficiels", "porteur": "OUGC Lise",
-             "echeance": "2026-12", "conditions": "Simulation des règles de répartition à présenter au prochain comité",
-             "statut": "proposition", "scenario": "", "seance": 1, "date": "2026-06-03"},
-        ],
-        "seances": [
-            {"id": 1, "type": "scenarios", "titre": "Comparer les premiers scénarios", "date": "2026-06-03",
-             "scenarios": ["S0", "S1", "S2", "S3"], "notes": "Premiers échanges sur S1 à S3 ; demande d'une simulation des règles de répartition.",
-             "statut": "terminee", "compte_rendu_valide": True},
-        ],
-        "journal": [{"date": "2026-06-03 17:30", "auteur": "animatrice", "action": "Séance 1 close"}],
     }
 
 
@@ -199,7 +153,7 @@ def _ecrire(t: str, e: Dict[str, Any]) -> None:
 
 
 def enregistrer(e: Dict[str, Any], action: str, auteur: str = "utilisateur") -> None:
-    t = e.get("territoire") or "demo"
+    t = e.get("territoire") or "gabarit"
     entree = {"date": maintenant(), "auteur": auteur, "action": action}
     with _VERROU:
         e.setdefault("journal", []).append(entree)

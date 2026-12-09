@@ -454,3 +454,38 @@ def risques(data, etat, sid: str, monte_carlo: bool = False, n: int = 100) -> Di
     if monte_carlo:
         out["monte_carlo"] = _memo(_cle("monte_carlo", n, *base), lambda: K.monte_carlo(data, etat, sc, n))
     return out
+
+def effets_leviers(data, etat, calc, sid: str) -> Dict[str, Any]:
+    """Chaque action d'un scénario évaluée seule face à la référence (eau gagnée, coût public, VAN), avec la part due aux
+    interactions entre actions (écart entre le scénario complet et la somme des actions seules). Mis en cache."""
+    sc = next((x for x in etat["scenarios"] if x["id"] == sid), None)
+    if not sc or sid == "S0" or not sc.get("leviers"):
+        return {"leviers": [], "interaction_vol": 0.0, "interaction_cout": 0.0}
+    ref_def = next((x for x in etat["scenarios"] if x["id"] == "S0"), {"id": "S0", "leviers": {}})
+
+    def f():
+        lv = S.cout_efficacite_leviers(calc["ctx"], sc, calc["res"]["S0"], ref_def)
+        ev = calc["ev"][sid]
+        return {"leviers": lv, "interaction_vol": ev["vol_gagne"] - sum(x["vol_gagne"] for x in lv),
+                "interaction_cout": ev["cout_public"] - sum(x["cout_public"] for x in lv)}
+    return _memo(_cle("effets_leviers", sid, sc, etat.get("valeurs"), etat.get("reference")), f)
+
+
+def sensibilite_memo(data, etat, sid: str):
+    sc = next(x for x in etat["scenarios"] if x["id"] == sid)
+    return _memo(_cle("sensibilite", sid, sc, etat.get("valeurs"), etat.get("reference")),
+                 lambda: S.sensibilite(data, etat.get("valeurs"), etat["reference"], sc))
+
+
+def tendanciel_variante(data, etat, reglages: Dict[str, str]) -> Dict[str, Any]:
+    """Situation actuelle et scénario sans projet avec des hypothèses de référence modifiées (atelier « Construire la future
+    gestion de l'eau », étape 3). Seuls la situation actuelle et S0 sont recalculés. Mis en cache."""
+    ref = dict(etat.get("reference") or {}, **reglages)
+
+    def f():
+        ctx = S.contexte(data, etat.get("valeurs"), ref)
+        actuel = S.simuler(ctx, {"id": "actuel", "leviers": {}}, horizon="2025")
+        s0 = S.simuler(ctx, next((x for x in etat["scenarios"] if x["id"] == "S0"), {"id": "S0", "leviers": {}}))
+        return {"actuel": actuel, "S0": s0, "reference": ref}
+    return _memo(_cle("tendanciel", data.get("id"), data.get("_surcharges"), data.get("_types_modifs"), etat.get("valeurs"), ref,
+                     etat.get("scenarios"), F.empreinte()), f)

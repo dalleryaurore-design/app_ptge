@@ -62,23 +62,23 @@ def lire_csv(f, **kw):
         return list(csv.DictReader(h, delimiter=";", **kw))
 
 
-def charger():
-    com = {r["code"]: r for r in lire_csv(os.path.join(DON, "perimetres", "garonne_amont_communes.csv"))}
+def charger(ident="garonne_amont", annee_rpg=2024):
+    com = {r["code"]: r for r in lire_csv(os.path.join(DON, "perimetres", f"{ident}_communes.csv"))}
     pra = defaultdict(list)
-    for r in lire_csv(os.path.join(DON, "cropwat", "garonne_amont_communes_pra.csv")):
+    for r in lire_csv(os.path.join(DON, "cropwat", f"{ident}_communes_pra.csv")):
         pra[r["code"]].append((float(r["part_pra"]), r["pra"], r["pra_lib"]))
     otex = {r["code"]: r["otex"] for r in lire_csv(os.path.join(REF, "otex_communes_2020.csv"))}
-    rpg = json.load(open(os.path.join(DON, "rpg", "garonne_amont_2024_communes.json"), encoding="utf-8"))["donnees"]
-    ra = json.load(open(os.path.join(DON, "ra2020", "garonne_amont_irrigation.json"), encoding="utf-8"))["communes"]
-    mailles = {r["id_maille"]: float(r["ru_mm"]) for r in lire_csv(os.path.join(DON, "cropwat", "garonne_amont_mailles.csv"))}
+    rpg = json.load(open(os.path.join(DON, "rpg", f"{ident}_{annee_rpg}_communes.json"), encoding="utf-8"))["donnees"]
+    ra = json.load(open(os.path.join(DON, "ra2020", f"{ident}_irrigation.json"), encoding="utf-8"))["communes"]
+    mailles = {r["id_maille"]: float(r["ru_mm"]) for r in lire_csv(os.path.join(DON, "cropwat", f"{ident}_mailles.csv"))}
     ru = defaultdict(lambda: [0.0, 0.0])
-    for r in lire_csv(os.path.join(DON, "cropwat", "garonne_amont_mailles_communes.csv")):
+    for r in lire_csv(os.path.join(DON, "cropwat", f"{ident}_mailles_communes.csv")):
         if r["id_maille"] in mailles:
             w = float(r["surf_ha"])
             ru[r["code"]][0] += w * mailles[r["id_maille"]]
             ru[r["code"]][1] += w
     ru = {c: a / b for c, (a, b) in ru.items() if b > 0}
-    bnpe = json.load(open(os.path.join(DON, "prelevements", "garonne_amont_bnpe_2018.json"), encoding="utf-8"))
+    bnpe = json.load(open(os.path.join(DON, "prelevements", f"{ident}_bnpe_2018.json"), encoding="utf-8"))
     typo = json.load(open(os.path.join(REF, "typologie_irrigantes_occitanie_2020.json"), encoding="utf-8"))
     rica = json.load(open(os.path.join(REF, "rica_occitanie.json"), encoding="utf-8"))
     return com, pra, otex, rpg, ra, ru, bnpe, typo, rica
@@ -88,7 +88,19 @@ def classe_sol(ru_mm):
     return "superficiel" if ru_mm < 75 else ("moyen" if ru_mm <= 125 else "profond")
 
 
-def affecter(com, pra, otex, rpg, ra, ru, part_t4=0.0):
+REGLES_DEFAUT = {"T2": ["PGC230"], "T1": list(VALLEE)}   # Garonne Amont ; sinon donnees/configurations/<id>.json, bloc « typologie »
+
+
+def regles(ident):
+    f = os.path.join(DON, "configurations", f"{ident}.json")
+    if os.path.exists(f):
+        r = json.load(open(f, encoding="utf-8")).get("typologie")
+        if r:
+            return r
+    return REGLES_DEFAUT
+
+
+def affecter(com, pra, otex, rpg, ra, ru, part_t4=0.0, regle=None):
     """Agrégats par type : surface irriguée, cultures d'été, terres labourables et herbe, RU, PRA, sous-bassins.
 
     part_t4 : part de la surface irriguée des communes d'élevage attribuée au type T4 (le reste va au type de grandes
@@ -110,7 +122,8 @@ def affecter(com, pra, otex, rpg, ra, ru, part_t4=0.0):
         irr = (ra.get(c, {}).get("irr_ha_est") or 0.0) * p
         pr = max(pra.get(c, [(1.0, "?", "?")]))[1]
         if irr > 0:
-            t_gc = "T2" if sb == "PGC230" else ("T1" if sb in VALLEE else "T3")
+            regle = regle or REGLES_DEFAUT
+            t_gc = "T2" if sb in regle.get("T2", []) else ("T1" if sb in regle.get("T1", []) else "T3")
             parts = [("T4", irr * part_t4), (t_gc, irr * (1 - part_t4))] if o.startswith(ELEVAGE) else [(t_gc, irr)]
         else:
             parts = []
@@ -148,14 +161,15 @@ def moyenne_rica(rica, orientation):
     return {k: sum(v[k] for v in ans.values()) / len(ans) for k in cles}
 
 
-def construire():
-    com, pra, otex, rpg, ra, ru, bnpe, typo, rica = charger()
+def construire(ident="garonne_amont"):
+    com, pra, otex, rpg, ra, ru, bnpe, typo, rica = charger(ident)
     ty = typo["types"]
     cible_t4 = ty["mais_fourrages"]["sau_irriguee_ha"] / sum(ty[k]["sau_irriguee_ha"] for k in ("mais", "mais_soja", "mais_autres_gc", "mais_fourrages"))
-    T, *_ = affecter(com, pra, otex, rpg, ra, ru, 1.0)
+    rg = regles(ident)
+    T, *_ = affecter(com, pra, otex, rpg, ra, ru, 1.0, rg)
     irr_tot = sum(T[k]["irr"] for k in T)
     part_t4 = min(cible_t4 * irr_tot / T["T4"]["irr"], 1.0) if T["T4"]["irr"] else 0.0
-    T, meta, reste_lab, reste_herbe, reste_pra, reste_sb = affecter(com, pra, otex, rpg, ra, ru, part_t4)
+    T, meta, reste_lab, reste_herbe, reste_pra, reste_sb = affecter(com, pra, otex, rpg, ra, ru, part_t4, rg)
     gc = moyenne_rica(rica, "grandes_cultures")
     bv = moyenne_rica(rica, "bovins_viande")
     pe = moyenne_rica(rica, "polyculture_polyelevage")
@@ -171,6 +185,8 @@ def construire():
     lab_irrigants = 0.0
     herbe_irrigants = 0.0
     for tid, a in T.items():
+        if a["irr"] <= 0:   # type absent du territoire (ex. pas de canal collectif)
+            continue
         reg = typo["types"][modele[tid]]
         sau_f = reg["sau_ha"] / reg["n"]
         irr_f = reg["sau_irriguee_ha"] / reg["n"]
@@ -244,10 +260,12 @@ def construire():
 
 
 if __name__ == "__main__":
-    types, ctl = construire()
+    import sys
+    ident = sys.argv[1] if len(sys.argv) > 1 else "garonne_amont"   # python outils/construire_typologie.py <ident>
+    types, ctl = construire(ident)
     dest = os.path.join(DON, "typologie")
     os.makedirs(dest, exist_ok=True)
-    json.dump({"types": types, "controle": ctl}, open(os.path.join(dest, "garonne_amont_typologie.json"), "w",
+    json.dump({"types": types, "controle": ctl}, open(os.path.join(dest, f"{ident}_typologie.json"), "w",
                                                        encoding="utf-8"), ensure_ascii=False, indent=1)
     for t in types:
         print(t["id"], t["n_calcule"], t["sau"], t["irr_ha"], t["sol"], t.get("ru_mm"), t["pra"], t["irrigue"],

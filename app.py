@@ -7,7 +7,7 @@ bureaux d'études et des experts. Les deux espaces utilisent le même moteur (mo
 données et les mêmes hypothèses.
 
 Lancement :  python app.py   puis   http://127.0.0.1:5050
-Démonstration : territoire et données fictifs (donnees/territoire_demo.json).
+Gabarit fictif (donnees/territoire_gabarit.json) : schéma de données pour ouvrir un PTGE depuis Grist et pour les tests.
 """
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ import time
 
 from flask import Flask, abort, g, jsonify, redirect, render_template, request, send_file, session, url_for
 
-from moteur import accueil as accueil_mod, etat as E, expertise as X, export_excel, financier, guide_inrae as GI, referentiel as R, scenario as S, service, textes
+from moteur import accueil as accueil_mod, etat as E, expertise as X, export_excel, financier, guide_inrae as GI, programme as P, referentiel as R, scenario as S, service, textes
 from moteur.financier import MATERIELS_CIBLES
 from moteur.amc import CRITERES
 from referentiel_grist import connecteur as GC
@@ -305,12 +305,120 @@ def date_grist(v):
 app.jinja_env.filters["date_grist"] = date_grist
 
 
+def reference_apa(l) -> str:
+    """Référence bibliographique d'un livrable au format APA (7e éd.) : Auteur. (Année, mois). *Titre*. Commanditaire.
+    L'auteur « X pour Y » donne l'auteur X et le commanditaire Y. Renvoie du HTML (titre en italique)."""
+    from markupsafe import Markup, escape
+    aut = (l.get("auteur") or "").strip()
+    auteur, _, comm = aut.partition(" pour ")
+    d = l.get("date")
+    if isinstance(d, (int, float)):
+        import datetime as _dt
+        d = _dt.datetime.utcfromtimestamp(d).strftime("%Y-%m")
+    d = str(d or "")
+    annee = d[:4] if d[:4].isdigit() else "s.d."
+    mois = accueil_mod.MOIS[int(d[5:7]) - 1] if len(d) >= 7 and d[5:7].isdigit() else ""
+    date = f"{annee}, {mois}" if mois else annee
+    ref = f"{escape(auteur or 'Auteur inconnu')}. ({date}). <em>{escape(l.get('titre') or '')}</em> [Rapport]."
+    if comm:
+        ref += f" {escape(comm[0].upper() + comm[1:])}."
+    return Markup(ref)
+
+
+app.jinja_env.filters["apa"] = reference_apa
+
+
+def catalogue_actions() -> list:
+    """Actions du programme adopté rangées par axe, pour le catalogue et les formulaires de scénario."""
+    prog = P.programme_du_territoire(D())
+    if not prog:
+        return []
+    axes = {}
+    brut = {}
+    try:
+        import json as _j
+        f = os.path.join(S.DONNEES, "programmes", D().get("programme_fichier") or "")
+        brut = {a["Code"]: a for a in _j.load(open(f, encoding="utf-8"))["actions"]} if os.path.isfile(f) else {}
+    except Exception:   # noqa: BLE001
+        brut = {}
+    for a in prog["actions"]:
+        b = brut.get(a["code"], {})
+        x = dict(a, axe=b.get("Axe") or "Autres actions", sous_axe=b.get("Sous_axe", ""), financements=b.get("financements", []))
+        axes.setdefault(x["axe"], []).append(x)
+    return [(k, v) for k, v in axes.items()]
+
+
+# Paramètres des leviers en clair : libellé, unité, format (part = affichée en %)
+PARAMS_LEVIER = {
+    "reduction_v95": ("Baisse du besoin en eau des cultures", "%", "part"),
+    "efficience_cible": ("Efficience du matériel visée", "%", "part"),
+    "baisse_ymax": ("Baisse du rendement maximal", "%", "part"),
+    "hausse_y0": ("Hausse du rendement sans irrigation", "%", "part"),
+    "capex_expl": ("Investissement par exploitation", "€", 0),
+    "capex_ha": ("Investissement par hectare équipé", "€/ha", 0),
+    "capex_m3": ("Investissement par m³ stocké", "€/m³", 2),
+    "capex_total": ("Investissement total", "€", 0),
+    "om_ha": ("Fonctionnement et entretien par hectare", "€/ha/an", 0),
+    "om_m3": ("Fonctionnement par m³", "€/m³", 2),
+    "om_an": ("Fonctionnement annuel", "€/an", 0),
+    "duree": ("Durée de vie", "ans", 0),
+    "adoption": ("Part des exploitations concernées qui adoptent", "%", "part"),
+    "aide": ("Taux d'aide publique", "%", "part"),
+    "deploiement": ("Durée du déploiement", "ans", 0),
+    "volume_mm3": ("Volume", "Mm³", 1),
+    "tarif_m3": ("Tarif payé par l'irrigant", "€/m³", 2),
+    "substitution": ("Part du volume en substitution de prélèvements", "%", "part"),
+    "surcout_m3": ("Surcoût de l'eau", "€/m³", 2),
+    "debouche_garanti": ("Débouché garanti", "", "oui"),
+    "gel_surfaces": ("Surfaces irriguées gelées", "", "oui"),
+    "materiel_cible": ("Matériel visé", "", "texte"),
+    "types_raccordes": ("Types d'exploitation raccordés", "", "liste"),
+}
+
+
+def param_levier(k, v):
+    """(libellé, valeur formatée avec son unité) d'un paramètre de levier."""
+    lib, unite, fmt = PARAMS_LEVIER.get(k, (k.replace("_", " ").capitalize(), "", 2))
+    if fmt == "part":
+        txt = nombre(v * 100, 0) + " %" if isinstance(v, (int, float)) else str(v)
+    elif fmt == "oui":
+        txt = "oui" if v else "non"
+    elif fmt == "liste":
+        txt = ", ".join(v) if isinstance(v, (list, tuple)) else str(v)
+    elif fmt == "texte" or not isinstance(v, (int, float)):
+        txt = str(v)
+    else:
+        txt = nombre(v, fmt) + (" " + unite if unite else "")
+    return lib, txt
+
+
+app.jinja_env.filters["param_levier"] = lambda v, k: param_levier(k, v)
+app.jinja_env.globals["param_levier"] = param_levier
+IRRIGATION = os.path.normpath(os.path.join(ICI, ".."))
+
+
+@app.route("/livrable/<lid>/telecharger")
+def telecharger_livrable(lid):
+    """Fichier d'un livrable : lien public s'il existe, sinon copie locale (dossier Irrigation/ptge, hors dépôt)."""
+    l = next((x for x in D().get("livrables") or [] if x.get("id") == lid), None)
+    if not l:
+        abort(404)
+    if l.get("url"):
+        return redirect(l["url"])
+    rel = l.get("fichier_local") or ""
+    chemin = os.path.normpath(os.path.join(IRRIGATION, rel))
+    if not rel or not chemin.startswith(os.path.join(IRRIGATION, "ptge") + os.sep) or not os.path.isfile(chemin):
+        abort(404)
+    return send_file(chemin, as_attachment=True, download_name=os.path.basename(chemin))
+
+
 @app.context_processor
 def contexte_global():
     if "data" not in g:          # pages d'erreur rendues hors cycle normal
         choisir_ptge()
     e = etat()
-    return {"MATERIELS_CIBLES": MATERIELS_CIBLES, "TERRITOIRE": D()["territoire"], "TERRITOIRE_ID": D().get("id", "demo"), "PROTEGE": bool(MOT_DE_PASSE),
+    return {"MATERIELS_CIBLES": MATERIELS_CIBLES, "PARAMS_LEVIER": PARAMS_LEVIER, "ACTIONS_PROGRAMME": catalogue_actions(), "TYPES_IRRIGANTS": [t for t in D()["types"] if sum(float(v) for v in t["irrigue"].values()) > 0],
+            "TERRITOIRE": D()["territoire"], "TERRITOIRE_ID": D().get("id", "gabarit"), "PROTEGE": bool(MOT_DE_PASSE),
             "REF": g.ref, "PTGES": ptges(), "GRIST": E.grist_actif(), "VALIDATION": R.VALIDATION, "statut_norm": R.statut,
             "CONNECTE": connecte(), "STATUTS": textes.STATUTS, "CONFIANCE": textes.CONFIANCE,
             "ETATS_HYP": textes.ETATS_HYPOTHESE, "EXPL": textes.EXPLICATIONS, "STATUT_CALCUL": accueil_mod.statut_calcul(D()),
@@ -369,11 +477,11 @@ def accueil():
     e = etat()
     statut = accueil_mod.statut_calcul(D())
     calc = service.calculer(D(), e)
-    pid = D().get("id", "demo")
+    pid = D().get("id", "gabarit")
     gest = accueil_mod.fiche_gesteau(D())
     carte = accueil_mod.perimetre_gesteau(gest)
-    carte_source = ("Contour du PTGE publié dans Gest'eau (Sandre, couche des PTGE), extraction du "
-                    f"{gest['date_txt'] if gest else ''}. Périmètre descriptif, sans valeur réglementaire.")
+    carte_source = (f"Gest'eau – Sandre, extraction le {gest['date_court'] if gest else ''}. "
+                    "Périmètre descriptif, sans valeur réglementaire.")
     if not carte and os.path.isfile(os.path.join(PERIMETRES, pid + ".geojson")):
         carte = pid + ".geojson"
         carte_source = ("Contour reconstitué faute de contour Gest'eau : zones hydrographiques BD Carthage et périmètre de gestion "
@@ -423,6 +531,104 @@ def maj_etape():
                                                                      "lien": request.form.get("lien", "")}
     E.enregistrer(e, f"Avancement de l'étape {n} mis à jour")
     return redirect(url_for("animation") + f"#etape-{n}")
+
+
+# ---------------------------------------------------------------------------------------------
+# Atelier « Construire la future gestion de l'eau » (parcours en cinq étapes)
+# ---------------------------------------------------------------------------------------------
+@app.route("/animation/atelier-gestion")
+def atelier_gestion():
+    from moteur import atelier_gestion as AG
+    e = etat()
+    reg = AG.registre(e)
+    etape = request.args.get("etape") or next((x["id"] for x in AG.ETAPES if AG.avancement(e)[x["id"]] != "valide"), "etat_lieux")
+    if etape not in {x["id"] for x in AG.ETAPES}:
+        etape = "etat_lieux"
+    calc = service.calculer(D(), e)
+    ctx = {"page": "atelier_gestion", "espace": "agora", "e": e, "AG": AG, "etape": etape, "statuts": AG.avancement(e),
+           "reg": reg, "calc": calc, "mode": request.args.get("mode")}
+    if etape == "etat_lieux":
+        sl = AG.slides(e, D(), g.ref, calc, tout=connecte())
+        ctx["slides"] = sl
+        visibles = [x for x in sl if not x["masquee"]]
+        k = request.args.get("slide", type=int) or 1
+        ctx["k"] = max(1, min(k, len(visibles))) if visibles else 0
+        ctx["visibles"] = visibles
+    elif etape == "types":
+        ctx["types"] = D()["types"]
+        ctx["act_types"] = calc["actuel"]["annees"]["mediane"]["types"]
+    elif etape == "tendanciel":
+        opts = {cle: [x["id"] for x in D()[bloc]] for cle, bloc, _, _ in AG.HYP_VARIABLES}
+        regl = {cle: request.args[cle] for cle, *_ in AG.HYP_VARIABLES if request.args.get(cle) in opts[cle]}
+        base = service.tendanciel_variante(D(), e, {})
+        ctx["base"] = AG.indicateurs_tendanciel(base["actuel"], base["S0"])
+        ctx["regl"] = regl
+        if regl and any(regl[k] != e["reference"].get(k) for k in regl):
+            v = service.tendanciel_variante(D(), e, regl)
+            ctx["variante"] = AG.indicateurs_tendanciel(v["actuel"], v["S0"])
+        ctx["hyp_ref"] = [(cle, lib, expl, D()[bloc], e["reference"].get(cle)) for cle, bloc, lib, expl in AG.HYP_VARIABLES]
+        ctx["climat"] = next((x["libelle"] for x in D()["trajectoires_climat"] if x["id"] == e["reference"]["climat"]), "")
+    elif etape in ("scenarios", "comparer"):
+        ctx["scen"] = [s for s in service.scenarios_ordonnes(e) if s["id"] in calc["res"]]
+        ctx["cartes"] = service.cartes(calc, e)
+    return render_template("animation_atelier_gestion.html", **ctx)
+
+
+@app.post("/animation/atelier-gestion/action")
+def atelier_gestion_action():
+    """Écritures de l'atelier : réaction, diapositive (ajout, modification, masquage), validation d'un type, statut d'étape,
+    application d'une variante du tendanciel à la référence. Réservé à l'animateur connecté."""
+    from moteur import atelier_gestion as AG
+    if not connecte():
+        abort(403)
+    e = etat()
+    reg = AG.registre(e)
+    f = request.form
+    quoi, etape = f.get("quoi"), f.get("etape", "etat_lieux")
+    retour = {"etape": etape}
+    if quoi == "commenter" and f.get("texte", "").strip():
+        reg["commentaires"].setdefault(f["cible"], []).append({"texte": f["texte"].strip(), "nature": f.get("nature", "remarque"),
+                                                              "qui": f.get("qui", "").strip(), "date": E.maintenant(), "auteur": auteur()})
+        msg = "Réaction notée"
+    elif quoi == "slide_ajouter" and f.get("titre", "").strip():
+        sid = "aj-" + str(len(reg["slides_ajoutees"]) + 1)
+        reg["slides_ajoutees"].append({"id": sid, "bloc": f.get("bloc") or "Synthèse HMUC", "titre": f["titre"].strip(), "chiffre": f.get("chiffre", "").strip(),
+                                       "unite": f.get("unite", "").strip(), "texte": f.get("texte", "").strip(), "source": f.get("source", "").strip(), "auto": False})
+        msg = "Diapositive ajoutée"
+    elif quoi == "slide_modifier":
+        reg["slides_modif"][f["id"]] = {k: f.get(k, "").strip() for k in ("titre", "chiffre", "unite", "texte", "source")}
+        msg = "Diapositive modifiée"
+    elif quoi in ("slide_masquer", "slide_afficher"):
+        m_ = reg["slides_masquees"]
+        if quoi == "slide_masquer" and f["id"] not in m_:
+            m_.append(f["id"])
+        elif quoi == "slide_afficher" and f["id"] in m_:
+            m_.remove(f["id"])
+        msg = "Diapositive " + ("masquée" if quoi == "slide_masquer" else "affichée")
+    elif quoi == "type":
+        t = reg["types"].setdefault(f["type"], {})
+        t["statut"] = f.get("statut", "a_revoir")
+        t["date"] = E.maintenant()
+        if f.get("texte", "").strip():
+            reg["commentaires"].setdefault("type:" + f["type"], []).append({"texte": f["texte"].strip(), "nature": "remarque",
+                                                                            "qui": f.get("qui", "").strip(), "date": E.maintenant(), "auteur": auteur()})
+        msg = f"Type {f['type']} : {'validé' if t['statut'] == 'valide' else 'à revoir'}"
+    elif quoi == "statut_etape":
+        reg["statuts"][etape] = f.get("statut", "en_cours")
+        msg = "Statut de l'étape mis à jour"
+    elif quoi == "appliquer_variante":
+        regl = {cle: f[cle] for cle, *_ in AG.HYP_VARIABLES if f.get(cle)}
+        reg["variantes"].append({"reglages": regl, "avant": {k: e["reference"].get(k) for k in regl}, "date": E.maintenant(), "auteur": auteur(),
+                                 "motif": f.get("motif", "").strip()})
+        e["reference"].update(regl)
+        msg = "Hypothèses du tendanciel modifiées pour tous les scénarios"
+    else:
+        msg = "Rien à enregistrer"
+    E.enregistrer(e, f"Atelier gestion de l'eau : {msg}", auteur())
+    for k in ("slide",):
+        if f.get(k):
+            retour[k] = f[k]
+    return redirect(url_for("atelier_gestion", **retour) + (f.get("ancre") or ""))
 
 
 @app.route("/agora/preparer")
@@ -579,7 +785,9 @@ def _leviers_du_formulaire(f) -> dict:
             p = {}
             for k, v0 in l["parametres"].items():
                 raw = f.get(f"{l['id']}__{k}")
-                if isinstance(v0, bool):
+                if isinstance(v0, list):   # cases à cocher (types raccordés à la retenue)
+                    p[k] = f.getlist(f"{l['id']}__{k}")
+                elif isinstance(v0, bool):
                     p[k] = bool(raw)
                 elif isinstance(v0, str):   # choix dans une liste (matériel cible du levier efficience)
                     p[k] = raw or v0
@@ -629,6 +837,8 @@ def construire_scenario():
         # modification : les leviers du formulaire font foi ; création : seulement si des leviers ont été cochés
         if request.form.get("leviers_saisis") and (request.form.get("id") or any(k.startswith("on_") for k in request.form)):
             sc["leviers"] = _leviers_du_formulaire(request.form)
+        if request.form.get("leviers_saisis"):
+            sc["actions_programme"] = request.form.getlist("actions_programme")
         msg = _scenario_vers_grist(sc)
         E.enregistrer(e, f"Scénario {sid} construit en Animation : {sc['nom']}", auteur())
         return redirect(url_for("construire_scenario", ouvert=sid, message=f"Scénario {sid} « {sc['nom']} » enregistré. {msg} "
@@ -767,7 +977,7 @@ def repartition():
     sid = request.args.get("scenario", "S0")
     annee = request.args.get("annee", "seche5")
     vol = request.args.get("volume", type=float)
-    choix = request.args.getlist("regle") or ["historique", "besoins", "uniforme", "valeur"]
+    choix = request.args.getlist("regle") or ["historique", "besoins", "uniforme"]
     plancher = request.args.get("plancher", type=float)
     realloc = request.args.get("reallocation") == "1"
     base_comb = request.args.get("base_comb", "uniforme")
@@ -1105,7 +1315,7 @@ def carte():
 
 def contexte_carte():
     """Données de la carte du territoire (périmètre Sandre, communes, RPG, RA 2020, besoins) ; None sans cartographie."""
-    if not os.path.isfile(os.path.join(PERIMETRES, D().get("id", "demo") + ".geojson")):
+    if not os.path.isfile(os.path.join(PERIMETRES, D().get("id", "gabarit") + ".geojson")):
         return None
     conf = perimetre_conf(D().get("id"))
     with open(os.path.join(PERIMETRES, conf["id"] + ".geojson"), encoding="utf-8") as f:
@@ -1301,7 +1511,9 @@ def maj_scenario():
             p = {}
             for k, v0 in l["parametres"].items():
                 raw = request.form.get(f"{l['id']}__{k}")
-                if isinstance(v0, bool):
+                if isinstance(v0, list):
+                    p[k] = request.form.getlist(f"{l['id']}__{k}")
+                elif isinstance(v0, bool):
                     p[k] = bool(raw)
                 elif isinstance(v0, str):
                     p[k] = raw or v0
@@ -1311,6 +1523,7 @@ def maj_scenario():
             lev[l["id"]] = p
     if sid != "S0":
         sc["leviers"] = lev
+        sc["actions_programme"] = request.form.getlist("actions_programme")
         if lien_grist():
             _scenario_vers_grist(sc)
     E.enregistrer(e, f"Scénario {sid} enregistré")
@@ -1322,6 +1535,8 @@ def analyses():
     e = etat()
     calc = service.calculer(D(), e)
     onglet = request.args.get("onglet", "hydrologie")
+    if onglet == "amc":   # le multicritère est dans la partie 5 « Autres effets » (chapitre 4 du guide)
+        return redirect(url_for("phase", n=5) + "#t-matrice")
     ids = [s["id"] for s in service.scenarios_ordonnes(e) if s["id"] in calc["res"]]
     sc = request.args.get("scenario") or (ids[1] if len(ids) > 1 else "S0")
     ctx = {"page": "analyses", "espace": "boussole", "e": e, "calc": calc, "onglet": onglet, "ids": ids, "sc": sc,
@@ -1397,6 +1612,26 @@ def maj_poids_copil():
     return redirect(url_for("phase", n=5))
 
 
+@app.post("/analyse/effets-qualitatifs")
+def maj_effets_qualitatifs():
+    """Appréciation qualitative d'un scénario sur un enjeu non marchand (−2 à +2) et sa justification."""
+    if not connecte():
+        abort(403)
+    e = etat()
+    sid, eid = request.form.get("scenario", ""), request.form.get("enjeu", "")
+    d = e.setdefault("effets_qualitatifs", {}).setdefault(sid, {})
+    if request.form.get("effacer"):
+        d.pop(eid, None)
+    else:
+        try:
+            note = max(-2, min(2, int(request.form.get("note", "0"))))
+        except ValueError:
+            note = 0
+        d[eid] = {"note": note, "justif": request.form.get("justif", "").strip(), "auteur": auteur(), "date": E.maintenant()[:10]}
+    E.enregistrer(e, f"Effet qualitatif {sid} / {eid} mis à jour", auteur())
+    return redirect(url_for("phase", n=5) + "#t-qualitatif")
+
+
 @app.post("/analyse/actions-ecartees")
 def action_ecartee():
     e = etat()
@@ -1426,6 +1661,10 @@ def phase(n):
         ctx["SRC_TYPE"] = GI.SOURCES_TYPE
         vb = next((x for x in ctx["groupes"] if x.get("id") == "volumes_bnpe"), {})
         ch = vb.get("chronique")
+        from moteur import reconciliation as RC
+        ctx["reconc"] = RC.tableau(D(), calc)
+        from moteur import elevage as EL
+        ctx["elevage"] = {h: EL.eau_elevage(D(), calc["ctx"]["hyp"], h) for h in ("2025", e["reference"]["horizon"])}
         ctx["g_bnpe"] = graphique("bar", ch["annees"], [{"label": "Déclaré (BNPE)", "data": [round(v, 1) for v in ch["valeurs"]],
                                   "backgroundColor": "#000091"}], titre_y="Mm³ prélevés pour l'irrigation", legende=False, ratio=2.6) if ch else None
     if n == 2:
@@ -1445,8 +1684,16 @@ def phase(n):
     ids = [s["id"] for s in e["scenarios"] if s["id"] != "S0" and s["id"] in calc["res"]]
     if n in (4, 5, 6):
         ctx["EXPL_ECO"] = GI.EXPL_ECO
+    if n == 4:
+        ctx.update(_page_economie(e, calc, noms, ids))
     if n == 5:
+        from moteur import qualitatif as QL
         ctx["criteres"] = GI.barres_criteres(calc, ids, noms)
+        ctx["ids_amc"] = ["S0"] + ids
+        ctx["noms"] = noms
+        ctx["colleges"] = D()["colleges"]
+        ctx["QL"] = QL
+        ctx["qualitatif"] = QL.grille(e, ids)
     if n == 6:
         ctx["fnta"] = [{"id": sid, "nom": noms[sid], "v": (calc["ev"][sid] or {}).get("van_privee")} for sid in ids]
         from moteur import methodologie as MT
@@ -1454,6 +1701,89 @@ def phase(n):
         reg = [v.get("etat") for v in (e.get("hypotheses_registre") or {}).values()]
         ctx["n_hyp"] = [(textes.ETATS_HYPOTHESE[k][0], textes.ETATS_HYPOTHESE[k][1], reg.count(k)) for k in textes.ETATS_HYPOTHESE]
     return render_template("analyse_phase.html", **ctx)
+
+
+BLOCS_ECO = [("societe", "Pour la société", "VAN économique"), ("irrigants", "Pour les irrigants", "VAN financière"),
+             ("acteurs", "Pour chaque acteur et exploitation type", "gains et pertes"),
+             ("public", "Coût public et coût-efficacité", "aides, coût par action"),
+             ("eau", "Impact sur la ressource en eau", "eau gagnée par action"),
+             ("sensibilite", "Sensibilité et robustesse", "hypothèses testées")]
+
+
+def _cascade(etiquettes, valeurs, total_lib, couleurs=("#18753C", "#CE0500"), titre_y=""):
+    """Graphique en cascade (barres flottantes Chart.js) : chaque action, puis le total."""
+    barres, col, cumul = [], [], 0.0
+    for v in valeurs:
+        barres.append([round(cumul, 3), round(cumul + v, 3)])
+        col.append(couleurs[0] if v >= 0 else couleurs[1])
+        cumul += v
+    barres.append([0, round(cumul, 3)])
+    col.append("#000091")
+    return graphique("bar", list(etiquettes) + [total_lib], [{"label": titre_y, "data": barres, "backgroundColor": col}],
+                     legende=False, titre_y=titre_y, ratio=2.2)
+
+
+def _page_economie(e, calc, noms, ids):
+    """Partie 4 : scénarios à comparer, encadrés de synthèse (société, irrigants, acteurs, coût public, eau, sensibilité) et
+    détail d'un encadré sur la même page (?bloc=…)."""
+    choix = [x for x in request.args.getlist("sc") if x in ids] or ids
+    focus = request.args.get("focus") if request.args.get("focus") in choix else (choix[0] if choix else None)
+    bloc = request.args.get("bloc") if request.args.get("bloc") in {b[0] for b in BLOCS_ECO} else None
+    out = {"choix": choix, "focus": focus, "bloc": bloc, "BLOCS_ECO": BLOCS_ECO, "ids_eco": ids,
+           "lien_eco": lambda **kw: url_for("phase", n=4, sc=choix, focus=focus, **kw)}
+    if not choix:
+        return out
+    col = lambda sid: couleur(sid, ids.index(sid) if sid in ids else 0)  # noqa: E731
+    ev = {sid: calc["ev"][sid] or {} for sid in choix}
+    m6 = lambda v: round((v or 0) / 1e6, 2)  # noqa: E731
+    out["g_van"] = graphique("bar", [noms.get(s, s) for s in choix], [{"label": "VAN économique (M€)", "data": [m6(ev[s].get("van_eco")) for s in choix],
+                                     "backgroundColor": [col(s) for s in choix]}], legende=False, titre_y="M€", ratio=2.0)
+    out["g_fnta"] = graphique("bar", [noms.get(s, s) for s in choix], [{"label": "VAN financière des irrigants (M€)", "data": [m6(ev[s].get("van_privee")) for s in choix],
+                                      "backgroundColor": [col(s) for s in choix]}], legende=False, titre_y="M€", ratio=2.0)
+    # revenu par exploitation type : écart à la référence (€ par exploitation et par an, moyenne des années)
+    tids = list(calc["res"]["S0"]["types_esp"])
+    t0 = calc["res"]["S0"]["annees"]["mediane"]["types"]
+    out["types_eco"] = [{"id": t, "court": t0[t]["court"], "n": t0[t]["n"],
+                         "d": {s: calc["res"][s]["types_esp"][t]["revenu"] - calc["res"]["S0"]["types_esp"][t]["revenu"] for s in choix}} for t in tids]
+    out["g_types"] = graphique("bar", [x["court"] for x in out["types_eco"]],
+                               [{"label": noms.get(s, s), "data": [round(x["d"][s]) for x in out["types_eco"]], "backgroundColor": col(s)} for s in choix],
+                               titre_y="€ par exploitation et par an", ratio=2.2)
+    # cascades du scénario mis en avant : coût public et eau gagnée par action
+    if focus:
+        el = service.effets_leviers(D(), e, calc, focus)
+        out["effets"] = el
+        L = el["leviers"]
+        if L:
+            et = [x["libelle"] for x in L] + (["Interactions"] if abs(el["interaction_vol"]) > 1e3 else [])
+            vv = [x["vol_gagne"] / 1e6 for x in L] + ([el["interaction_vol"] / 1e6] if abs(el["interaction_vol"]) > 1e3 else [])
+            out["g_eau"] = _cascade(et, vv, "Scénario", titre_y="Mm³ par an (année médiane)")
+            et = [x["libelle"] for x in L] + (["Interactions"] if abs(el["interaction_cout"]) > 1e3 else [])
+            cc = [x["cout_public"] / 1e6 for x in L] + ([el["interaction_cout"] / 1e6] if abs(el["interaction_cout"]) > 1e3 else [])
+            out["g_cout"] = _cascade(et, cc, "Scénario", couleurs=("#B34000", "#18753C"), titre_y="Coût public actualisé (M€)")
+        hm, hr = calc["res"][focus]["annees"]["seche5"]["hydro"], calc["res"]["S0"]["annees"]["seche5"]["hydro"]
+        out["eau_focus"] = {"preleve": (hm["preleve_agri"] - hr["preleve_agri"]) / 1e6,
+                            "milieu": (hm["preleve_milieu_total"] - hr["preleve_milieu_total"]) / 1e6,
+                            "etiage": (hm["impact_etiage_agri"] - hr["impact_etiage_agri"]) / 1e6,
+                            "stock": hm["depuis_stockage"] / 1e6}
+        rt = calc["res"][focus]["couts"].get("retenue")
+        if rt:   # coût de la retenue, lisible : qui paie, combien
+            med = calc["res"][focus]["annees"]["mediane"]["types"]
+            out["retenue_focus"] = {"global": rt, "types": [{"court": x["court"], "n": x["n"], "att": x.get("retenue_attribuee", 0.0),
+                                                             "livre": x.get("retenue_livree", 0.0), "cout": x.get("cout_retenue", 0.0)}
+                                                            for x in med.values() if x.get("retenue_attribuee")]}
+    if bloc == "acteurs":
+        out["acteurs_eco"] = {s: service.acteurs(calc, s) for s in choix}
+    if bloc == "sensibilite" and focus:
+        sens = service.sensibilite_memo(D(), e, focus)
+        out["sens"] = sens
+        out["g_sens"] = graphique("bar", [x["parametre"] for x in sens], [
+            {"label": "Hypothèse basse", "data": [round((x["bas"] - x["centre"]) / 1e6, 2) for x in sens], "backgroundColor": "#CE614A"},
+            {"label": "Hypothèse haute", "data": [round((x["haut"] - x["centre"]) / 1e6, 2) for x in sens], "backgroundColor": "#000091"}],
+            horizontal=True, ratio=2.0)
+    if bloc == "societe" and focus:
+        ex = GI.examen(focus, D(), e, calc)
+        out["g_chron"] = _graphique_chronique(ex, calc["ctx"]) if ex.get("chronique") else None
+    return out
 
 
 @app.route("/methode")
@@ -1487,7 +1817,7 @@ def rapport():
                            acteurs={sid: service.acteurs(calc, sid) for sid in ids if sid != "S0"},
                            hyp=D()["hypotheses"], data=D(), criteres=CRITERES, demarche=etape_demarche(e),
                            rep=service.comparer_regles(D(), e, "S0", "seche5", None,
-                                                       [{"base": b} for b in ("historique", "besoins", "uniforme", "valeur")]))
+                                                       [{"base": b} for b in ("historique", "besoins", "uniforme")]))
 
 
 @app.route("/export/excel")
@@ -1495,7 +1825,7 @@ def export():
     e = etat()
     calc = service.calculer(D(), e)
     flux = export_excel.classeur(D(), e, calc)
-    return send_file(io.BytesIO(flux), as_attachment=True, download_name=f"territeau_{D().get('id', 'demo')}.xlsx",
+    return send_file(io.BytesIO(flux), as_attachment=True, download_name=f"territeau_{D().get('id', 'gabarit')}.xlsx",
                      mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 
 

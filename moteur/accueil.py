@@ -34,7 +34,6 @@ STATUTS_CALCUL = {
                  "exploratoires et reposent sur des hypothèses par défaut, signalées comme telles."),
     "diagnostic": ("Diagnostic seulement", "info", "Les données sont trop incomplètes pour simuler : TERRITEAU affiche la fiche "
                    "du PTGE et les données disponibles, sans calcul de scénarios."),
-    "demonstration": ("Démonstration", "new", "Territoire et valeurs fictifs, pour découvrir l'outil."),
 }
 
 
@@ -48,9 +47,7 @@ def catalogue_complet() -> Dict[str, Any]:
 
 def statut_calcul(data: Dict[str, Any]) -> Dict[str, str]:
     """Statut de calculabilité (version provisoire de l'étape 1 ; la règle complète viendra à l'étape 2)."""
-    if data.get("id") == "demo":
-        code = "demonstration"
-    elif (data.get("_grist") or {}).get("gabarit_fictif"):
+    if (data.get("_grist") or {}).get("gabarit_fictif"):
         code = "diagnostic"
     else:
         code = "calculable"
@@ -69,10 +66,20 @@ def fiche_gesteau(data: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     rang = next((i for i, (_, cles) in enumerate(PHASES_GESTEAU) if any(etat.startswith(c) for c in cles)), None)
     return {"code": p["code"], "etat": p.get("etat"), "rang": rang, "phases": [x[0] for x in PHASES_GESTEAU],
             "lien": p.get("lien_gesteau"), "date": cat.get("date_extraction"), "date_txt": date_fr(cat.get("date_extraction")), "adoption": p.get("date_adoption"),
-            "validation": p.get("date_validation"), "porteur": p.get("porteur")}
+            "validation": p.get("date_validation"), "porteur": p.get("porteur"), "site": p.get("site"),
+            "date_court": date_court(cat.get("date_extraction"))}
 
 
 MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
+
+
+def date_court(iso: Optional[str]) -> str:
+    """« 2026-12-07 » -> « 07/12/26 »."""
+    try:
+        a, m, j = (iso or "")[:10].split("-")
+        return f"{j}/{m}/{a[2:]}"
+    except ValueError:
+        return iso or ""
 
 
 def date_fr(iso: Optional[str]) -> str:
@@ -164,7 +171,7 @@ def reperes(data: Dict[str, Any], ref: Dict[str, Any], calc: Optional[Dict[str, 
                        (au.get("Canaux") or {}).get("valeur") or "BNPE (OFB)."),
               ],
               "repartition": [(n, v) for n, v in usages_parts if v]}
-    economie = {"id": "economie", "titre": "Une économie", "icone": "fr-icon-money-euro-circle-line",
+    economie = {"id": "economie", "titre": "Économie agricole", "icone": "fr-icon-plant-line",
                 "indicateurs": [
                     _ind("Exploitations agricoles", ref.get("n_exploitations") or None, "", 0,
                          "Exploitations du périmètre classées en types (orientation, accès à l'eau, sol) d'après le recensement agricole 2020.", "agricoles"),
@@ -193,7 +200,7 @@ def _surface_irriguee(calc) -> Optional[float]:
 
 def sans_programme(calc: Optional[Dict[str, Any]], statut: Dict[str, str], horizon: str) -> Optional[Dict[str, Any]]:
     """Aperçu du scénario de référence : seulement pour un PTGE calculable (ou la démonstration, signalée fictive)."""
-    if not calc or statut["code"] not in ("calculable", "demonstration"):
+    if not calc or statut["code"] not in ("calculable",):
         return None
     a, r = calc["actuel"]["esp"], calc["res"]["S0"]["esp"]
     pr = calc["res"]["S0"].get("point_nodal")
@@ -213,10 +220,10 @@ def sans_programme(calc: Optional[Dict[str, Any]], statut: Dict[str, str], horiz
                     "src": "Volume qui manque à la rivière pour tenir le débit d'objectif d'étiage une année sèche sur cinq. Aujourd'hui : "
                            "déficit historique lu dans le livrable du PTGE. En " + horizon + " : " + (pr.get("note_reference") or
                            "déficit projeté") + " Moins la part des prélèvements agricoles qui baisse avec la réduction des volumes."})
-    else:
-        out.append({"libelle": "Prélèvements agricoles", "actuel": a["preleve_agri"] / 1e6, "ref": r["preleve_agri"] / 1e6,
-                    "unite": "Mm³/an", "dec": 1, "sens": -1, "expl": "preleve",
-                    "src": "Eau prélevée pour l'irrigation par les exploitations types, plafonnée par les volumes prélevables."})
+    out.append({"libelle": "Prélèvements agricoles", "actuel": a["preleve_agri"] / 1e6, "ref": r["preleve_agri"] / 1e6,
+                "unite": "Mm³/an", "dec": 1, "sens": -1, "expl": "preleve",
+                "src": "Eau prélevée pour l'irrigation par les exploitations types, plafonnée par les volumes prélevables "
+                       "(chaque exploitation voit son volume actuel réduit du même pourcentage que le volume prélevable)."})
     return {"horizon": horizon, "indicateurs": out}
 
 
@@ -230,7 +237,7 @@ def perimetre_gesteau(gesteau: Optional[Dict[str, Any]]) -> Optional[str]:
 
 def scenarios_analyses(calc: Optional[Dict[str, Any]], etat: Dict[str, Any], statut: Dict[str, str]) -> List[Dict[str, Any]]:
     """Synthèse des scénarios examinés dans l'Analyse : volume d'eau gagné, déficit au point nodal, VAN économique."""
-    if not calc or statut["code"] not in ("calculable", "demonstration"):
+    if not calc or statut["code"] not in ("calculable",):
         return []
     out = []
     for s in etat["scenarios"]:

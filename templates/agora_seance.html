@@ -63,7 +63,7 @@
   <div class="fr-grid-row fr-grid-row--gutters">
     {% for g in graphes %}<div class="fr-col-12 fr-col-md-4"><div class="panneau"><p class="fr-text--sm fr-mb-1w"><strong>{{ g.titre }}</strong></p>{{ m.graphe(g.cfg, g.titre) }}</div></div>{% endfor %}
   </div>
-  <p class="fr-text--sm fr-mt-2w">Chaque indicateur est lu séparément : l'outil ne calcule pas de note globale. Le coût public, la VAN et les effets sur les milieux sont à mettre en regard, en fonction de ce que chacun juge prioritaire (<a href="{{ url_for('analyses', onglet='amc') }}">classements par collège dans ANALYSE</a>).</p>
+  <p class="fr-text--sm fr-mt-2w">Chaque indicateur est lu séparément : l'outil ne calcule pas de note globale. Le coût public, la VAN et les effets sur les milieux sont à mettre en regard, en fonction de ce que chacun juge prioritaire (<a href="{{ url_for('phase', n=5) }}#t-matrice">classements par collège dans l'Analyse, partie « Autres effets »</a>).</p>
 
   {# Tiroir de variante #}
   <dialog id="tiroir-variante" class="fr-modal" role="dialog" aria-labelledby="tiroir-titre">

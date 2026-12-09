@@ -24,18 +24,6 @@
    "grist_doc": ""
   },
   {
-   "id": "demo",
-   "code": "",
-   "nom": "Bassin de la Lise (fictif)",
-   "bassin": "Démonstration",
-   "departement_pilote": "",
-   "porteur": "Syndicat mixte fictif",
-   "etat": "Démonstration",
-   "etape": 3,
-   "donnees": "demo",
-   "grist_doc": ""
-  },
-  {
    "id": "adour-en-amont-daire-sur-ladour",
    "code": "PTGE05005",
    "nom": "Adour en amont d'Aire-sur-l'Adour",

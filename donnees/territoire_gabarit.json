@@ -1,15 +1,15 @@
 {
  "territoire": {
-  "nom": "Val de Lise",
+  "nom": "Territoire gabarit (fictif)",
   "avertissement": "Territoire et données entièrement fictifs, construits pour la démonstration. Aucune valeur ne doit être utilisée comme référence.",
   "surface_km2": 1250,
-  "structure_porteuse": "Syndicat mixte du Val de Lise (fictif)",
-  "ougc": "OUGC Lise (fictif)",
+  "structure_porteuse": "Structure porteuse (fictive)",
+  "ougc": "OUGC (fictif)",
   "etape_ptge": 3,
   "sous_bassins": [
    {
     "id": "amont",
-    "nom": "Lise amont",
+    "nom": "Amont",
     "description": "Têtes de bassin, sols moyens, grandes cultures et viticulture",
     "aep_mm3": 1.2
    },
@@ -21,7 +21,7 @@
    },
    {
     "id": "plaine",
-    "nom": "Plaine de la Lise",
+    "nom": "Plaine",
     "description": "Sols profonds, nappe d'accompagnement, maïs semence et maraîchage",
     "aep_mm3": 3.4
    }
@@ -1294,7 +1294,7 @@
    "valeur": 20,
    "unite": "%",
    "statut": "locale",
-   "source": "Étude HMUC du Val de Lise (fictive)",
+   "source": "Étude HMUC (fictive)",
    "annee": 2025,
    "echelle": "Territoire",
    "methode": "Étude volumes prélevables",
@@ -1504,7 +1504,7 @@
   },
   {
    "id": "uniforme",
-   "libelle": "Réduction uniforme",
+   "libelle": "Réduction proportionnelle des volumes actuels",
    "mvp": true,
    "principe": "Chaque exploitation voit son volume autorisé réduit du même pourcentage.",
    "parametres": "Taux de réduction (calculé pour atteindre le volume total).",
@@ -1527,7 +1527,7 @@
   {
    "id": "valeur",
    "libelle": "Selon la valeur marginale de l'eau",
-   "mvp": true,
+   "mvp": false,
    "principe": "Chaque m³ va là où il rapporte le plus de marge (tranches de 10 mm classées par gain décroissant, tous types confondus).",
    "parametres": "Prix et coûts du m³.",
    "donnees": "Courbes rendement-volume, prix, charges.",

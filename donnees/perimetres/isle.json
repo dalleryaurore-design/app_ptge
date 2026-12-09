@@ -1,0 +1,18 @@
+{
+  "id": "isle",
+  "nom": "PTGE Isle",
+  "description": "Bassin de l'Isle de sa source au confluent de la Dronne, avec l'Auvézère (sous-secteurs hydrographiques P60 à P66). Correspond aux périmètres de gestion collective Isle amont (71), Auvézère (72) et Isle moyenne (73) de l'OUGC Dordogne.",
+  "bbox_wgs84": [-0.2, 44.9, 1.6, 45.7],
+  "departements": ["24", "87", "19", "33"],
+  "strict": {
+    "libelle": "Périmètre strict (bassin versant)",
+    "sous_secteurs_hydro": ["P60", "P61", "P62", "P63", "P64", "P65", "P66"],
+    "zones_hydro_exclues": [],
+    "commentaire": "Zones hydrographiques BD Carthage (Sandre). Sous-secteurs retenus parce qu'ils sont à plus de 99 % dans le contour Gest'eau du PTGE (3 741 km²)."
+  },
+  "elargi": {"libelle": "Périmètre élargi (identique)", "perimetres_gestion_collective": [], "commentaire": "Les PGC 71, 72 et 73 de l'OUGC Dordogne sont inclus dans le bassin."},
+  "seuil_commune": 0.01,
+  "controle": "Comparer au nombre de communes du rapport de phase 1 (état des lieux, novembre 2023).",
+  "sources": ["Sandre, zones hydrographiques BD Carthage 2017", "Sandre, périmètres de gestion collective (sa:PGC_FXX)", "Sandre, communes 2025", "Gest'eau, couche Ptge (07/12/2026)"],
+  "a_valider": "Comparer avec la carte du rapport de phase 1 du PTGE Isle."
+}

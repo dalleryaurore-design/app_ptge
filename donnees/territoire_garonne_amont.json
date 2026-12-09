@@ -5,6 +5,7 @@
   "surface_km2": null,
   "structure_porteuse": "PTGE Garonne Amont (à préciser)",
   "ougc": "OUGC Garonne amont (Chambre d'agriculture 31) ; OUGC Canal de Saint-Martory (Réseau 31)",
+  "code_ptge": "PTGE05009",
   "etape_ptge": 3,
   "perimetre": "Bassin de la Garonne en amont de Muret (confluence de la Louge), élargi au périmètre de gestion collective de l'OUGC Canal de Saint-Martory (Touch, Louge, canal de Saint-Martory), dont l'eau provient de la Garonne amont.",
   "sous_bassins": [
@@ -22,7 +23,9 @@
     "part_retours_etiage": 0.4,
     "source_retours": "ESTIMATION à valider (SMEAG, BRGM) : part des retours d'irrigation restituée au cours d'eau pendant l'étiage, selon le contexte hydrologique du sous-bassin (nappe alluviale connectée en vallée, coteaux argileux).",
     "aep_mm3": 19.05,
-    "irrigation_bnpe_2018_mm3": 0.1
+    "irrigation_bnpe_2018_mm3": 0.1,
+    "part_amont_point_nodal": 1.0,
+    "source_amont": "Têtes de bassin en amont de Marquefave."
    },
    {
     "id": "vallee",
@@ -36,7 +39,9 @@
     "part_retours_etiage": 0.5,
     "source_retours": "ESTIMATION à valider (SMEAG, BRGM) : part des retours d'irrigation restituée au cours d'eau pendant l'étiage, selon le contexte hydrologique du sous-bassin (nappe alluviale connectée en vallée, coteaux argileux).",
     "aep_mm3": 6.03,
-    "irrigation_bnpe_2018_mm3": 5.78
+    "irrigation_bnpe_2018_mm3": 5.78,
+    "part_amont_point_nodal": 1.0,
+    "source_amont": "Garonne de la Neste à l'Arize : en amont de Marquefave."
    },
    {
     "id": "coteaux",
@@ -49,7 +54,9 @@
     "part_retours_etiage": 0.2,
     "source_retours": "ESTIMATION à valider (SMEAG, BRGM) : part des retours d'irrigation restituée au cours d'eau pendant l'étiage, selon le contexte hydrologique du sous-bassin (nappe alluviale connectée en vallée, coteaux argileux).",
     "aep_mm3": 6.49,
-    "irrigation_bnpe_2018_mm3": 5.63
+    "irrigation_bnpe_2018_mm3": 5.63,
+    "part_amont_point_nodal": 0.4,
+    "source_amont": "ESTIMATION : l'Arize conflue en amont de Marquefave (Rieux-Volvestre), la Louge et la Nère en aval (Muret). Part des prélèvements des coteaux sur l'Arize, à préciser avec les volumes BNPE par point de prélèvement."
    },
    {
     "id": "saint_martory",
@@ -61,14 +68,16 @@
     "part_retours_etiage": 0.3,
     "source_retours": "ESTIMATION à valider (SMEAG, BRGM) : part des retours d'irrigation restituée au cours d'eau pendant l'étiage, selon le contexte hydrologique du sous-bassin (nappe alluviale connectée en vallée, coteaux argileux).",
     "aep_mm3": 68.3,
-    "irrigation_bnpe_2018_mm3": 7.96
+    "irrigation_bnpe_2018_mm3": 7.96,
+    "part_amont_point_nodal": 1.0,
+    "source_amont": "La prise du canal est à Saint-Martory, en amont de Marquefave : toute baisse de prélèvement du canal y profite (les retours vont au Touch et à la Louge, en aval)."
    }
   ],
   "agence_eau": "adour_garonne",
   "volume_prelevable_actuel_mm3": 19.47,
   "volume_prelevable_note": "Prélèvements d'irrigation 2018 dans le périmètre (BNPE, OFB). L'AUP de l'OUGC Garonne amont (janvier 2024) porte sur un périmètre plus large que le PTGE : 63,60 Mm³ en 2024 → 48,21 Mm³ en 2027 en cours d'eau et nappe d'accompagnement ; Saint-Martory : 32 → 27,24 Mm³ à l'horizon 2031.",
   "reduction_reglementaire_pct": 20.4,
-  "reduction_note": "Moyenne des réductions des deux OUGC (Garonne amont −24.2 %, Saint-Martory −14.9 %) pondérée par les prélèvements BNPE 2018 du périmètre (11.5 et 8.0 Mm³).",
+  "reduction_note": "Moyenne des réductions des OUGC (Garonne amont −24.2 %, Saint-Martory −14.9 %) pondérée par les prélèvements BNPE 2018 du périmètre (11.5 et 8.0 Mm³).",
   "aep_total_mm3": 99.9,
   "industrie_mm3": 37.8,
   "autres_usages": [
@@ -312,18 +321,18 @@
    "sensibilite_secheresse": 1.0,
    "courbes": {
     "superficiel": [
-     6.05,
-     10.7,
+     7.24,
+     12.81,
      305
     ],
     "moyen": [
-     7.17,
-     10.7,
+     8.58,
+     12.81,
      252
     ],
     "profond": [
-     7.49,
-     10.7,
+     8.97,
+     12.81,
      239
     ]
    },
@@ -534,7 +543,38 @@
    "source_charges": "RICA GC Occitanie (approvisionnements, 557 €/ha, moyenne de l'exploitation) × indice de culture 0.3 (rapport aux charges du blé ; ESTIMATION à valider). Repère : Prairie temporaire : semis amorti, fertilisation faible ; à confirmer",
    "url_charges": null,
    "priorite": 0,
-   "source_courbes": "Repris du démonstrateur (valeur générique) : à valider pour Garonne Amont"
+   "source_courbes": "Repris du gabarit (valeur générique) : à valider pour le territoire"
+  },
+  "mais_semence": {
+   "libelle": "Maïs semence (sous contrat)",
+   "unite": "t/ha",
+   "prix": 1076,
+   "charges_ope": 1238,
+   "filiere": null,
+   "sensibilite_secheresse": 1.0,
+   "courbes": {
+    "superficiel": [
+     2.44,
+     4.31,
+     305
+    ],
+    "moyen": [
+     2.89,
+     4.31,
+     252
+    ],
+    "profond": [
+     3.02,
+     4.31,
+     239
+    ]
+   },
+   "source_prix": "Prix équivalent déduit de la marge brute (≈ 2 750 €/ha avant main-d'œuvre : CA Landes 2021, 2 710 €/ha ; Réussir, 4 février 2025, 2 800 €/ha) et du rendement de référence 3,39 t/ha (SAA Occitanie 2017-2021). ESTIMATION : contrats réels à obtenir auprès des semenciers et de l'AGPM / FNAMS.",
+   "source_charges": "Charges hors main-d'œuvre ≈ maïs grain (900 €/ha, semences de base fournies par l'obtenteur) + castration et épuration 22.5 h/ha × 15 €/h (Réussir 2025 : 20 à 25 h/ha). ESTIMATION.",
+   "indice_charges": null,
+   "priorite": 1,
+   "source_courbes": "Abaque CropWat provisoire (culture mais_semence) ; rendement maximal calé sur la SAA (ymax.csv)",
+   "note": "Culture sous contrat : servie en priorité dans la stratégie « priorité par culture ». Filière semences (stations) à documenter."
   }
  },
  "eau": {
@@ -566,9 +606,10 @@
    },
    "nombre": 69,
    "irrigue": {
-    "mais_grain": 41.4,
+    "mais_grain": 33.1,
     "soja": 3.0,
-    "sorgho": 2.3
+    "sorgho": 2.3,
+    "mais_semence": 8.3
    },
    "pluvial": {
     "ble": 43.4,
@@ -585,7 +626,8 @@
    "salaries": 0.4,
    "modele_regional": "mais_soja",
    "statut": "proposition à valider",
-   "recit": "Type construit à partir des données publiques (mais_soja) : 119 ha de SAU dont 47 ha irrigués, sol moyen (RU 117 mm). À valider en atelier."
+   "recit": "Type construit à partir des données publiques (mais_soja) : 119 ha de SAU dont 47 ha irrigués, sol moyen (RU 117 mm). À valider en atelier.",
+   "note_semence": "20% du maïs irrigué en maïs semence sous contrat (ESTIMATION, Occitanie ≈ 23 % : Agreste Occitanie Études n° 310, 2023). À valider avec l'OUGC et les semenciers."
   },
   {
    "id": "T2",
@@ -607,9 +649,10 @@
    },
    "nombre": 89,
    "irrigue": {
-    "mais_grain": 30.8,
+    "mais_grain": 24.6,
     "soja": 4.3,
-    "sorgho": 4.9
+    "sorgho": 4.9,
+    "mais_semence": 6.2
    },
    "pluvial": {
     "ble": 45.0,
@@ -626,7 +669,8 @@
    "salaries": 0.53,
    "modele_regional": "mais_autres_gc",
    "statut": "proposition à valider",
-   "recit": "Type construit à partir des données publiques (mais_autres_gc) : 115 ha de SAU dont 40 ha irrigués, sol profond (RU 140 mm). À valider en atelier."
+   "recit": "Type construit à partir des données publiques (mais_autres_gc) : 115 ha de SAU dont 40 ha irrigués, sol profond (RU 140 mm). À valider en atelier.",
+   "note_semence": "20% du maïs irrigué en maïs semence sous contrat (ESTIMATION, Occitanie ≈ 23 % : Agreste Occitanie Études n° 310, 2023). À valider avec l'OUGC et les semenciers."
   },
   {
    "id": "T3",
@@ -710,7 +754,7 @@
    "statut": "proposition à valider",
    "atelier": {
     "libelle": "Atelier bovins (calé sur l'EBE RICA)",
-    "produit": 80700.0,
+    "produit": 81300.0,
     "charges": 0.0,
     "besoin_fourrage_t": 519,
     "note": "Produit net de l'atelier calé pour que l'EBE de l'année médiane égale l'EBE RICA Occitanie polyculture polyelevage (moyenne 2021-2023-2024, ramenée à la SAU)"
@@ -806,7 +850,7 @@
    "emplois_par_1000": 0.35,
    "seuil_part": 0.75,
    "statut_seuil": "estimation",
-   "source_seuil": "Repris du démonstrateur (valeur générique) : à valider pour Garonne Amont"
+   "source_seuil": "Repris du gabarit (valeur générique) : à valider pour le territoire"
   }
  },
  "leviers": [
@@ -836,7 +880,7 @@
    "incompatibilites": "",
    "statut": "nationale",
    "source": "Ordres de grandeur issus des références techniques (valeurs de démonstration)",
-   "a_valider": "Repris du démonstrateur (valeur générique) : à valider pour Garonne Amont"
+   "a_valider": "Repris du gabarit (valeur générique) : à valider pour le territoire"
   },
   {
    "id": "efficience",
@@ -866,7 +910,7 @@
    "incompatibilites": "",
    "statut": "nationale",
    "source": "Référentiel de coûts de l'irrigation v3 (CDAF 2025 ; Serra-Wittling et Molle 2017 ; Granier et Deumier 2013 ; UMT-Eau 2015 ; Arvalis 2018) ; repli : valeurs arrondies de app_cout_irrigation_v3",
-   "a_valider": "Repris du démonstrateur (valeur générique) : à valider pour Garonne Amont"
+   "a_valider": "Repris du gabarit (valeur générique) : à valider pour le territoire"
   },
   {
    "id": "esquive",
@@ -894,7 +938,7 @@
    "incompatibilites": "",
    "statut": "estimation",
    "source": "Hypothèse standard ; à remplacer par l'itinéraire « esquive » des abaques OPTIRRIG",
-   "a_valider": "Repris du démonstrateur (valeur générique) : à valider pour Garonne Amont"
+   "a_valider": "Repris du gabarit (valeur générique) : à valider pour le territoire"
   },
   {
    "id": "sorgho",
@@ -919,7 +963,7 @@
    "incompatibilites": "",
    "statut": "estimation",
    "source": "Hypothèse standard documentée",
-   "a_valider": "Repris du démonstrateur (valeur générique) : à valider pour Garonne Amont"
+   "a_valider": "Repris du gabarit (valeur générique) : à valider pour le territoire"
   },
   {
    "id": "soja",
@@ -943,7 +987,7 @@
    "incompatibilites": "",
    "statut": "estimation",
    "source": "Hypothèse standard documentée",
-   "a_valider": "Repris du démonstrateur (valeur générique) : à valider pour Garonne Amont"
+   "a_valider": "Repris du gabarit (valeur générique) : à valider pour le territoire"
   },
   {
    "id": "sols",
@@ -970,7 +1014,7 @@
    "incompatibilites": "",
    "statut": "estimation",
    "source": "Hypothèse standard ; forte incertitude",
-   "a_valider": "Repris du démonstrateur (valeur générique) : à valider pour Garonne Amont"
+   "a_valider": "Repris du gabarit (valeur générique) : à valider pour le territoire"
   },
   {
    "id": "retenue",
@@ -998,7 +1042,7 @@
    "incompatibilites": "",
    "statut": "regionale",
    "source": "Ordres de grandeur de coûts de projets instruits (valeurs de démonstration)",
-   "a_valider": "Repris du démonstrateur (valeur générique) : à valider pour Garonne Amont"
+   "a_valider": "Repris du gabarit (valeur générique) : à valider pour le territoire"
   },
   {
    "id": "reut",
@@ -1025,7 +1069,7 @@
    "incompatibilites": "",
    "statut": "estimation",
    "source": "Hypothèse standard documentée",
-   "a_valider": "Repris du démonstrateur (valeur générique) : à valider pour Garonne Amont"
+   "a_valider": "Repris du gabarit (valeur générique) : à valider pour le territoire"
   },
   {
    "id": "fuites_aep",
@@ -1051,7 +1095,7 @@
    "incompatibilites": "",
    "statut": "estimation",
    "source": "Hypothèse standard documentée",
-   "a_valider": "Repris du démonstrateur (valeur générique) : à valider pour Garonne Amont"
+   "a_valider": "Repris du gabarit (valeur générique) : à valider pour le territoire"
   },
   {
    "id": "tarification",
@@ -1073,7 +1117,7 @@
    "incompatibilites": "",
    "statut": "estimation",
    "source": "Hypothèse de travail (mission CGAAER, levier 3)",
-   "a_valider": "Repris du démonstrateur (valeur générique) : à valider pour Garonne Amont"
+   "a_valider": "Repris du gabarit (valeur générique) : à valider pour le territoire"
   }
  ],
  "scenarios": [
@@ -1084,7 +1128,7 @@
    "leviers": {},
    "origine": "boussole",
    "statut": "valide",
-   "a_valider": "Repris du démonstrateur (valeur générique) : à valider pour Garonne Amont"
+   "a_valider": "Repris du gabarit (valeur générique) : à valider pour le territoire"
   },
   {
    "id": "S1",
@@ -1115,7 +1159,7 @@
      "deploiement": 8
     }
    },
-   "a_valider": "Repris du démonstrateur (valeur générique) : à valider pour Garonne Amont"
+   "a_valider": "Repris du gabarit (valeur générique) : à valider pour le territoire"
   },
   {
    "id": "S2",
@@ -1143,7 +1187,7 @@
      "deploiement": 10
     }
    },
-   "a_valider": "Repris du démonstrateur (valeur générique) : à valider pour Garonne Amont"
+   "a_valider": "Repris du gabarit (valeur générique) : à valider pour le territoire"
   },
   {
    "id": "S3",
@@ -1166,7 +1210,7 @@
      "gel_surfaces": true
     }
    },
-   "a_valider": "Repris du démonstrateur (valeur générique) : à valider pour Garonne Amont"
+   "a_valider": "Repris du gabarit (valeur générique) : à valider pour le territoire"
   }
  ],
  "hypotheses": [
@@ -1342,7 +1386,7 @@
    "valeur": 20.4,
    "unite": "%",
    "statut": "locale",
-   "source": "Moyenne des réductions des deux OUGC (Garonne amont −24.2 %, Saint-Martory −14.9 %) pondérée par les prélèvements BNPE 2018 du périmètre (11.5 et 8.0 Mm³).",
+   "source": "Moyenne des réductions des OUGC (Garonne amont −24.2 %, Saint-Martory −14.9 %) pondérée par les prélèvements BNPE 2018 du périmètre (11.5 et 8.0 Mm³).",
    "annee": 2024,
    "echelle": "Garonne Amont",
    "methode": "Étude volumes prélevables",
@@ -1502,19 +1546,20 @@
    "max": 0.27
   },
   {
-   "cle": "efficience_deficit_agricole",
-   "libelle": "Efficience d'une économie d'eau agricole sur le déficit à Marquefave",
+   "cle": "part_prelevements_jours_deficit",
+   "libelle": "Part des prélèvements d'irrigation qui tombe les jours sous le DOE à Marquefave (année sèche 1 sur 5)",
    "categorie": "Eau",
-   "valeur": 0.12,
+   "valeur": 0.11,
    "unite": "",
-   "statut": "locale",
-   "source": "Eaucéa (2020), Analyse financière, économique et effets attendus du PTGA, p. 73 : 1 000 m³ prélevés en moins réduisent le déficit de 70 à 170 m³ (7 % sous 17 Mm³ consommés, 17 % vers 30 Mm³) ; valeur centrale retenue",
-   "annee": 2020,
+   "statut": "calculee",
+   "source": "Calcul TERRITEAU (outils/efficience_point_nodal.py) : débits moyens journaliers de la Garonne à Marquefave (Hub'Eau, station O0800010, 2007-2025), DOE 25 m³/s, années dont le déficit encadre le quinquennal (2007, 2009, 2023, 2025 : 0.05 à 0.16). Calendrier des prélèvements : calendrier mensuel CropWat de chaque culture irriguée (outils/cropwat_calendrier.R), pondéré par les surfaces irriguées des types.",
+   "annee": 2026,
    "echelle": "Garonne Amont (Marquefave)",
-   "methode": "Modèle du PGE Garonne-Ariège (SMEAG), scénarios agricoles",
+   "methode": "Débits observés (influencés, avec soutien d'étiage) ; à confronter au modèle du PGE Garonne-Ariège (SMEAG)",
    "confiance": "moyenne",
-   "min": 0.07,
-   "max": 0.17
+   "min": 0.05,
+   "max": 0.16,
+   "comparaison": "Eaucéa (2020), p. 73 : efficience globale de 7 à 17 % (valeur centrale 12 %), modèle du PGE. TERRITEAU multiplie ce facteur temporel par la part nette (retours) et la part en amont : efficience globale plus basse."
   },
   {
    "cle": "irrigation_rica_part_sau_gc",
@@ -1575,6 +1620,126 @@
    "confiance": "faible",
    "min": 0.3,
    "max": 0.8
+  },
+  {
+   "cle": "taux_emprunt_gestionnaire",
+   "libelle": "Taux d'emprunt du gestionnaire d'ouvrage (retenue, REUT)",
+   "categorie": "Économie",
+   "valeur": 0.02,
+   "unite": "",
+   "statut": "nationale",
+   "source": "Guide INRAE (Loubier et al., 2019), annexe 6 : emprunt de la part non subventionnée sur 20 ans à 2 %",
+   "confiance": "moyenne",
+   "min": 0.01,
+   "max": 0.04
+  },
+  {
+   "cle": "duree_emprunt_gestionnaire",
+   "libelle": "Durée de l'emprunt du gestionnaire d'ouvrage",
+   "categorie": "Économie",
+   "valeur": 20,
+   "unite": "ans",
+   "statut": "nationale",
+   "source": "Guide INRAE (Loubier et al., 2019), annexe 6",
+   "confiance": "moyenne",
+   "min": 15,
+   "max": 30
+  },
+  {
+   "cle": "elevage.ration_t_ms_ugb",
+   "libelle": "Ration annuelle par UGB (élevage)",
+   "categorie": "Élevage",
+   "valeur": 4.6,
+   "unite": "t MS",
+   "statut": "estimation",
+   "source": "Ordre de grandeur courant pour un bovin (4,5 à 5 t MS/UGB/an) ; sert à déduire le cheptel du besoin en fourrage des ateliers, à remplacer par le cheptel du RA 2020 / BDNI",
+   "confiance": "faible",
+   "min": 4.0,
+   "max": 5.5
+  },
+  {
+   "cle": "elevage.litres_ugb_jour_ete",
+   "libelle": "Abreuvement en été (mai-octobre)",
+   "categorie": "Élevage",
+   "valeur": 60,
+   "unite": "L/UGB/jour",
+   "statut": "estimation",
+   "source": "ESTIMATION à remplacer par les références Idele / chambres d'agriculture (abreuvement des bovins par catégorie et par saison)",
+   "confiance": "faible",
+   "min": 45,
+   "max": 90
+  },
+  {
+   "cle": "elevage.litres_ugb_jour_hiver",
+   "libelle": "Abreuvement en hiver (novembre-avril)",
+   "categorie": "Élevage",
+   "valeur": 40,
+   "unite": "L/UGB/jour",
+   "statut": "estimation",
+   "source": "ESTIMATION à remplacer par les références Idele / chambres d'agriculture (abreuvement des bovins par catégorie et par saison)",
+   "confiance": "faible",
+   "min": 25,
+   "max": 55
+  },
+  {
+   "cle": "elevage.hausse_par_degre",
+   "libelle": "Hausse de l'abreuvement par °C de réchauffement estival",
+   "categorie": "Élevage",
+   "valeur": 0.03,
+   "unite": "",
+   "statut": "estimation",
+   "source": "ESTIMATION à remplacer par une relation consommation - THI (Idele, INRAE) et les températures et humidités DRIAS",
+   "confiance": "faible",
+   "min": 0.01,
+   "max": 0.06
+  },
+  {
+   "cle": "elevage.amplification_ete",
+   "libelle": "Réchauffement estival rapporté au réchauffement annuel",
+   "categorie": "Élevage",
+   "valeur": 1.3,
+   "unite": "",
+   "statut": "estimation",
+   "source": "ESTIMATION (les étés se réchauffent plus vite que la moyenne annuelle en France) ; à lire dans DRIAS RCP8.5",
+   "confiance": "faible",
+   "min": 1.1,
+   "max": 1.6
+  },
+  {
+   "cle": "elevage.niveau_actuel_c",
+   "libelle": "Réchauffement actuel en France par rapport au préindustriel",
+   "categorie": "Élevage",
+   "valeur": 1.7,
+   "unite": "°C",
+   "statut": "estimation",
+   "source": "Ordre de grandeur (Météo-France) ; la TRACC fixe +2,7 °C en 2050 et +4 °C en 2100",
+   "confiance": "faible",
+   "min": 1.6,
+   "max": 1.9
+  },
+  {
+   "cle": "elevage.part_reseau_aep",
+   "libelle": "Part de l'abreuvement prise sur le réseau d'eau potable",
+   "categorie": "Élevage",
+   "valeur": 0.5,
+   "unite": "",
+   "statut": "estimation",
+   "source": "ESTIMATION à remplacer par une enquête ou les données des syndicats d'eau",
+   "confiance": "faible",
+   "min": 0.2,
+   "max": 0.8
+  },
+  {
+   "cle": "part_mais_semence",
+   "libelle": "Part du maïs irrigué conduite en maïs semence (vallée, Saint-Martory)",
+   "categorie": "Agriculture",
+   "valeur": 0.2,
+   "unite": "",
+   "statut": "estimation",
+   "source": "Occitanie : maïs et sorgho semence ≈ 25 000 ha pour 107 533 ha irrigués de maïs (Agreste Occitanie Études n° 310, 2023) ; part locale non connue (le RPG ne distingue pas le maïs semence)",
+   "confiance": "faible",
+   "min": 0.1,
+   "max": 0.35
   }
  ],
  "regles_repartition": [
@@ -1588,7 +1753,7 @@
    "reference": "À défaut, volume attribué × taux de consommation moyen du type.",
    "limites": "Fige les situations acquises ; pénalise les exploitations économes ou récemment installées.",
    "validation": "Choix de la période ; cadre réglementaire des autorisations.",
-   "a_valider": "Repris du démonstrateur (valeur générique) : à valider pour Garonne Amont"
+   "a_valider": "Repris du gabarit (valeur générique) : à valider pour le territoire"
   },
   {
    "id": "surfaces",
@@ -1600,7 +1765,7 @@
    "reference": "Surfaces irriguées du RPG ou de la détection satellitaire.",
    "limites": "Ignore les écarts de besoin entre cultures et sols.",
    "validation": "Définition locale de la surface prise en compte.",
-   "a_valider": "Repris du démonstrateur (valeur générique) : à valider pour Garonne Amont"
+   "a_valider": "Repris du gabarit (valeur générique) : à valider pour le territoire"
   },
   {
    "id": "besoins",
@@ -1612,11 +1777,11 @@
    "reference": "Courbes à trois points du référentiel, puis abaques OPTIRRIG.",
    "limites": "Avantage les cultures et sols les plus exigeants ; dépend du modèle de besoin.",
    "validation": "Méthode de calcul du besoin à valider avec l'INRAE.",
-   "a_valider": "Repris du démonstrateur (valeur générique) : à valider pour Garonne Amont"
+   "a_valider": "Repris du gabarit (valeur générique) : à valider pour le territoire"
   },
   {
    "id": "uniforme",
-   "libelle": "Réduction uniforme",
+   "libelle": "Réduction proportionnelle des volumes actuels",
    "mvp": true,
    "principe": "Chaque exploitation voit son volume autorisé réduit du même pourcentage.",
    "parametres": "Taux de réduction (calculé pour atteindre le volume total).",
@@ -1624,7 +1789,7 @@
    "reference": "Plan annuel de répartition en vigueur.",
    "limites": "Simple et lisible, mais l'effort pèse plus sur les exploitations déjà contraintes.",
    "validation": "–",
-   "a_valider": "Repris du démonstrateur (valeur générique) : à valider pour Garonne Amont"
+   "a_valider": "Repris du gabarit (valeur générique) : à valider pour le territoire"
   },
   {
    "id": "sols",
@@ -1636,19 +1801,19 @@
    "reference": "Coefficients par défaut, à discuter en atelier.",
    "limites": "Les coefficients sont un choix de valeur, pas un résultat technique.",
    "validation": "Coefficients à construire avec les acteurs et G-EAU.",
-   "a_valider": "Repris du démonstrateur (valeur générique) : à valider pour Garonne Amont"
+   "a_valider": "Repris du gabarit (valeur générique) : à valider pour le territoire"
   },
   {
    "id": "valeur",
    "libelle": "Selon la valeur marginale de l'eau",
-   "mvp": true,
+   "mvp": false,
    "principe": "Chaque m³ va là où il rapporte le plus de marge (tranches de 10 mm classées par gain décroissant, tous types confondus).",
    "parametres": "Prix et coûts du m³.",
    "donnees": "Courbes rendement-volume, prix, charges.",
    "reference": "Référentiel technico-économique.",
    "limites": "Maximise la marge totale mais peut concentrer l'effort sur certains types ; hypothèse d'information parfaite sur la saison.",
    "validation": "Méthode à valider scientifiquement avec G-EAU ; à ne pas confondre avec une règle de droit.",
-   "a_valider": "Repris du démonstrateur (valeur générique) : à valider pour Garonne Amont"
+   "a_valider": "Repris du gabarit (valeur générique) : à valider pour le territoire"
   },
   {
    "id": "plancher",
@@ -1661,7 +1826,7 @@
    "reference": "Plancher de 40 % (hypothèse de travail, levier 5 de la mission CGAAER).",
    "limites": "Si les socles dépassent le volume disponible, ils sont réduits proportionnellement.",
    "validation": "Niveau du plancher à discuter localement.",
-   "a_valider": "Repris du démonstrateur (valeur générique) : à valider pour Garonne Amont"
+   "a_valider": "Repris du gabarit (valeur générique) : à valider pour le territoire"
   },
   {
    "id": "reallocation",
@@ -1674,7 +1839,7 @@
    "reference": "Version simplifiée : la réallocation est supposée parfaite et sans délai.",
    "limites": "Ne représente pas la chronologie de la saison ni l'incertitude météo ; à développer avec les calendriers de restriction OPTIRRIG.",
    "validation": "Méthode à développer avec G-EAU (V2).",
-   "a_valider": "Repris du démonstrateur (valeur générique) : à valider pour Garonne Amont"
+   "a_valider": "Repris du gabarit (valeur générique) : à valider pour le territoire"
   },
   {
    "id": "stades",
@@ -1686,7 +1851,7 @@
    "reference": "Non disponible dans le prototype.",
    "limites": "Demande un pas de temps infra-saisonnier.",
    "validation": "À développer avec l'INRAE à partir des abaques par calendrier de restriction (V2).",
-   "a_valider": "Repris du démonstrateur (valeur générique) : à valider pour Garonne Amont"
+   "a_valider": "Repris du gabarit (valeur générique) : à valider pour le territoire"
   }
  ],
  "colleges": [
@@ -1704,7 +1869,7 @@
     "equite": 2,
     "resilience": 3
    },
-   "a_valider": "Repris du démonstrateur (valeur générique) : à valider pour Garonne Amont"
+   "a_valider": "Repris du gabarit (valeur générique) : à valider pour le territoire"
   },
   {
    "id": "env",
@@ -1720,7 +1885,7 @@
     "equite": 1,
     "resilience": 1
    },
-   "a_valider": "Repris du démonstrateur (valeur générique) : à valider pour Garonne Amont"
+   "a_valider": "Repris du gabarit (valeur générique) : à valider pour le territoire"
   },
   {
    "id": "coll",
@@ -1736,7 +1901,7 @@
     "equite": 2,
     "resilience": 2
    },
-   "a_valider": "Repris du démonstrateur (valeur générique) : à valider pour Garonne Amont"
+   "a_valider": "Repris du gabarit (valeur générique) : à valider pour le territoire"
   },
   {
    "id": "etat",
@@ -1752,7 +1917,7 @@
     "equite": 1,
     "resilience": 1
    },
-   "a_valider": "Repris du démonstrateur (valeur générique) : à valider pour Garonne Amont"
+   "a_valider": "Repris du gabarit (valeur générique) : à valider pour le territoire"
   }
  ],
  "enjeux": [
@@ -1790,10 +1955,10 @@
  },
  "trajectoires_note": "Climats de l'abaque CropWat : « ref » = série observée 2003-2022 (ERA5), proche du climat actuel ; « H2 » et « H3 » = même série corrigée des écarts mensuels DRIAS (ALADIN63_CNRM-CM5, RCP4.5) entre 2021-2050 et 2041-2070 (H2) ou 2071-2100 (H3). Correspondance retenue avec la TRACC : 2025 = ref, 2050 (+2,7 °C) = H2, 2070 (≈ +3,2 °C) = H3 ; entre deux ancres, les couples volume-rendement de chaque stratégie sont interpolés linéairement. HYPOTHÈSE À REMPLACER par les projections DRIAS par niveau de réchauffement de la TRACC (Météo-France, DRIAS-2020 et Explore2) dès qu'elles seront dans l'abaque. Les facteurs globaux (maïs grain, sol moyen) ne servent qu'aux cultures hors abaque (blé, prairie). La baisse de la ressource (Explore2) n'est pas encore représentée : disponibilité = 1.",
  "eau_note": "Tarif ASA : référentiel v3 (Réussir 2026) ; tarif réel de Réseau 31 à obtenir.",
- "marches_note": "Repris du démonstrateur (valeur générique) : à valider pour Garonne Amont",
- "intrants_note": "Repris du démonstrateur (valeur générique) : à valider pour Garonne Amont",
- "structures_note": "Repris du démonstrateur (valeur générique) : à valider pour Garonne Amont",
- "adaptations_note": "Repris du démonstrateur (valeur générique) : à valider pour Garonne Amont",
+ "marches_note": "Repris du gabarit (valeur générique) : à valider pour le territoire",
+ "intrants_note": "Repris du gabarit (valeur générique) : à valider pour le territoire",
+ "structures_note": "Repris du gabarit (valeur générique) : à valider pour le territoire",
+ "adaptations_note": "Repris du gabarit (valeur générique) : à valider pour le territoire",
  "programme_fichier": "PTGE05009_ptga_2020.json",
  "livrables": [
   {
@@ -1823,6 +1988,7 @@
    "date": "2020-11",
    "auteur": "Eaucéa pour le Département de la Haute-Garonne",
    "url": "",
+   "fichier_local": "ptge/Garonne-Amont-2020_Analyse-financiere-economique-et-effets-attendus.pdf",
    "fichier": false,
    "statut": "déposé"
   }

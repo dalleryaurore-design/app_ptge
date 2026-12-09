@@ -176,8 +176,8 @@ with open(os.path.join(dos, "ymax.csv"), "w", encoding="utf-8") as h:
     h.write("culture;pra;sol;ymax;source\nmais_grain;;;12,0;test\n")
 ab, ab0 = CB.lire_abaques(dos), CB.lire_abaques(src)
 k = next(k for k in ab["strategie"] if k[0] == "mais_grain")
-verifie(abs(ab["strategie"][k]["confort"][1] - 12.0) < 1e-9 and ab0["strategie"][k]["confort"][1] == 10.7 and ab["lignes_relatives"] > 0,
-        "rendement = rendement relatif de l'abaque × Ymax fourni par l'INRAE (ymax.csv)")
+verifie(abs(ab["strategie"][k]["confort"][1] - 12.0) < 1e-9 and abs(ab0["strategie"][k]["confort"][1] - 12.81) < 0.01 and ab["lignes_relatives"] > 0,
+        "rendement = rendement relatif de l'abaque × Ymax (ymax.csv ; garonne_amont : Ymax calé sur la SAA, 12,81 t/ha)")
 shutil.rmtree(dos, ignore_errors=True)
 
 print(f"{ok} tests réussis (annexe 5, v3, TRI, ERC, récupération des coûts, risque)")

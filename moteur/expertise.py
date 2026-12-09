@@ -32,8 +32,8 @@ CONTACTS = {
 
 # (clé, libellé, unité, pourquoi c'est à expertiser, contact)
 HYPOTHESES = [
-    ("efficience_deficit_agricole", "Efficience d'une économie d'eau agricole sur le déficit à Marquefave", "",
-     "Valeur tirée d'Eaucéa (2020) ; à recalculer avec les débits journaliers et la répartition des prélèvements", "smeag"),
+    ("part_prelevements_jours_deficit", "Part des prélèvements d'irrigation qui tombe les jours sous le DOE", "",
+     "Calculée sur les débits observés (influencés) et un calendrier type ; à confronter au modèle du PGE et aux calendriers réels", "smeag"),
     ("prix_electricite_kwh", "Prix de l'électricité payé par les irrigants", "€/kWh",
      "Prix moyen national non résidentiel (Eurostat) ; les contrats d'irrigation (heures creuses d'été) peuvent être plus bas", "ca"),
     ("irrigation_rica_part_sau_gc", "Part irriguée de la SAU de l'exploitation RICA grandes cultures", "",

@@ -5,7 +5,7 @@ Outil d'aide à la décision pour les projets de territoire pour la gestion de l
 - **AGORA** (concertation) est le point d'entrée de l'animateur. Il couvre le tableau de bord de la démarche, la préparation des ateliers (8 types), la séance (comparer, comprendre, sujets en discussion, variante en direct), la répartition de l'eau, le registre et le compte rendu.
 - **ANALYSE** (analyse) est l'espace du bureau d'études, en mode simplifié ou expert. Il couvre le projet, le diagnostic, la typologie, les hypothèses et la référence, les leviers et scénarios, les analyses et le rapport.
 
-> **Territoires** : **Garonne Amont** (données publiques assemblées, document de travail : typologie à valider, courbes rendement-volume provisoires CropWat en attendant OPTIRRIG) est chargé par défaut. Le « Val de Lise » est un territoire **fictif** de démonstration (`TERRITEAU_TERRITOIRE=demo`).
+> **Territoires** : **Garonne Amont** (données publiques assemblées, document de travail : typologie à valider, courbes rendement-volume provisoires CropWat en attendant OPTIRRIG) est chargé par défaut. Un gabarit fictif (`donnees/territoire_gabarit.json`) sert de schéma pour ouvrir un autre PTGE depuis Grist et pour les tests ; il n'est pas proposé dans l'application.
 
 ## Lancer en local
 
@@ -23,7 +23,7 @@ En local, le registre du projet (séances, contestations, propositions, journal)
 2. Saisir dans Render les variables secrètes : `MOT_DE_PASSE` (modification du projet ; la consultation reste libre), `GRIST_API_KEY` (Grist › Profil › API) et `GRIST_DOC_ID` (document « TERRITEAU – registres des projets », tables `Registres` et `Journal`).
 3. Le registre est alors enregistré dans Grist : il survit aux redémarrages de Render, et le journal des actions se lit dans Grist.
 
-Aucune clé ni mot de passe ne doit être écrit dans le dépôt. Les données de calcul volumineuses et les livrables Word/PDF ne sont pas versionnés : ils se régénèrent avec `outils/` et `docs/livrables/generer_*.py`.
+Aucune clé ni mot de passe ne doit être écrit dans le dépôt. Les données de calcul volumineuses ne sont pas versionnées : elles se régénèrent avec `outils/`. Les livrables Word/PDF ont été retirés le 09/12/2026.
 
 ## Organisation
 
@@ -39,7 +39,7 @@ Aucune clé ni mot de passe ne doit être écrit dans le dépôt. Les données d
 | `moteur/etat.py` | Registre du projet (valeurs locales, contestations, propositions, séances, journal) dans `etat/projet.json` |
 | `moteur/textes.py` | Statuts des données, explications à trois niveaux, types d'ateliers |
 | `moteur/export_excel.py` | Export Excel avec formules (marge, EBE, revenu, VAN) |
-| `donnees/territoire_demo.json` | Jeu de données fictif complet |
+| `donnees/territoire_gabarit.json` | Gabarit fictif complet (schéma, tests) |
 | `donnees/abaques/` | Abaques OPTIRRIG au format table longue (`culture;sol;annee_type;strategie;saison;volume_mm;rendement`). Le fichier fourni est fictif : `generer_abaque_demo.py` |
 | `docs/captures/` | Captures d'écran utilisées dans la spécification |
 

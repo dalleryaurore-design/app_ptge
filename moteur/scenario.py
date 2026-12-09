@@ -22,7 +22,7 @@ import json
 import os
 from typing import Any, Dict, List, Optional
 
-from . import courbes, exploitation, financier, programme as P, repartition
+from . import acb, courbes, exploitation, financier, programme as P, repartition
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 DONNEES = os.path.join(ICI, "..", "donnees")
@@ -34,16 +34,16 @@ ESQUIVE_CULTURES = ("mais_grain", "mais_fourrage")
 # ---------------------------------------------------------------------------------------------
 # Contexte
 # ---------------------------------------------------------------------------------------------
-TERRITOIRES = {"demo": "territoire_demo.json", "garonne_amont": "territoire_garonne_amont.json"}
+TERRITOIRES = {"gabarit": "territoire_gabarit.json", "garonne_amont": "territoire_garonne_amont.json", "isle": "territoire_isle.json"}
 
 
 def territoire_actif() -> str:
-    """Territoire chargé : variable d'environnement TERRITEAU_TERRITOIRE (demo ou garonne_amont), sinon Garonne Amont
-    si son fichier existe, sinon la démonstration."""
+    """Territoire chargé : variable d'environnement TERRITEAU_TERRITOIRE (gabarit, garonne_amont ou isle), sinon Garonne Amont
+    si son fichier existe, sinon le gabarit fictif (tests)."""
     t = os.environ.get("TERRITEAU_TERRITOIRE")
     if t in TERRITOIRES:
         return t
-    return "garonne_amont" if os.path.exists(os.path.join(DONNEES, TERRITOIRES["garonne_amont"])) else "demo"
+    return "garonne_amont" if os.path.exists(os.path.join(DONNEES, TERRITOIRES["garonne_amont"])) else "gabarit"
 
 
 def charger_donnees(territoire: Optional[str] = None) -> Dict[str, Any]:
@@ -55,11 +55,27 @@ def charger_donnees(territoire: Optional[str] = None) -> Dict[str, Any]:
     for t_ in d.get("types", []):   # barème de redevance de l'agence du territoire, aussi pour le compte d'irrigation
         t_.setdefault("agence_eau", d.get("territoire", {}).get("agence_eau"))
     P.charger_fichier(d, DONNEES)   # programme d'actions lu dans un livrable : point nodal et scénario « PTGE adopté »
+    raccorder_retenue(d)
     return d
 
 
+def raccorder_retenue(d: Dict[str, Any]) -> None:
+    """Types raccordés par défaut à une retenue (levier « retenue », paramètre ``types_raccordes``) : les types irrigants
+    présents dans le ou les sous-bassins où la retenue est prévue (``sous_bassins_retenue`` du levier, « coteaux » par
+    défaut s'il existe, sinon tous les sous-bassins). Les cases cochées d'un scénario remplacent ce défaut."""
+    for l in d.get("leviers", []):
+        if l["id"] != "retenue" or "types_raccordes" in l.get("parametres", {}):
+            continue
+        sbs = {s["id"] for s in d.get("territoire", {}).get("sous_bassins", [])}
+        cibles = l.get("sous_bassins_retenue") or (["coteaux"] if "coteaux" in sbs else sorted(sbs))
+        irr = [t for t in d.get("types", []) if sum(float(v) for v in t["irrigue"].values()) > 0]
+        l["parametres"]["types_raccordes"] = [t["id"] for t in irr
+                                              if any((t.get("sous_bassins") or {}).get(c, 0) > 0 for c in cibles)] or [t["id"] for t in irr]
+        l.setdefault("sous_bassins_retenue", cibles)
+
+
 REFERENCE_DEFAUT = {"climat": "central", "marche": "tendanciel", "intrants": "tendanciel", "adaptation": "moderee",
-                    "structures": "tendance", "horizon": "2050", "regle": "uniforme", "allocation": "optimale", "cadre": "long"}
+                    "structures": "tendance", "horizon": "2050", "regle": "uniforme", "allocation": "proportionnelle", "cadre": "long"}
 # Cadre d'analyse (décision Q5 du 07/12/2026) : long terme (durée d'analyse des hypothèses, état à l'horizon choisi) ou
 # programme d'actions sur 5 ou 10 ans à partir de 2026 (état 2031 ou 2036, durée 5 ou 10 ans). Valeur résiduelle : non comptée
 # sur le long terme (guide INRAE 2019, p. 68-69 : « ne tenir compte ni de la valeur résiduelle ni des coûts de déconstruction ») ;
@@ -123,7 +139,7 @@ def contexte(data: Dict[str, Any], valeurs: Optional[Dict[str, Any]] = None,
     ctx["redevance_saisie"] = "redevance_m3" in valeurs
     ctx["leviers"] = {l["id"]: l for l in data["leviers"]}
     ctx["annees"] = data["annees_types"]
-    ctx["abaques"] = courbes.lire_abaques(os.path.join(DONNEES, "abaques", data.get("abaques", data.get("id", "demo"))))
+    ctx["abaques"] = courbes.lire_abaques(os.path.join(DONNEES, "abaques", data.get("abaques", data.get("id", "gabarit"))))
     ctx["vp_actuel"] = sum(t["nombre"] * t["v_attribue"] for t in data["types"])
     return ctx
 
@@ -402,12 +418,12 @@ def offre_eau(ctx, lev, annee, horizon, ajustement_pct: float = 0.0) -> Dict[str
     ret = lev["retenue"]["volume_mm3"] * 1e6 * annee["fiabilite_retenue"] if "retenue" in lev else 0.0
     reut = lev["reut"]["volume_mm3"] * 1e6 if "reut" in lev else 0.0
     total = naturel + ret + reut
+    # Tarif moyen du volume commun (naturel + REUT) ; l'eau de la retenue n'est pas dans ce volume commun : elle va aux seuls
+    # types raccordés, qui paient son tarif (simuler_annee, exploitation.simuler)
     tarif = 0.0
-    if total > 0:
-        if ret:
-            tarif += lev["retenue"]["tarif_m3"] * ret / total
-        if reut:
-            tarif += lev["reut"]["tarif_m3"] * reut / total
+    commun = naturel + reut
+    if commun > 0 and reut:
+        tarif += lev["reut"]["tarif_m3"] * reut / commun
     return {"vp_cible": vp_cible, "substitue": substitue, "naturel": naturel, "retenue": ret, "reut": reut, "total": total,
             "tarif_moyen": tarif, "surcout": lev["tarification"]["surcout_m3"] if "tarification" in lev else 0.0}
 
@@ -427,10 +443,24 @@ def simuler_annee(ctx, lev, annee, horizon, regle: Dict[str, Any], volume_total:
         off["total"] = volume_total
     tps = [preparer_type(ctx, t, lev, annee, horizon, off) for t in ctx["data"]["types"]]
     infos = [info_repartition(tp) for tp in tps if tp["irrigue"]]
+    ret_types: Dict[str, float] = {}
     if regle.get("sans_contrainte"):
         alloc = {i["id"]: None for i in infos}
     else:
-        alloc = repartition.repartir(off["total"], infos, regle.get("base", "uniforme"), regle.get("plancher", 0.0))
+        # volume commun (naturel + REUT) réparti entre tous les types selon la règle ; l'eau de la retenue est ensuite
+        # attribuée aux seuls types raccordés, au prorata du besoin que leur part du volume commun laisse non couvert
+        commun = max(off["total"] - off["retenue"], 0.0)
+        alloc = repartition.repartir(commun, infos, regle.get("base", "uniforme"), regle.get("plancher", 0.0))
+        if off["retenue"] > 0:
+            racc = set(lev["retenue"].get("types_raccordes") or [i["id"] for i in infos])
+            cand = [i for i in infos if i["id"] in racc and i["D"] - alloc.get(i["id"], 0.0) > 1e-6]
+            manque = {i["id"]: i["D"] - alloc.get(i["id"], 0.0) for i in cand}
+            ret_types = repartition._remplir(off["retenue"], cand, manque, manque) if cand else {}
+            for tid, v in ret_types.items():
+                alloc[tid] = alloc.get(tid, 0.0) + v
+    for tp in tps:
+        tp["retenue_m3"] = ret_types.get(tp["id"], 0.0)
+        tp["tarif_retenue"] = lev["retenue"]["tarif_m3"] if "retenue" in lev else 0.0
     sims = {}
     for tp in tps:
         v = alloc.get(tp["id"], 0.0) if tp["irrigue"] else 0.0
@@ -530,7 +560,7 @@ def agreger(ctx, tps, sims, infos, off, lev, horizon):
                             "retours", "retours_etiage", "eau_transfert", "eau_reel", "leviers_om",
                             "charges_ope", "atelier_produit", "atelier_charges", "charges_structure", "part_fixe",
                             "mo_salariee_var", "travail_familial_libere", "renouvellement_irrigation_brut", "annuite_irrigation",
-                            "cout_complet_eau")}
+                            "cout_complet_eau", "retenue_attribuee", "retenue_livree", "cout_retenue")}
     emplois_agri = nb_sous_seuil = 0.0
     besoin = sum(i["D"] * i["n"] for i in infos)
     prod_filiere: Dict[str, float] = {}
@@ -568,9 +598,11 @@ def agreger(ctx, tps, sims, infos, off, lev, horizon):
         emp_fil += emp
     # hydrologie
     stockage = off["retenue"] + off["reut"]
-    part_stock = stockage / off["total"] if off["total"] > 0 else 0.0
     preleve = tot["volume_preleve"]
-    depuis_stock = min(preleve * part_stock, stockage)
+    # eau prise dans la retenue : volume livré aux types raccordés ; REUT : au prorata du volume commun
+    commun = off["total"] - off["retenue"]
+    depuis_reut = min((preleve - tot["retenue_livree"]) * off["reut"] / commun, off["reut"]) if commun > 0 else 0.0
+    depuis_stock = min(tot["retenue_livree"] + depuis_reut, stockage)
     aep = data["territoire"]["aep_total_mm3"] * 1e6 * (1 + CROISSANCE_AEP_HORIZON * fh)
     fuites = lev["fuites_aep"]["volume_mm3"] * 1e6 if "fuites_aep" in lev else 0.0
     aep -= fuites
@@ -587,7 +619,8 @@ def agreger(ctx, tps, sims, infos, off, lev, horizon):
              "retours_agri": tot["retours"], "retours_etiage_agri": tot["retours_etiage"],
              "impact_etiage_agri": (preleve - depuis_stock) - tot["retours_etiage"] * ((preleve - depuis_stock) / preleve if preleve else 0.0),
              "preleve_milieu_total": preleve - depuis_stock + aep + industrie, "besoin_v95": besoin,
-             "economie_aep": fuites}
+             "economie_aep": fuites, "retenue_livree": tot["retenue_livree"], "retenue_attribuee": tot["retenue_attribuee"],
+             "cout_retenue": tot["cout_retenue"]}
     # sous-bassins
     sb = {}
     for s in data["territoire"]["sous_bassins"]:
@@ -647,10 +680,12 @@ def simuler(ctx, scenario: Dict[str, Any], horizon: Optional[str] = None, regle:
     # viabilité : revenu moyen pluriannuel (années types pondérées) comparé au seuil ; une année sèche
     # isolée sous le seuil relève de la résilience (critère distinct), pas de la viabilité
     esp["nb_sous_seuil"] = sum(annees["mediane"]["types"][tid]["n"] * x["part_sous_seuil"] for tid, x in types_esp.items())
+    # programme adopté, ou actions du catalogue choisies dans un scénario d'atelier
+    prog = scenario.get("programme") or P.sous_programme(ctx["data"], scenario.get("actions_programme") or [])
     return {"id": scenario.get("id"), "nom": scenario.get("nom"), "horizon": horizon, "leviers": lev,
             "ajustement_vp_pct": float(scenario.get("ajustement_vp_pct", 0) or 0),
-            "annees": annees, "esp": esp, "types_esp": types_esp, "programme": scenario.get("programme"),
-            "couts": couts_actions(ctx, lev, annees, scenario.get("programme"))}
+            "annees": annees, "esp": esp, "types_esp": types_esp, "programme": prog,
+            "couts": couts_actions(ctx, lev, annees, prog)}
 
 
 # ---------------------------------------------------------------------------------------------
@@ -681,9 +716,7 @@ def couts_actions(ctx, lev, annees, prog=None) -> Dict[str, Any]:
         par_levier["retenue"] = {"capex": cx, "aide_capex": cx * p["aide"], "erc": c["capex_m3"] * v * erc,
                                  "om": c["om_m3"] * v, "aide_om": 0.0, "duree": c["duree"], "porteur": "Gestionnaire (ASA, SPL…)"}
         for a in ctx["annees"]:
-            h = annees[a["id"]]["hydro"]
-            part = h["depuis_stockage"] * (annees[a["id"]]["offre"]["retenue"] / h["stockage"]) if h["stockage"] else 0.0
-            recettes_retenue += a["poids"] * part * p["tarif_m3"]
+            recettes_retenue += a["poids"] * annees[a["id"]]["hydro"]["retenue_livree"] * p["tarif_m3"]
     if "reut" in lev:
         p, c = lev["reut"], L["reut"]["couts"]
         cx = c["capex_total"] * (1 + erc)
@@ -702,7 +735,7 @@ def couts_actions(ctx, lev, annees, prog=None) -> Dict[str, Any]:
     retenue = None
     if "retenue" in par_levier:
         r = par_levier["retenue"]
-        annuite_nette = (r["capex"] - r["aide_capex"]) * annualisation(ctx["taux_actualisation_collectif"], r["duree"])
+        annuite_nette = _annuite_gestionnaire(ctx, r)
         retenue = {"recettes": recettes_retenue, "om": r["om"], "annuite_nette": annuite_nette,
                    "taux_fonctionnement": recettes_retenue / r["om"] if r["om"] else None,
                    "taux_complet": recettes_retenue / (r["om"] + annuite_nette) if (r["om"] + annuite_nette) else None,
@@ -719,7 +752,7 @@ def couts_actions(ctx, lev, annees, prog=None) -> Dict[str, Any]:
             continue
         r = par_levier[lid]
         # charges financières + consommation de capital fixe de la part non subventionnée = annuité de cette part
-        ccf = (r["capex"] - r["aide_capex"]) * annualisation(ctx["taux_actualisation_collectif"], r["duree"])
+        ccf = _annuite_gestionnaire(ctx, r)
         recup[lid] = {"libelle": L[lid]["libelle"], "recettes": rec, "om": r["om"], "ccf_non_subventionnee": ccf,
                       "taux_fonctionnement": rec / r["om"] if r["om"] else None,
                       "taux_complet": rec / (r["om"] + ccf) if (r["om"] + ccf) else None,
@@ -733,6 +766,17 @@ def couts_actions(ctx, lev, annees, prog=None) -> Dict[str, Any]:
             "aide_capex": sum(d["aide_capex"] for d in par_levier.values()),
             "om": sum(d["om"] for d in par_levier.values()), "om_ouvrages": om_ouvrages,
             "aide_om": sum(d["aide_om"] for d in par_levier.values()), "retenue": retenue}
+
+
+def _annuite_gestionnaire(ctx, r) -> float:
+    """Annuité d'emprunt du gestionnaire sur la part non subventionnée de l'ouvrage (guide INRAE, annexe 6 : emprunt sur
+    20 ans à 2 %). C'est elle que les usagers doivent couvrir pour récupérer le coût complet."""
+    hyp = ctx.get("hyp") or {}
+    taux = float(hyp.get("taux_emprunt_gestionnaire", 0.02))
+    duree = int(hyp.get("duree_emprunt_gestionnaire", 20)) or int(r["duree"])
+    if r["capex"] <= 0:
+        return 0.0
+    return acb.annuite_emprunt(r["capex"], r["aide_capex"] / r["capex"], taux, duree)
 
 
 def _echeancier(par_levier, N, filtre=None, net=False):
@@ -921,6 +965,11 @@ def evaluer(ctx, res: Dict[str, Any], ref: Dict[str, Any], scenario: Optional[Di
     cout_public = sum(aides_ech[t] / (1 + r) ** t for t in range(N + 1)) + \
         sum(ramp(t) * couts["aide_om"] / (1 + r) ** t for t in range(1, N + 1))
 
+    # Subvention d'équilibre de la retenue (guide INRAE, annexe 6) : taux d'aide à l'investissement qui annule la FNTA des
+    # types raccordés (gain d'EBE dû à l'eau de la retenue, avant tarif, moins fonctionnement et annuité d'emprunt du
+    # gestionnaire), puis celui qui leur laisse un bénéfice cible de 500 € par exploitation et par an (exemple de l'annexe).
+    sub_retenue = subvention_equilibre_retenue(ctx, res, ref, couts)
+
     # coût-efficacité (année médiane)
     hm, hr = res["annees"]["mediane"]["hydro"], ref["annees"]["mediane"]["hydro"]
     vol_economise = max(hr["besoin_v95"] - hm["besoin_v95"], 0.0) + hm["economie_aep"]
@@ -943,8 +992,38 @@ def evaluer(ctx, res: Dict[str, Any], ref: Dict[str, Any], scenario: Optional[Di
             "flux_net_eco": flux_net, "flux_net_prive": flux_p, "chronique": chron,
             "tri_eco": tri(flux_net), "tri_prive": tri(flux_p), "retour_eco": temps_retour(flux_net, r),
             "retour_prive": temps_retour(flux_p, rp), "aide_equilibre_irrigants": aide_equilibre,
+            "quadrant": acb.quadrant(van_eco, van_priv), "subvention_retenue": sub_retenue,
             "erc": couts.get("erc", 0.0), "recuperation": couts.get("recuperation", {}),
             "equite": eq, "capex": couts["capex"], "aides": couts["aide_capex"], "om": couts["om"]}
+
+
+def subvention_equilibre_retenue(ctx, res, ref, couts, cible_par_expl: float = 500.0) -> Optional[Dict[str, Any]]:
+    r = couts["par_levier"].get("retenue")
+    if not r or r["capex"] <= 0:
+        return None
+    raccordes = (res.get("leviers") or {}).get("retenue", {}).get("types_raccordes") or []
+    med = res["annees"]["mediane"]["types"]
+    n = sum(med[t]["n"] for t in raccordes if t in med)
+    if not n:
+        return None
+    d_ebe = sum(res["types_esp"][t]["ebe"] * med[t]["n"] - ref["types_esp"][t]["ebe"] * ref["annees"]["mediane"]["types"][t]["n"]
+                for t in raccordes if t in med)
+    recettes = (couts.get("recuperation") or {}).get("retenue", {}).get("recettes", 0.0)
+    gain_avant_tarif = d_ebe + recettes          # ce que l'eau de la retenue rapporte aux raccordés, avant de la payer
+    hyp = ctx.get("hyp") or {}
+    i = float(hyp.get("taux_emprunt_gestionnaire", 0.02))
+    nd = int(hyp.get("duree_emprunt_gestionnaire", 20))
+    a = acb.annuite_emprunt(1.0, 0.0, i, nd)       # annuité pour 1 € emprunté
+    K, om = r["capex"], r["om"]
+
+    def taux(cible_totale):
+        s_ = 1 - (gain_avant_tarif - om - cible_totale) / (K * a)
+        return None if s_ > 1 else max(s_, 0.0)
+    s0, s500 = taux(0.0), taux(cible_par_expl * n)
+    return {"types": raccordes, "exploitations": n, "gain_avant_tarif": gain_avant_tarif, "gain_par_expl": gain_avant_tarif / n,
+            "om": om, "capex": K, "annuite_sans_aide": K * a, "taux_emprunt": i, "duree_emprunt": nd,
+            "aide_equilibre": s0, "aide_benefice_cible": s500, "cible_par_expl": cible_par_expl,
+            "aide_prevue": r["aide_capex"] / K}
 
 
 def cout_efficacite_leviers(ctx, scenario, ref, ref_def: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
@@ -958,7 +1037,8 @@ def cout_efficacite_leviers(ctx, scenario, ref, ref_def: Optional[Dict[str, Any]
         out.append({"id": lid, "libelle": ctx["leviers"][lid]["libelle"], "famille": ctx["leviers"][lid]["famille"],
                     "vol_gagne": ev["vol_gagne"], "cout_annuel": ev["cout_annuel"], "cout_m3": ev["cout_m3"],
                     "van_eco": ev["van_eco"], "van_privee": ev["van_privee"], "cout_public": ev["cout_public"],
-                    "delta_revenu": ev["delta"]["revenu"]})
+                    "delta_revenu": ev["delta"]["revenu"], "quadrant": ev["quadrant"],
+                    "aide_equilibre_irrigants": ev["aide_equilibre_irrigants"]})
     out.sort(key=lambda x: (x["cout_m3"] is None, x["cout_m3"] or 0))
     return out
 

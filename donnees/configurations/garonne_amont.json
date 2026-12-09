@@ -1,0 +1,177 @@
+{
+ "id": "garonne_amont",
+ "code_ptge": "PTGE05009",
+ "nom": "Garonne Amont",
+ "structure_porteuse": "PTGE Garonne Amont (à préciser)",
+ "ougc": "OUGC Garonne amont (Chambre d'agriculture 31) ; OUGC Canal de Saint-Martory (Réseau 31)",
+ "etape_ptge": 3,
+ "agence_eau": "adour_garonne",
+ "sous_bassins": [
+  {
+   "id": "montagne",
+   "nom": "Montagne (Garonne et Neste amont, Salat, Lez)",
+   "codes": [
+    "O00",
+    "O01",
+    "O03",
+    "O04",
+    "O05"
+   ],
+   "description": "Têtes de bassin pyrénéennes : élevage herbivore, estives ; irrigation quasi nulle.",
+   "part_retours_etiage": 0.4
+  },
+  {
+   "id": "vallee",
+   "nom": "Vallée de la Garonne (Neste → Arize)",
+   "codes": [
+    "O02",
+    "O06",
+    "O08"
+   ],
+   "description": "Plaine et terrasses de la Garonne : grandes cultures irriguées par prélèvement en rivière et en nappe d'accompagnement.",
+   "part_retours_etiage": 0.5
+  },
+  {
+   "id": "coteaux",
+   "nom": "Coteaux (Arize, Louge, Nère)",
+   "codes": [
+    "O07",
+    "O09"
+   ],
+   "description": "Coteaux de Gascogne et du Volvestre : grandes cultures et polyculture-élevage, retenues collinaires et réalimentation.",
+   "part_retours_etiage": 0.2
+  },
+  {
+   "id": "saint_martory",
+   "nom": "Canal de Saint-Martory (Touch, Louge aval)",
+   "codes": [
+    "PGC230"
+   ],
+   "description": "Périmètre de gestion collective 230 : irrigation desservie par le canal (Réseau 31) et ses prises.",
+   "part_retours_etiage": 0.3
+  }
+ ],
+ "sous_bassin_par_defaut": "coteaux",
+ "source_retours": "ESTIMATION à valider (SMEAG, BRGM) : part des retours d'irrigation restituée au cours d'eau pendant l'étiage, selon le contexte hydrologique du sous-bassin (nappe alluviale connectée en vallée, coteaux argileux).",
+ "reduction": {
+  "ougc": [
+   {
+    "nom": "Garonne amont",
+    "codes_bnpe": "reste",
+    "vp_actuel_mm3": 63.6,
+    "vp_cible_mm3": 48.212
+   },
+   {
+    "nom": "Saint-Martory",
+    "codes_bnpe": [
+     "PGC230"
+    ],
+    "vp_actuel_mm3": 32.0,
+    "vp_cible_mm3": 27.24
+   }
+  ],
+  "annee": 2024
+ },
+ "volume_prelevable_note": "Prélèvements d'irrigation 2018 dans le périmètre (BNPE, OFB). L'AUP de l'OUGC Garonne amont (janvier 2024) porte sur un périmètre plus large que le PTGE : 63,60 Mm³ en 2024 → 48,21 Mm³ en 2027 en cours d'eau et nappe d'accompagnement ; Saint-Martory : 32 → 27,24 Mm³ à l'horizon 2031.",
+ "note_aep": "BNPE 2018 ; comprend les prises de l'agglomération toulousaine situées dans le périmètre (à vérifier)",
+ "milieux": {
+  "doe_m3s": null,
+  "jours_sous_doe_actuel": 24,
+  "jours_sous_doe_note": "DOE non tenu 22 à 26 jours par an à Valentine, Marquefave et Portet (2010-2018), fiches OUGC 2020",
+  "masses_eau_etat_moyen_ou_mauvais": null,
+  "zones_humides_ha": null
+ },
+ "eau_note": "Tarif ASA : référentiel v3 (Réussir 2026) ; tarif réel de Réseau 31 à obtenir.",
+ "noms_types": {
+  "T1": [
+   "Grandes cultures irriguées de la vallée de la Garonne",
+   "Vallée irriguée",
+   "individuel",
+   {
+    "Enrouleur-canon": 0.6,
+    "Pivot": 0.4
+   },
+   "Pompage sur cours d'eau"
+  ],
+  "T2": [
+   "Grandes cultures irriguées du canal de Saint-Martory",
+   "Saint-Martory",
+   "asa",
+   {
+    "Enrouleur-canon": 0.5,
+    "Pivot": 0.5
+   },
+   "ASA"
+  ],
+  "T3": [
+   "Grandes cultures irriguées des coteaux",
+   "Coteaux irrigués",
+   "individuel",
+   {
+    "Enrouleur-canon": 0.9,
+    "Pivot": 0.1
+   },
+   "Retenue collinaire"
+  ],
+  "T4": [
+   "Polyculture-élevage avec maïs irrigué",
+   "Polyculture-élevage",
+   "individuel",
+   {
+    "Enrouleur-canon": 1.0
+   },
+   "Pompage sur cours d'eau"
+  ],
+  "T5": [
+   "Grandes cultures en sec",
+   "Grandes cultures sec",
+   "aucun",
+   {},
+   ""
+  ],
+  "T6": [
+   "Élevage herbivore de piémont et de montagne",
+   "Élevage herbivore",
+   "aucun",
+   {},
+   ""
+  ]
+ },
+ "enjeux": [
+  {
+   "id": "E1",
+   "libelle": "Réduire le nombre de jours sous le débit d'objectif d'étiage (Valentine, Marquefave, Portet)",
+   "statut": "propose",
+   "instance": ""
+  },
+  {
+   "id": "E2",
+   "libelle": "Respecter la trajectoire de l'AUP 2024-2027 sans perte de viabilité des exploitations irrigantes",
+   "statut": "propose",
+   "instance": ""
+  },
+  {
+   "id": "E3",
+   "libelle": "Sécuriser l'eau potable de l'agglomération toulousaine",
+   "statut": "propose",
+   "instance": ""
+  }
+ ],
+ "programme_fichier": "PTGE05009_ptga_2020.json",
+ "part_mais_semence": {
+  "T1": 0.2,
+  "T2": 0.2
+ },
+ "note": "Configuration du territoire lue par outils/construire_territoire.py. Pour un autre PTGE : copier ce fichier, adapter les sous-bassins (codes de zones hydrographiques BD Carthage ou de périmètres de gestion collective), les OUGC et leurs volumes prélevables (AUP), les noms des types et les enjeux.",
+ "typologie": {
+  "T2": [
+   "PGC230"
+  ],
+  "T1": [
+   "O02",
+   "O06",
+   "O08"
+  ],
+  "note": "Surface irriguée d'une commune : T2 si son sous-bassin est dans la liste T2, T1 si dans la liste T1, sinon T3 ; part des communes d'élevage vers T4."
+ }
+}

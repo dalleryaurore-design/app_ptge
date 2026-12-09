@@ -118,8 +118,9 @@ if __name__ == "__main__":
     typo = lire("typologie", "garonne_amont_typologie.json")
     res = lire("resultats", "garonne_amont_reference.json")
     os.makedirs(DEST, exist_ok=True)
-    for nom, txt in (("fiche_validation_typologie.md", fiche_typologie(terr, typo, res)),
-                     ("comparaison_etude_2020.md", comparaison(terr, typo, res))):
+    # la comparaison à l'étude Eaucéa 2020 (comparaison_etude_2020.md) a été retirée le 09/12/2026 avec les livrables ;
+    # la fonction comparaison() reste disponible pour la régénérer si besoin
+    for nom, txt in (("fiche_validation_typologie.md", fiche_typologie(terr, typo, res)),):
         with open(os.path.join(DEST, nom), "w", encoding="utf-8") as f:
             f.write(txt + "\n")
         print(os.path.join(DEST, nom))

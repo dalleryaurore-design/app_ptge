@@ -311,3 +311,64 @@ a.a-renseigner { background-image: none; text-decoration: underline dotted; curs
 .seg-success { background: #18753C; } .seg-warning { background: #D64D00; } .seg-info { background: #000091; } .seg-error { background: #CE0500; }
 .seg-new { background: #6A6AF4; } .seg-grise { background: #929292; } .seg-vide { background: #EEE; }
 .legende-empilee { display: flex; flex-wrap: wrap; gap: .25rem 1rem; list-style: none; padding: 0; margin: 0 0 .5rem; }
+
+/* accueil (09/12/2026) : prochaines étapes en encadré gris clair */
+.encadre-gris { background: var(--background-alt-grey, #f6f6f6); padding: .75rem 1rem; border-radius: .25rem; }
+.encadre-gris ul { padding-left: 1.1rem; }
+
+/* cadrage (09/12/2026) : livrable existant et blocs déroulants */
+.livrable-existant { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.livrable-existant p { flex: 1 1 20rem; }
+.bloc-deroulant { border: 1px solid var(--border-default-grey, #ddd); border-radius: .25rem; padding: .5rem .75rem; }
+.bloc-deroulant > summary { cursor: pointer; font-weight: 700; }
+.bloc-deroulant[open] > summary { margin-bottom: .5rem; }
+.bloc-deroulant .panneau { border: 0; padding: 0; }
+.bloc-deroulant .panneau > h3 { display: none; }
+
+/* économie et finances (09/12/2026) : encadrés cliquables */
+.encadre-eco { display: block; height: 100%; border: 1px solid var(--border-default-grey, #ddd); border-radius: .25rem; padding: 1rem;
+  background-image: none; color: inherit; text-decoration: none; }
+.encadre-eco:hover { border-color: var(--border-action-high-blue-france, #000091); background-color: var(--background-alt-grey, #f6f6f6); }
+.encadre-eco h3 span { font-weight: 400; color: var(--text-mention-grey, #666); }
+.graphe-encadre { max-width: 34rem; }
+.graphe-detail { max-width: 52rem; margin-bottom: 1rem; }
+.nav-eco a { margin-right: .25rem; }
+
+/* effets qualitatifs (09/12/2026) */
+.qual { text-align: center; vertical-align: top; min-width: 6rem; }
+.qual-note { font-weight: 700; font-size: 1.1rem; }
+.qual-prop { color: var(--text-mention-grey, #666); background: var(--background-alt-grey, #f6f6f6); }
+.qual-prop .qual-note { font-weight: 400; }
+.qual-saisie.qual-2, .qual-saisie.qual-1 { background: #e3f3e8; }
+.qual-saisie.qual--1, .qual-saisie.qual--2 { background: #fde8e5; }
+.qual-edit { text-align: left; }
+
+/* atelier « Construire la future gestion de l'eau » (09/12/2026) */
+.frise-atelier { list-style: none; padding: 0; margin: 0 0 1.5rem; display: flex; flex-wrap: wrap; gap: .5rem; }
+.frise-atelier li { flex: 1 1 10rem; border: 1px solid var(--border-default-grey, #ddd); border-radius: .25rem; padding: .5rem .75rem; }
+.frise-atelier li.courante { border-color: #000091; background: var(--background-alt-blue-france, #f5f5fe); }
+.frise-atelier li.statut-valide { border-left: 4px solid #18753C; }
+.frise-atelier a { background-image: none; font-weight: 700; display: block; font-size: .9rem; }
+.frise-num { display: inline-block; min-width: 1.5rem; height: 1.5rem; line-height: 1.5rem; text-align: center; border-radius: 50%; background: #000091; color: #fff; font-size: .8rem; }
+.diapo { border: 1px solid var(--border-default-grey, #ddd); border-radius: .5rem; padding: 2rem 2.5rem; margin-bottom: 1.5rem; min-height: 18rem;
+  background: var(--background-default-grey, #fff); box-shadow: 0 2px 6px rgba(0,0,18,.08); }
+.diapo-bloc { color: var(--text-mention-grey, #666); font-size: .85rem; margin-bottom: .5rem; }
+.diapo-titre { font-size: 1.6rem; margin-bottom: 1rem; }
+.diapo-chiffre { font-size: 3rem; font-weight: 700; color: #000091; line-height: 1.1; margin-bottom: 1rem; }
+.diapo-unite { font-size: 1.4rem; font-weight: 400; }
+.diapo-texte { font-size: 1.1rem; }
+.diapo-source { font-size: .8rem; color: var(--text-mention-grey, #666); }
+.diapo-nav { display: flex; gap: 1rem; justify-content: space-between; margin-top: 1.5rem; }
+.diapo-masquee { opacity: .55; }
+.reaction-form { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.reaction-form .fr-select { width: auto; } .reaction-form .fr-input { flex: 1 1 14rem; width: auto; } .reaction-form .reaction-qui { flex: 0 1 12rem; }
+.reactions-liste { padding-left: 1rem; }
+.inline-details { display: inline-block; }
+@media (max-width: 36em) { .diapo { padding: 1rem; } .diapo-chiffre { font-size: 2.2rem; } }
+
+/* fiche d'un levier dans le catalogue (09/12/2026) */
+.levier-fiche { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1rem; margin-bottom: .75rem; }
+.levier-bloc { background: var(--background-alt-grey, #f6f6f6); border-radius: .25rem; padding: .75rem 1rem; }
+.levier-bloc-titre { font-weight: 700; font-size: .8rem; text-transform: uppercase; letter-spacing: .02em; color: var(--text-mention-grey, #666); margin-bottom: .35rem; }
+.levier-dl { margin: 0; } .levier-dl > div { display: flex; justify-content: space-between; gap: .75rem; border-bottom: 1px solid var(--border-default-grey, #ddd); padding: .2rem 0; font-size: .875rem; }
+.levier-dl dt { font-weight: 400; } .levier-dl dd { margin: 0; font-weight: 700; white-space: nowrap; text-align: right; }

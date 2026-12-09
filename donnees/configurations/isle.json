@@ -1,0 +1,152 @@
+{
+ "id": "isle",
+ "code_ptge": "PTGE05012",
+ "nom": "Isle",
+ "structure_porteuse": "EPIDOR (EPTB Dordogne)",
+ "ougc": "OUGC Dordogne (Chambre d'agriculture de la Dordogne) : périmètres Isle amont (71), Auvézère (72), Isle moyenne (73)",
+ "etape_ptge": 4,
+ "agence_eau": "adour_garonne",
+ "sous_bassins": [
+  {
+   "id": "isle_amont",
+   "nom": "Isle amont (source à l'Auvézère)",
+   "codes": [
+    "P60",
+    "P61"
+   ],
+   "description": "Socle limousin et Périgord vert : élevage bovin, vergers (pomme du Limousin, châtaigne), petits affluents.",
+   "part_retours_etiage": 0.4
+  },
+  {
+   "id": "auvezere",
+   "nom": "Auvézère",
+   "codes": [
+    "P62",
+    "P63"
+   ],
+   "description": "Bassin de l'Auvézère : élevage, vergers ; retenues déconnectées.",
+   "part_retours_etiage": 0.4
+  },
+  {
+   "id": "isle_moyenne",
+   "nom": "Isle moyenne et aval (Périgueux à la Dronne)",
+   "codes": [
+    "P64",
+    "P65",
+    "P66"
+   ],
+   "description": "Vallée de l'Isle : grandes cultures irriguées (maïs), fraises, maraîchage ; pompages en rivière et nappe d'accompagnement.",
+   "part_retours_etiage": 0.5
+  }
+ ],
+ "sous_bassin_par_defaut": "isle_moyenne",
+ "source_retours": "ESTIMATION reprise du raisonnement de Garonne Amont (socle : drainage lent ; vallée : nappe alluviale connectée) ; à valider avec EPIDOR et le BRGM.",
+ "reduction": {
+  "ougc": [
+   {
+    "nom": "OUGC Dordogne (Isle et Auvézère)",
+    "codes_bnpe": "reste",
+    "vp_actuel_mm3": 12.94,
+    "vp_cible_mm3": 12.94
+   }
+  ],
+  "annee": 2023
+ },
+ "volume_prelevable_note": "Volumes autorisés en été (1er juin - 31 octobre) par l'AUP de l'OUGC Dordogne, arrêté inter-préfectoral de prolongation de 2023 : Isle amont 1,92 Mm³, Isle moyenne 9,18 Mm³ (6,88 en cours d'eau et nappes, 2,30 en retenues), Auvézère 1,84 Mm³ (1,15 et 0,69). Aucune réduction appliquée : la nouvelle AUP (avis de l'IGEDD, 2026) n'a pas pu être lue. HYPOTHÈSE À REMPLACER.",
+ "note_aep": "BNPE 2018",
+ "milieux": {
+  "doe_m3s": null,
+  "jours_sous_doe_actuel": null,
+  "jours_sous_doe_note": "DOE à Saint-Laurent-des-Hommes respecté 5,7 années sur 10 (2002-2022) ; niveau d'alerte atteint en 2015, 2017, 2019 et 2022 ; baisse projetée des débits en 2050 : -27 % en été, -8 % en automne (PTGE Isle, synthèse des enjeux, octobre 2023)",
+  "masses_eau_etat_moyen_ou_mauvais": null,
+  "zones_humides_ha": null
+ },
+ "eau_note": "Tarifs des réseaux collectifs à obtenir (raccordements aux réseaux alimentés par l'Isle).",
+ "typologie": {
+  "T2": [],
+  "T1": [
+   "P64",
+   "P65",
+   "P66"
+  ],
+  "note": "Pas de réseau collectif de type canal : T2 absent. T1 = vallée de l'Isle moyenne et aval ; T3 = Isle amont et Auvézère ; part des communes d'élevage vers T4."
+ },
+ "noms_types": {
+  "T1": [
+   "Grandes cultures irriguées de la vallée de l'Isle",
+   "Vallée de l'Isle",
+   "individuel",
+   {
+    "Enrouleur-canon": 0.7,
+    "Pivot": 0.3
+   },
+   "Pompage sur cours d'eau"
+  ],
+  "T2": [
+   "(absent)",
+   "(absent)",
+   "asa",
+   {
+    "Enrouleur-canon": 1.0
+   },
+   "ASA"
+  ],
+  "T3": [
+   "Grandes cultures irriguées de l'amont et de l'Auvézère",
+   "Amont irrigué",
+   "individuel",
+   {
+    "Enrouleur-canon": 0.9,
+    "Pivot": 0.1
+   },
+   "Retenue collinaire"
+  ],
+  "T4": [
+   "Polyculture-élevage avec maïs irrigué",
+   "Polyculture-élevage",
+   "individuel",
+   {
+    "Enrouleur-canon": 1.0
+   },
+   "Pompage sur cours d'eau"
+  ],
+  "T5": [
+   "Grandes cultures en sec",
+   "Grandes cultures sec",
+   "aucun",
+   {},
+   ""
+  ],
+  "T6": [
+   "Élevage herbivore du Périgord et du Limousin",
+   "Élevage herbivore",
+   "aucun",
+   {},
+   ""
+  ]
+ },
+ "enjeux": [
+  {
+   "id": "E1",
+   "libelle": "Maintenir le débit de l'Isle à Saint-Laurent-des-Hommes au-dessus du DOE (baisse projetée de 27 % en été en 2050)",
+   "statut": "propose",
+   "instance": ""
+  },
+  {
+   "id": "E2",
+   "libelle": "Sécuriser l'accès agricole à l'eau sur les petits affluents déficitaires (Crempse, Vern, Manoire, Beauronne)",
+   "statut": "propose",
+   "instance": ""
+  },
+  {
+   "id": "E3",
+   "libelle": "Assurer l'eau potable et la qualité de l'eau (dilution des rejets du Grand Périgueux)",
+   "statut": "propose",
+   "instance": ""
+  }
+ ],
+ "programme_fichier": null,
+ "part_mais_semence": {},
+ "references_regionales": "RICA et typologie des irrigants d'Occitanie utilisés faute de références Nouvelle-Aquitaine chargées : À REMPLACER.",
+ "note": "Configuration du PTGE Isle (ouverture du 09/12/2026). Sources : livrables du PTGE (synthèse des enjeux 2023, programme d'actions 2024), AUP OUGC Dordogne (2023), Sandre, BNPE."
+}
